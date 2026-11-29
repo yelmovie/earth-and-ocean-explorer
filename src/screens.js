@@ -54,6 +54,8 @@ export function hub(s) {
   const finalOpen = s.completed.length === 5 || s.settings.unlockAll;
   const next = chapters.find(c => !s.completed.includes(c.id));
   const destination = finalOpen ? '최종 보고서' : next.title;
+  // 지도 HUD 그림(public/assets/map-ui). 글자는 그림에 넣지 않고 여기서 올린다.
+  const art = (name, cls = '') => `<img class="${cls}" src="${asset(`map-ui/${name}`)}" alt="" draggable="false">`;
   return `<section class="hub-page">
     <h1 class="sr-only">푸른섬 탐사 지도</h1>
     <div class="map-wrap">
@@ -63,20 +65,20 @@ export function hub(s) {
         const locked = !canAccess(s, `s${c.id}a`);
         const current = !finalOpen && c.id === next?.id;
         const status = done ? '복구 완료' : locked ? '잠김' : '이동하기';
-        return `<button class="hub-building-label${done ? ' is-done' : ''}${locked ? ' is-locked' : ''}${current ? ' is-current' : ''}" data-hub-stage="${c.id}" data-action="travel" data-value="${c.id}" aria-label="${esc(c.title)}. ${status}" title="${esc(c.title)}">${icon(done ? 'check' : locked ? 'lock' : 'compass')}<b>${esc(c.title)}</b></button>`;
+        return `<button class="hub-building-label${done ? ' is-done' : ''}${locked ? ' is-locked' : ''}${current ? ' is-current' : ''}" data-hub-stage="${c.id}" data-action="travel" data-value="${c.id}" aria-label="${esc(c.title)}. ${status}" title="${esc(c.title)}">${art(done ? 'badge-check' : locked ? 'badge-lock' : 'badge-pin', 'hub-badge')}<b>${esc(c.title)}</b></button>`;
       }).join('')}</div>
-      ${hubResidents.map(r => `<button class="hub-resident" hidden data-hub-resident="${r.id}" aria-label="${r.name}에게 말 걸기">${icon('chat')}</button>`).join('')}
+      ${hubResidents.map(r => `<button class="hub-resident" hidden data-hub-resident="${r.id}" aria-label="${r.name}에게 말 걸기">${art('badge-chat')}</button>`).join('')}
       <div id="arrival" class="arrival" aria-live="polite"></div>
-      <button type="button" class="hub-tide" data-hub-tide data-rising="true" aria-label="물때 다이얼"><span class="hub-tide-dial" aria-hidden="true"><i class="hub-tide-water"></i><svg class="hub-tide-moon" viewBox="0 0 20 20"><path d="M13 2a8 8 0 1 0 5 13A7 7 0 0 1 13 2z"/></svg></span><span class="hub-tide-text" aria-hidden="true"><b data-tide-clock>06:00</b><small><span data-tide-word>밀물</span>${icon('arrow')}</small></span></button>
+      <button type="button" class="hub-tide" data-hub-tide data-rising="true" aria-label="물때 다이얼"><span class="hub-tide-dial" aria-hidden="true"><span class="hub-tide-port">${art('dial-back', 'hub-tide-back')}${art('dial-water', 'hub-tide-water')}</span>${art('dial-ring', 'hub-tide-ring')}</span><span class="hub-tide-text" aria-hidden="true"><b data-tide-word>밀물</b>${art('tide-arrow', 'hub-tide-arrow')}</span></button>
+      <div class="hub-dock" role="group" aria-label="지도 도구">
+        <button type="button" class="hub-medal" data-hub-boat aria-pressed="true" aria-label="조사선 타고 이동하기" title="조사선 타고 이동하기">${art('btn-boat')}</button>
+        <button type="button" class="hub-medal" data-hub-hand aria-pressed="false" aria-label="손으로 지도 움직이기" title="손으로 지도 움직이기">${art('btn-hand')}</button>
+        <button type="button" class="hub-medal" data-hub-overview aria-pressed="false" aria-label="지도 전체 보기" title="지도 전체 보기">${art('btn-map')}</button>
+      </div>
       <div class="hub-next-stack">
-        <div class="hub-view-tools" role="group" aria-label="지도 보기 조작">
-          <button class="icon-button" data-hub-boat aria-pressed="true" aria-label="조사선 타고 이동하기" title="조사선 타고 이동하기">${icon('boat')}</button>
-          <button class="icon-button" data-hub-hand aria-pressed="false" aria-label="손으로 지도 움직이기" title="손으로 지도 움직이기">${icon('hand')}</button>
-          <button class="icon-button" data-hub-overview aria-pressed="false" aria-label="지도 전체 보기" title="지도 전체 보기">${icon('expand')}</button>
-        </div>
         <button class="hub-next${finalOpen ? '' : ' map-next-cue'}" data-action="${finalOpen ? 'go' : 'travel'}" data-value="${finalOpen ? 'report' : next.id}" aria-label="${esc(destination)} ${finalOpen ? '살펴보기' : '이동하기'}"><span>${esc(destination)}</span>${icon('arrow')}</button>
       </div>
-      <button class="hub-companion" data-hub-guide aria-label="모아에게 다음 할 일 물어보기" title="모아에게 물어보기">${icon('chat')}</button>
+      <button class="hub-companion" data-hub-guide aria-label="모아에게 다음 할 일 물어보기" title="모아에게 물어보기">${art('badge-chat')}</button>
     </div>
   </section>`;
 }

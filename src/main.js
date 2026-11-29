@@ -202,8 +202,10 @@ async function render(){
       ]);
       if(ticket!==epoch)return;
       controller=mountHub(wrap.querySelector('#hub-map'),state,id=>navigate(`s${id}a`),save,{encounterTone:(kind,n)=>sound(mapCues[kind==='victory'&&rewardCardPending()?'exit':kind]?.(n)??'click'),encounterSay:villainSay,encounterHold:rewardCardPending,encounterSave:(before,patch)=>awardRewardCards(before,patch,()=>state.mapHits,()=>state.route==='hub',()=>villainLine(voice.playing)),cue:name=>sound(name),footstep:()=>audioPlayer.step('map'),footstepStop:()=>audioPlayer.stopStep()});
-      mountPhotoRestoration(wrap,state,save,sound);
-      if(state.completed.length||state.settings.unlockAll)cleanupExpedition=mountExpedition(wrap,state,save,navigate,sound);
+      // 지도 왼쪽 아래 도구 줄(.hub-dock)에 메달 하나씩으로 들어간다.
+      const dock=wrap.querySelector('.hub-dock')??wrap;
+      if(state.completed.length||state.settings.unlockAll)cleanupExpedition=mountExpedition(dock,state,save,navigate,sound);
+      mountPhotoRestoration(dock,state,save,sound);
       status.remove();
     }catch{
       if(ticket!==epoch)return;

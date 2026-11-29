@@ -41,9 +41,11 @@ async function measure() {
     };
     return {
       titleChip: !!document.querySelector('.hub-quest'),
-      photo: rect(document.querySelector('.photo-restoration')),
+      // The photo work is a medal in the tool row; its panel opens upward.
+      photo: rect(document.querySelector('.photo-restoration[open] .photo-work') ?? document.querySelector('.photo-restoration summary')),
       icons: [...document.querySelectorAll('.topbar button')].map(rect).filter(Boolean),
-      labels: [...document.querySelectorAll('.hub-building-label')].map(element => ({ text: element.textContent, rect: rect(element) })).filter(label => label.rect),
+      // Labels that step aside for a bubble, a villain or the open panel are faded out on purpose.
+      labels: [...document.querySelectorAll('.hub-building-label')].filter(element => getComputedStyle(element).opacity !== '0').map(element => ({ text: element.textContent, rect: rect(element) })).filter(label => label.rect),
       tide: rect(document.querySelector('.hub-tide')),
       next: rect(document.querySelector('.hub-next')),
       launch: rect(document.querySelector('.expedition-launch')),

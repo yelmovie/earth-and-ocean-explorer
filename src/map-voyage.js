@@ -6,20 +6,29 @@ import { hubDoors, hubDistance, canStandInHub } from './hub-world.js';
 // 항로는 섬을 위쪽만 빼고 서쪽 → 갯벌 수로 → 남쪽 바다 → 동쪽 바위 사이로 이어진다(위쪽 해안은 숲과 절벽이라 배가 닿지 않는다).
 export const seaLane = [
   { x: 105, y: 255 }, { x: 55, y: 288 }, { x: 28, y: 345 }, { x: 24, y: 398 }, { x: 45, y: 418 },
-  { x: 70, y: 405 }, { x: 120, y: 415 }, { x: 175, y: 428 }, { x: 215, y: 447 }, { x: 255, y: 470 },
-  { x: 300, y: 486 }, { x: 360, y: 505 }, { x: 450, y: 528 }, { x: 560, y: 530 }, { x: 650, y: 515 },
-  { x: 765, y: 500 }, { x: 820, y: 470 }, { x: 840, y: 420 }, { x: 835, y: 385 }, { x: 842, y: 352 }, { x: 858, y: 328 },
+  { x: 70, y: 405 }, { x: 120, y: 415 }, { x: 175, y: 428 }, { x: 230, y: 440 }, { x: 255, y: 470 },
+  { x: 300, y: 488 }, { x: 336, y: 524 }, { x: 450, y: 528 }, { x: 560, y: 530 }, { x: 650, y: 515 },
+  { x: 765, y: 500 }, { x: 815, y: 478 }, { x: 838, y: 440 }, { x: 836, y: 404 }, { x: 818, y: 378 },
 ];
 // door는 hubDoors 순서. 물 표본 실험실(1)은 숲 한가운데라 부두가 없고 걸어서만 간다.
+// steps는 문 앞에서 배까지 걸어가는 길(계단·모래사장·잔교), lane은 배가 서는 항로 점이다.
 export const docks = [
   { id: 'west', door: 0, lane: 0, steps: [{ x: 172, y: 160 }, { x: 145, y: 172 }, { x: 136, y: 198 }, { x: 140, y: 228 }] },
-  { id: 'mudflat', door: 4, lane: 5, steps: [{ x: 232, y: 350 }, { x: 200, y: 322 }, { x: 160, y: 330 }, { x: 120, y: 345 }, { x: 92, y: 375 }] },
+  // 갯벌 탐사구역은 물때를 탄다. 밀물이면 배가 건물 앞 계단 밑까지 들어오고,
+  // 썰물이면 물이 빠져 드러난 갯벌 돌길을 걸어 바다 끝에 선 배까지 간다(low).
+  { id: 'mudflat', door: 4, lane: 8, steps: [{ x: 268, y: 396 }, { x: 258, y: 405 }, { x: 248, y: 422 }],
+    low: { lane: 11, steps: [{ x: 268, y: 396 }, { x: 258, y: 405 }, { x: 248, y: 422 }, { x: 236, y: 440 }, { x: 232, y: 462 }, { x: 246, y: 486 }, { x: 278, y: 496 }, { x: 308, y: 506 }, { x: 322, y: 515 }] } },
   { id: 'pier', door: 3, lane: 15, steps: [{ x: 605, y: 418 }, { x: 655, y: 440 }, { x: 700, y: 458 }, { x: 745, y: 478 }] },
-  { id: 'east', door: 2, lane: 20, steps: [{ x: 800, y: 282 }, { x: 840, y: 292 }, { x: 868, y: 302 }] },
+  // 해안 조사구역은 건물 앞 돌계단으로 내려가 모래사장 끝 얕은 물에서 탄다(동쪽 잔교 밑은 바위라 배를 댈 자리가 없다).
+  { id: 'east', door: 2, lane: 19, steps: [{ x: 752, y: 292 }, { x: 753, y: 314 }, { x: 760, y: 340 }, { x: 780, y: 360 }, { x: 797, y: 371 }] },
 ];
 // 문 앞에서 이만큼(길 거리) 안에 있을 때만 배를 탄다. 섬 가운데에서는 걷는 편이 자연스럽다.
 export const DOCK_REACH = 120;
 export const SAIL_SPEED = 0.4, WALK_SPEED = 0.13;
+// 물 높이가 이보다 낮으면(0~1) 갯벌이 드러난 썰물로 본다. 그림(drawTide)에서 갯벌 길이 보이기 시작하는 값과 같다.
+export const LOW_TIDE = .45;
+/** 지금 물때에서 이 부두의 배 자리와 걸어갈 길. */
+export const berthOf = (dock, level = 1) => (level < LOW_TIDE && dock.low) || dock;
 
 const routeLength = route => route.reduce((sum, p, i) => i ? sum + hubDistance(route[i - 1], p) : 0, 0);
 export const nearestDock = point => docks.reduce((best, dock, i) => hubDistance(point, hubDoors[dock.door]) < hubDistance(point, hubDoors[docks[best].door]) ? i : best, 0);
@@ -47,30 +56,31 @@ export function laneRoute(from, to) {
 /**
  * 문(doorIndex)까지 조사선을 타는 길. 걷는 구간은 기존 길찾기(findPath) 그대로, 부두 길과 바닷길은 free 점이다.
  * board: 이 점(출발 부두의 배)에 닿으면 배에 탄다. unboard: 이 점(도착 부두의 배)에 닿으면 내린다.
- * 배를 탈 수 없으면(부두가 없는 문, 부두에서 먼 곳, 같은 부두) null을 돌려주고 원래처럼 걷는다.
+ * level은 지금 물 높이(0~1). 썰물이면 서쪽 갯벌 수로가 말라 서쪽 부두로는 배가 다니지 못한다.
+ * 배를 탈 수 없으면(부두가 없는 문, 부두에서 먼 곳, 같은 부두, 마른 수로) null을 돌려주고 원래처럼 걷는다. 걸어서는 언제나 갈 수 있다.
  */
-export function planVoyage(from, doorIndex, findPath) {
-  const dest = docks.find(d => d.door === doorIndex);
-  if (!dest) return null;
+export function planVoyage(from, doorIndex, findPath, level = 1) {
+  const dest = docks.find(d => d.door === doorIndex), dry = level < LOW_TIDE;
+  if (!dest || dry && dest.id === 'west') return null;
   let best = null;
   for (const origin of docks) {
-    if (origin === dest) continue;
+    if (origin === dest || dry && origin.id === 'west') continue;
     const walk = findPath(from, hubDoors[origin.door]);
     if (!walk.length) continue;
     const length = routeLength(walk);
     if (length <= DOCK_REACH && (!best || length < best.length)) best = { origin, walk, length };
   }
   if (!best) return null;
-  const { origin, walk } = best, sea = laneRoute(origin.lane, dest.lane), last = sea.length - 1;
-  const door = hubDoors[dest.door];
+  const { origin, walk } = best, start = berthOf(origin, level), end = berthOf(dest, level);
+  const sea = laneRoute(start.lane, end.lane), last = sea.length - 1, door = hubDoors[dest.door];
   return {
     origin: docks.indexOf(origin), dest: docks.indexOf(dest),
     path: [
       ...walk,
-      ...origin.steps.map(p => ({ ...p, free: true })),
+      ...start.steps.map(p => ({ ...p, free: true })),
       { ...sea[0], free: true, board: true, dock: docks.indexOf(origin) },
       ...sea.slice(1).map((p, i) => ({ ...p, free: true, sail: true, ...(i + 1 === last ? { unboard: true, dock: docks.indexOf(dest) } : {}) })),
-      ...[...dest.steps].reverse().map(p => ({ ...p, free: true })),
+      ...[...end.steps].reverse().map(p => ({ ...p, free: true })),
       { x: door.x, y: door.y, free: true },
     ],
   };
@@ -99,98 +109,111 @@ export function tideClock(phase) {
 let entryPhase = -.5;
 export const nextEntryTide = () => (entryPhase = wrap(entryPhase + 1.5));
 
-// 왼쪽 아래 갯벌. 물이 들어오면 이 구역이 얕은 물에 잠기고, 키 큰 갈대는 물 위로 보인다(tide-walk-rules.js와 같은 표현).
-const mudflat = [[0, 288], [70, 294], [130, 318], [185, 310], [205, 332], [198, 365], [214, 404], [262, 420], [302, 442], [334, 470], [372, 492], [338, 516], [262, 540], [0, 540]];
-// 썰물 때 드러나는 갯벌 길(잔교 끝에서 갯벌 안쪽으로)과 생물 구멍.
-const mudTrail = [{ x: 92, y: 378 }, { x: 62, y: 425 }, { x: 105, y: 455 }, { x: 160, y: 478 }, { x: 215, y: 500 }];
-const holes = [[58, 440], [126, 466], [184, 490], [232, 506], [86, 470]];
-let mask = null;
-function tideMask() {
-  if (mask || typeof document === 'undefined') return mask;
-  mask = document.createElement('canvas'); mask.width = 960; mask.height = 540;
-  const g = mask.getContext('2d');
-  if (!g) return (mask = null);
-  g.filter = 'blur(7px)'; g.fillStyle = '#46c3d3';
-  g.beginPath(); mudflat.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill();
-  return mask;
-}
-const critterArt = {};
-function critter(name) {
-  if (critterArt[name] || typeof Image === 'undefined') return critterArt[name];
+// ---------------- 그림(2026-11-30 2차) ----------------
+// 눈에 보이는 요소는 전부 그림이다(public/assets/map-ui, 원본·프롬프트는 docs/MAP-UPGRADE-20261130.md). 코드는 배치·움직임·빛만 맡는다.
+const arts = {};
+export function mapArt(name) {
+  if (arts[name] || typeof Image === 'undefined') return arts[name];
   const image = new Image(); image.decoding = 'async';
-  image.src = `${import.meta.env?.BASE_URL ?? '/'}assets/illustrations/${name}.webp`;
-  return (critterArt[name] = image);
+  image.src = `${import.meta.env?.BASE_URL ?? '/'}assets/map-ui/${name}.webp`;
+  return (arts[name] = image);
+}
+const ready = image => !!image && image.complete && image.naturalWidth > 0;
+/** 그림을 발 기준(가운데 아래)으로 그린다. width는 지도 좌표 폭. */
+export function stamp(c, name, x, y, width, { alpha = 1, flip = false, rotate = 0, anchorY = 1, scale = 1 } = {}) {
+  const image = mapArt(name);
+  if (!ready(image) || alpha <= 0) return false;
+  const w = width * scale, h = w * image.naturalHeight / image.naturalWidth;
+  c.save(); c.globalAlpha *= alpha; c.translate(x, y); if (rotate) c.rotate(rotate); if (flip) c.scale(-1, 1);
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  c.drawImage(image, -w / 2, -h * anchorY, w, h); c.restore();
+  return true;
+}
+export function preloadMapArt() { ['boat-crew', 'boat-empty', 'tide-high', 'tide-low', 'fx-buoy', 'fx-shell', 'fx-splash', 'fx-sparkle', 'fx-post', 'fx-wake', 'badge-pin', 'party-bunting', 'party-pennant'].forEach(mapArt); }
+
+// 왼쪽 아래 갯벌. 지도 그림의 이 조각(0,270 ~ 405,540)을 같은 구도로 다시 그린 밀물·썰물 그림을 물때에 따라 겹친다.
+// 밀물: 얕은 물에 잠기고 키 큰 갈대는 물 위로 보인다(tide-walk-rules.js와 같은 표현). 썰물: 젖은 갯벌 길과 게·조개가 드러난다.
+const mudflat = [[0, 286], [72, 292], [132, 316], [188, 308], [207, 331], [199, 366], [215, 404], [262, 420], [303, 442], [336, 470], [376, 492], [342, 518], [268, 540], [0, 540]];
+const TIDE_BOX = { x: 0, y: 270, w: 405, h: 270 };
+const tideLayers = {};
+// 그림 가장자리가 지도와 부드럽게 이어지도록 갯벌 모양으로 한 번만 오려 둔다.
+function tideLayer(name) {
+  if (tideLayers[name] || typeof document === 'undefined') return tideLayers[name];
+  const image = mapArt(name);
+  if (!ready(image)) return null;
+  const layer = document.createElement('canvas'); layer.width = TIDE_BOX.w * 2; layer.height = TIDE_BOX.h * 2;
+  const g = layer.getContext('2d');
+  if (!g) return null;
+  g.scale(2, 2); g.translate(-TIDE_BOX.x, -TIDE_BOX.y);
+  // 흐림 필터가 없는 브라우저에서도 가장자리가 부드럽도록 선 굵기를 줄여 가며 겹쳐 칠한다.
+  g.lineJoin = 'round'; g.fillStyle = g.strokeStyle = '#000';
+  const trace = () => { g.beginPath(); mudflat.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+  g.globalAlpha = .22; for (const width of [18, 13, 8, 4]) { trace(); g.lineWidth = width; g.stroke(); g.fill(); }
+  g.globalAlpha = 1; trace(); g.fill();
+  g.globalCompositeOperation = 'source-in'; g.imageSmoothingQuality = 'high';
+  g.drawImage(image, TIDE_BOX.x, TIDE_BOX.y, TIDE_BOX.w, TIDE_BOX.h);
+  return (tideLayers[name] = layer);
 }
 export function drawTide(c, phase, t, reduced) {
-  const level = tideFraction(phase), art = tideMask();
-  if (art) { c.save(); c.globalAlpha = .1 + .52 * level; c.drawImage(art, 0, 0); c.restore(); }
-  if (level > .2) { // 잔물결
-    c.save(); c.beginPath(); mudflat.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip();
-    c.strokeStyle = `rgba(235,252,255,${.45 * level})`; c.lineWidth = 1.2; c.lineCap = 'round';
-    const drift = reduced ? 0 : (t / 90) % 40;
-    for (let y = 300; y < 540; y += 22) for (let x = -40 + ((y / 22) % 2) * 20; x < 380; x += 40) {
-      const px = x + drift; c.beginPath(); c.moveTo(px, y); c.quadraticCurveTo(px + 6, y - 3, px + 12, y); c.stroke();
-    }
-    c.restore();
-  }
-  const dry = Math.max(0, 1 - level / .38); // 썰물에 가까울수록 1
-  if (!dry) return;
-  c.save(); c.globalAlpha = dry;
-  for (const [x, y] of holes) { c.fillStyle = '#4a3a2a'; c.beginPath(); c.ellipse(x, y, 3.2, 1.7, 0, 0, Math.PI * 2); c.fill(); }
-  const sparkle = reduced ? 0 : (t / 120) % 12;
-  for (let i = 1; i < mudTrail.length; i++) {
-    const a = mudTrail[i - 1], b = mudTrail[i], length = hubDistance(a, b);
-    for (let d = sparkle; d < length; d += 12) {
-      const x = a.x + (b.x - a.x) * d / length, y = a.y + (b.y - a.y) * d / length;
-      c.fillStyle = '#5b3f1466'; c.beginPath(); c.ellipse(x, y + 1, 3, 2, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#ffeaa0'; c.beginPath(); c.ellipse(x, y, 2.3, 1.5, 0, 0, Math.PI * 2); c.fill();
-    }
-  }
-  const peek = reduced ? 0 : Math.sin(t / 700) * 1.2;
-  for (const [name, x, y, h] of [['crab', 118, 470, 14], ['skipper', 196, 492, 12]]) {
-    const image = critter(name);
-    if (image?.complete && image.naturalWidth) { const w = h * image.naturalWidth / image.naturalHeight; c.drawImage(image, x - w / 2, y - h + peek, w, h); }
-  }
+  const level = tideFraction(phase), dry = Math.max(0, 1 - level / .45), wet = Math.min(1, level / .85);
+  c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  const lowArt = dry > 0 && tideLayer('tide-low'), highArt = wet > 0 && tideLayer('tide-high');
+  if (lowArt) { c.globalAlpha = dry; c.drawImage(lowArt, TIDE_BOX.x, TIDE_BOX.y, TIDE_BOX.w, TIDE_BOX.h); }
+  if (highArt) { c.globalAlpha = wet; c.drawImage(highArt, TIDE_BOX.x, TIDE_BOX.y, TIDE_BOX.w, TIDE_BOX.h); }
   c.restore();
+  if (dry > .5 && !reduced) { // 젖은 갯벌 위 반짝임이 길을 따라 차례로 켜진다
+    for (const [i, [x, y]] of [[86, 396], [70, 432], [112, 458], [162, 480], [214, 500]].entries()) {
+      const glint = Math.max(0, Math.sin(t / 420 - i * 1.1));
+      stamp(c, 'fx-sparkle', x, y, 9, { alpha: glint * (dry - .5) * 2, anchorY: .5, scale: .6 + glint * .5 });
+    }
+  }
 }
 
-// ---------------- 조사선 그림 ----------------
-let boatArt = null;
-function boatImage() {
-  if (boatArt || typeof Image === 'undefined') return boatArt;
-  boatArt = new Image(); boatArt.decoding = 'async';
-  boatArt.src = `${import.meta.env?.BASE_URL ?? '/'}assets/illustrations/tide-boat.webp`;
-  return boatArt;
+// ---------------- 조사선 ----------------
+export const BOAT_WIDTH = 104;
+/** 조사선. crew: 부리와 모아가 탄 그림. festive: 카드 앨범 완성 장식(금빛 깃발). dip: 타고 내릴 때 살짝 잠겼다 뜨는 정도(0~1). */
+export function drawBoat(c, { x, y, facing = 1, moving = false, crew = false, festive = false, dip = 0 }, t, reduced) {
+  const bob = reduced ? 0 : Math.sin(t / 320) * 1.1, sink = dip * 3;
+  if (moving && !reduced) { // 배 뒤로 퍼지는 물살(그림은 뾰족한 쪽이 아래라 뱃머리 쪽으로 돌린다)
+    const pulse = (t / 260) % 1;
+    stamp(c, 'fx-wake', x - facing * 46, y + 6, 46, { alpha: .85, rotate: facing > 0 ? -Math.PI / 2 : Math.PI / 2, anchorY: .5, scale: .9 + pulse * .25 });
+    stamp(c, 'fx-wake', x - facing * 70, y + 6, 46, { alpha: .5 * (1 - pulse), rotate: facing > 0 ? -Math.PI / 2 : Math.PI / 2, anchorY: .5, scale: 1.1 + pulse * .4 });
+  }
+  if (!stamp(c, crew ? 'boat-crew' : 'boat-empty', x, y + 14 + bob + sink, BOAT_WIDTH, { flip: facing < 0 })) return;
+  if (festive) stamp(c, 'party-pennant', x - facing * 30, y - 16 + bob + sink, 22, { flip: facing < 0 });
 }
-export const BOAT_WIDTH = 84;
-/** 배 몸통. 배에 탄 인물을 먼저 그린 뒤 그려서 허리 아래를 가린다. festive: 카드 앨범 완성 장식(금빛 깃발). */
-export function drawBoat(c, { x, y, facing = 1, moving = false, festive = false }, t, reduced) {
-  const image = boatImage(), bob = reduced ? 0 : Math.sin(t / 320) * 1.1;
-  if (moving && !reduced) { // 뱃머리 물결과 뒤로 남는 물길
-    c.save(); c.strokeStyle = '#ffffffc0'; c.lineWidth = 1.6; c.lineCap = 'round';
-    for (let i = 0; i < 3; i++) { const back = 18 + i * 11 + (t / 40) % 11, spread = 4 + i * 3; c.globalAlpha = .7 - i * .2; c.beginPath(); c.moveTo(x - facing * back, y + 6 - spread); c.quadraticCurveTo(x - facing * (back + 5), y + 6, x - facing * back, y + 6 + spread); c.stroke(); }
-    c.restore();
+// 타고 내릴 때: 물보라가 튀고(1단계) 반짝임이 남는다(2단계). start는 시작 시각(ms).
+export function drawSplash(c, { x, y, start }, t, reduced) {
+  const age = (t - start) / 620;
+  if (age < 0 || age > 1.6) return false;
+  if (age <= 1) stamp(c, 'fx-splash', x, y + 10, 62, { alpha: reduced ? .9 * (1 - age) : Math.min(1, 2.4 * (1 - age)), scale: reduced ? 1 : .5 + age * .75 });
+  if (age > .35) stamp(c, 'fx-sparkle', x + 20, y - 22 - (age - .35) * 14, 22, { alpha: Math.max(0, 1 - (age - .35) / 1.25), anchorY: .5, scale: reduced ? 1 : .6 + (age - .35) * .5 });
+  return true;
+}
+// 부두마다 밧줄 말뚝과 등불: 배가 닿는 곳이라는 표시.
+export function drawDockPosts(c) {
+  for (const dock of docks) { const p = dock.steps.at(-1); stamp(c, 'fx-post', p.x + (dock.id === 'pier' ? 10 : -9), p.y + 2, 17); }
+}
+// 남은 길: 뭍은 조개 표식, 바다는 부표. 가는 동안 출렁인다.
+export function drawRoute(c, route, t, reduced) {
+  let offset = reduced ? 0 : (t / 70) % 22, walked = 0, index = 0;
+  for (let i = 1; i < route.length; i++) {
+    const a = route[i - 1], b = route[i], length = hubDistance(a, b), sea = !!(b.sail || b.board), gap = sea ? 22 : 16;
+    let d = offset;
+    for (; d < length; d += gap) {
+      if (walked + d < 24) continue;
+      const x = a.x + (b.x - a.x) * d / length, y = a.y + (b.y - a.y) * d / length, wave = reduced ? 0 : Math.sin(t / 300 + index++) * 1;
+      stamp(c, sea ? 'fx-buoy' : 'fx-shell', x, y + 4 + (sea ? wave : 0), sea ? 12 : 9);
+    }
+    offset = d - length; walked += length;
   }
-  c.save(); c.fillStyle = '#0c4d5c40'; c.beginPath(); c.ellipse(x, y + 9, BOAT_WIDTH * .48, 4, 0, 0, Math.PI * 2); c.fill(); c.restore();
-  c.save(); c.translate(x, y + bob); if (facing < 0) c.scale(-1, 1);
-  if (festive) { // 돛대 위 금빛 깃발
-    c.fillStyle = '#7b5a36'; c.fillRect(14, -40, 2, 30);
-    const flap = reduced ? 0 : Math.sin(t / 160) * 2;
-    c.fillStyle = '#ffd35a'; c.beginPath(); c.moveTo(16, -40); c.lineTo(30, -35 + flap); c.lineTo(16, -30); c.closePath(); c.fill();
-    c.fillStyle = '#36bfd7'; c.beginPath(); c.arc(21, -35 + flap / 2, 2.2, 0, Math.PI * 2); c.fill();
-  }
-  if (image?.complete && image.naturalWidth) { const h = BOAT_WIDTH * image.naturalHeight / image.naturalWidth; c.drawImage(image, -BOAT_WIDTH / 2, 10 - h, BOAT_WIDTH, h); }
-  else { c.fillStyle = '#e8d3a6'; c.beginPath(); c.moveTo(-32, -8); c.lineTo(32, -10); c.lineTo(24, 10); c.lineTo(-26, 10); c.closePath(); c.fill(); }
-  c.restore();
+}
+// 도착 표시: 목적지 문 앞에 금빛 핀이 통통 뛴다.
+export function drawPin(c, point, t, reduced) {
+  const hop = reduced ? 0 : Math.abs(Math.sin(t / 380)) * 5;
+  stamp(c, 'badge-pin', point.x, point.y - 8 - hop, 26);
 }
 // 카드 앨범 완성 장식: 남쪽 잔교에 축하 깃발 줄.
 export function drawBunting(c, t, reduced) {
-  const a = { x: 652, y: 418 }, b = { x: 748, y: 458 }, colors = ['#ffd35a', '#36bfd7', '#f2b2a6', '#aad692', '#ffffff'];
-  c.save(); c.strokeStyle = '#6b4f33'; c.lineWidth = 1;
-  c.beginPath(); c.moveTo(a.x, a.y); c.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 + 9, b.x, b.y); c.stroke();
-  for (let i = 1; i < 10; i++) {
-    const k = i / 10, x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k + 9 * 4 * k * (1 - k) * .5, sway = reduced ? 0 : Math.sin(t / 260 + i) * 1.2;
-    c.fillStyle = colors[i % colors.length]; c.beginPath(); c.moveTo(x - 3, y); c.lineTo(x + 3, y); c.lineTo(x + sway, y + 7); c.closePath(); c.fill();
-  }
-  c.restore();
+  stamp(c, 'party-bunting', 700, 452, 104, { rotate: .4 + (reduced ? 0 : Math.sin(t / 900) * .012), anchorY: .5 });
 }

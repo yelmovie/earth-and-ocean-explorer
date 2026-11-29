@@ -130,7 +130,7 @@
 
 ## 지도 조사선·물때·표본 앨범 · 2026-11-30
 
-- 새 그림은 만들지 않았다. 조사선은 기존 `illustrations/tide-boat.webp`, 썰물 때 갯벌의 게·짱뚱어는 기존 `illustrations/crab.webp`·`skipper.webp`를 작게 다시 쓴다. 물결·항로·물때 다이얼·축하 깃발은 코드(`src/map-voyage.js`, `src/map-voyage.css`)로 그린다.
+- 그림 `map-ui/*.webp` 30개(조사선 2, 물때 다이얼 4, 갯벌 밀물·썰물 2, 도구 메달 6, 배지 4, 항로 소품 6, 표본 앨범 1, 축하 장식 4, 이름판 1): 2026-11-30 ChatGPT 앱의 Codex 내장 이미지 도구(GPT 이미지)로 이 프로젝트를 위해 생성했다. 지도(`expedition-map.webp`)·부리(`illustrations/buri.webp`)·모아(`moa.webp`)를 화풍 참고로 붙였고, 갯벌 밀물·썰물은 지도의 왼쪽 아래 조각을 같은 구도로 다시 그린 것이다. 글자 없이 생성했고 이름·문구는 코드로 올린다. 원본 PNG는 `assets/generated/20261130/`(Git 제외), 프롬프트는 `docs/IMAGE-PROMPTS-20261130-map-ui.sh`, 가공은 `scripts/prepare-map-ui.mjs`. 학습용 장면 그림이며 실제 장소의 지형·물때 자료가 아니다.
 - 물때 다이얼과 갯벌 물결은 `data.js`의 학습용 관측 모형(한 칸 2시간)을 그대로 따르는 지도 연출이며, 실제 장소의 물때 자료가 아니다.
 
 | 파일 | 쓰임 | 원본(과학34 공통 효과음 라이브러리) | 제목 · 제작자 | 라이선스 | 출처 |

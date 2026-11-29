@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hubDoors, findHubPath, canStandInHub, hubMap } from '../src/hub-world.js';
-import { docks, seaLane, planVoyage, midVoyage, laneRoute, tideLevelAt, tideRising, tideClock, tideFraction } from '../src/map-voyage.js';
+import { docks, seaLane, planVoyage, midVoyage, laneRoute, berthOf, LOW_TIDE, tideLevelAt, tideRising, tideClock, tideFraction } from '../src/map-voyage.js';
 import { tideHeight, timeLabel } from '../src/data.js';
 
 const exitOf = i => ({ x: hubDoors[i].x, y: hubDoors[i].y + 21 }); // hub.js enter() saves this spot
@@ -29,6 +29,21 @@ test('a voyage walks to a dock, sails, and ends exactly at the chosen door', () 
     // Sailing points never touch the walkable island.
     path.slice(board + 1, land + 1).forEach(p => assert.equal(canStandInHub(p), false));
   }
+});
+
+test('at low tide the party walks the uncovered mudflat trail to the boat, and the dry west channel is walked instead', () => {
+  const high = planVoyage(exitOf(3), 4, findHubPath, 1).path, low = planVoyage(exitOf(3), 4, findHubPath, 0).path;
+  const mud = docks.find(d => d.id === 'mudflat');
+  assert.deepEqual({ x: low.find(p => p.unboard).x, y: low.find(p => p.unboard).y }, seaLane[mud.low.lane]);
+  assert.deepEqual({ x: high.find(p => p.unboard).x, y: high.find(p => p.unboard).y }, seaLane[mud.lane]);
+  assert.ok(low.filter(p => p.free && !p.sail && !p.board).length > high.filter(p => p.free && !p.sail && !p.board).length, 'the low-tide walk is longer');
+  assert.deepEqual({ x: low.at(-1).x, y: low.at(-1).y }, { x: hubDoors[4].x, y: hubDoors[4].y });
+  assert.equal(berthOf(mud, .2), mud.low);
+  assert.equal(berthOf(mud, LOW_TIDE), mud);
+  // The channel beside the west dock is dry: no boat, the road walk stays available.
+  assert.equal(planVoyage(exitOf(0), 4, findHubPath, 0), null);
+  assert.equal(planVoyage(exitOf(3), 0, findHubPath, 0), null);
+  assert.ok(planVoyage(exitOf(2), 3, findHubPath, 0));
 });
 
 test('places without a dock, the same dock, or a far start keep the old walk', () => {

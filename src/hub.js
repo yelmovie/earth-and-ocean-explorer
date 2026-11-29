@@ -1,9 +1,10 @@
 import {mountMapEncounters} from './map-encounters.js';
 import {mapVillainStages} from './map-villain-content.js';
-import {planVoyage,midVoyage,nearestDock,nearestLane,laneRoute,docks,seaLane,SAIL_SPEED,drawTide,drawBoat,drawBunting,tideFraction,tideRising,tideClock,nextEntryTide} from './map-voyage.js';
+import {planVoyage,midVoyage,nearestDock,nearestLane,laneRoute,docks,seaLane,berthOf,SAIL_SPEED,drawTide,drawBoat,drawBunting,drawSplash,drawDockPosts,drawRoute,drawPin,stamp,preloadMapArt,tideFraction,tideRising,nextEntryTide} from './map-voyage.js';
 import {ownedRewardCards,rewardCardPending} from './map-reward-cards.js';
-import './map-voyage.css';
 import './hub.css';
+// After hub.css: the painted HUD replaces the glass chips at the same selector weight.
+import './map-voyage.css';
 import { chapters } from './data.js';
 import { illustration } from './illustrations.js';
 import { canAccess } from './state.js';
@@ -49,40 +50,6 @@ function sleeping(image){
   const g=sheet.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0);
   try{const art=g.getImageData(0,0,sheet.width,sheet.height),d=art.data;for(let i=0;i<d.length;i+=4){const l=d[i]*.3+d[i+1]*.59+d[i+2]*.11;d[i]=(l*.84+d[i]*.16)*.78+10;d[i+1]=(l*.84+d[i+1]*.16)*.78+15;d[i+2]=(l*.84+d[i+2]*.16)*.78+22;}g.putImageData(art,0,0);}catch{return image;}
   return sheet;
-}
-function restorationDetail(c,door,index,time,motion){
-  const {x,y}=door, t=motion?time/900:0;
-  c.save();c.translate(x+31,y-6);
-  ellipse(c,0,5,15,5,'#23534d58');
-  const paint=(a,b,w,h,color)=>rect(c,a,b,w,h,color),line=(points,color)=>poly(c,points,color);
-  if(index===0){ // The globe on its small observatory stand.
-    paint(-2,-3,4,10,'#8a6036');paint(-10,5,20,3,'#bf9259');
-    ellipse(c,0,-11,12,11,'#244b67');ellipse(c,0,-12,10,9,'#50b3cd');
-    line([[-7,-16],[-2,-19],[1,-14],[6,-14],[4,-9],[0,-7]],'#a2d67f');
-    ellipse(c,-4,-16,3,2,'#d1f4d8');
-  }else if(index===1){ // The tide gauge beside the shore lab.
-    paint(-11,-18,22,24,'#805f46');paint(-8,-15,16,17,'#267787');
-    const wave=Math.round(2*Math.sin(t));paint(-6,-8+wave,12,7-wave,'#6ac5d4');paint(-6,-8+wave,12,2,'#d5f3de');
-    paint(-5,-12,4,1,'#e2e5c3');paint(2,-5,4,1,'#e2e5c3');
-  }else if(index===2){ // A wide table holds the restored seafloor rock samples.
-    paint(-13,0,26,4,'#976545');paint(-11,3,3,5,'#765137');paint(8,3,3,5,'#765137');
-    line([[-12,0],[-8,-11],[-1,-10],[1,0]],'#8dadbe');line([[1,0],[4,-9],[10,-12],[13,0]],'#bc8e6c');paint(3,-5,9,1,'#f0cc99');
-  }else if(index===3){ // The observation mast lights up.
-    paint(-2,-25,4,32,'#805439');paint(-10,-14,20,3,'#d19e64');
-    ellipse(c,-10,-13,5,4,'#79c4ce');ellipse(c,10,-13,5,4,'#79c4ce');ellipse(c,0,-27,5,5,'#ffebb1');
-  }else{ // The restored shoreline plot grows two new shoots.
-    line([[-12,-1],[12,-1],[8,8],[-8,8]],'#b67a4f');paint(-13,-2,26,3,'#e2ac72');
-    for(const a of [-6,5]){paint(a,-15,2,13,'#56834b');line([[a,-9],[a-9,-15],[a-9,-19],[a-3,-17]],'#84b95a');line([[a,-7],[a+7,-15],[a+10,-14],[a+7,-9]],'#b3d174');}
-  }
-  c.restore();
-}
-function drawGuide(c,route,t,reduced){
-  let offset=reduced?0:(t/70)%15,walked=0;
-  for(let i=1;i<route.length;i++){
-    const a=route[i-1],b=route[i],length=hubDistance(a,b);let d=offset;
-    for(;d<length;d+=15){if(walked+d<24)continue;const x=a.x+(b.x-a.x)*d/length,y=a.y+(b.y-a.y)*d/length;ellipse(c,x,y+1,3.6,2.3,'#5b3f1470');ellipse(c,x,y,2.8,1.9,b.sail||b.board?'#ffffff':'#fff0a8');}
-    offset=d-length;walked+=length;
-  }
 }
 function gulls(c,t){
   c.strokeStyle='#ffffffd9';c.lineWidth=1.4;c.lineCap='round';
@@ -137,8 +104,11 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   const footsteps=[{...friend},{...pos}];
   // The research boat waits at the dock nearest the party; it sails empty to another dock when called.
   const firstDock=nearestDock(pos);
-  let boat={...seaLane[docks[firstDock].lane],dock:firstDock,route:[],facing:1,moving:false},aboard=false;
-  let tidePhase=nextEntryTide(),tideGoal=null,tideShown='',tideDrawn=-1;
+  let tidePhase=nextEntryTide();
+  const berth=dock=>seaLane[berthOf(docks[dock],tideFraction(tidePhase)).lane];
+  let boat={...berth(firstDock),dock:firstDock,route:[],facing:1,moving:false},aboard=false;
+  let tideGoal=null,tideShown='',tideDrawn=-1,yieldAt=0;
+  const splashes=[];let dipAt=-Infinity;preloadMapArt();
   const tideButton=wrap.querySelector('[data-hub-tide]'),boatButton=wrap.querySelector('[data-hub-boat]');
   boatButton?.setAttribute('aria-pressed',String(boatMode));
   let path=[],target=null,raf=0,previous=0,stopped=false,facing=1,entered=false,manualIntent=false,arrivalTimer=0;
@@ -147,7 +117,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   const quietSteps=()=>{if(stepAt>-Infinity){stepAt=-Infinity;footstepStop?.();}};
   let width=960,height=540,scale=1,zoom=1,view={x:480,y:270},camera={x:0,y:0},lastView=null,guideOpen=false;
   // Dragging frees the camera; walking again hands it back to Buri.
-  const touches=new Map(),controls='.hub-tide,.hub-next-stack,.photo-restoration,.expedition-launch,.hub-art-status,.hub-companion,.hub-resident';
+  const touches=new Map(),controls='.hub-tide,.hub-dock,.hub-next-stack,.photo-restoration,.expedition-launch,.hub-art-status,.hub-companion,.hub-resident';
   let hand=false,free=null,beforeOverview=null,grab=null,pinch=null,glide=null,dragged=false,overview=false,wasMoving=false,guide=[],guideAt=0;
   const handButton=document.querySelector('[data-hub-hand]'),overviewButton=document.querySelector('[data-hub-overview]');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -202,9 +172,9 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     if(!enabled(i)){message(`먼저 ${chapters[i-1]?.title??chapters[0].title}의 조사를 마쳐 주세요.`);return;}
     resumeFollow();canvas.focus({preventScroll:true});
     if(reduced||hubDistance(pos,hubDoors[i])<11){enter(i);return;}
-    const voyage=boatMode?planVoyage(pos,i,findHubPath):null;
+    const voyage=boatMode?planVoyage(pos,i,findHubPath,tideFraction(tidePhase)):null;
     path=voyage?voyage.path:findHubPath(pos,hubDoors[i]);
-    if(voyage&&boat.dock!==voyage.origin){boat.route=[{x:boat.x,y:boat.y},...laneRoute(nearestLane(boat),docks[voyage.origin].lane)];boat.dock=voyage.origin;}
+    if(voyage&&boat.dock!==voyage.origin){boat.route=[{x:boat.x,y:boat.y},...laneRoute(nearestLane(boat),nearestLane(voyage.path.find(p=>p.board)))];boat.dock=voyage.origin;}
     if(!path.length){message('길을 찾지 못했어요. 길 위에서 다시 눌러 주세요.');return;}
     target=i;syncNext();
   }
@@ -234,7 +204,8 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   function worldToScreen(p){return{x:p.x*scale-camera.x,y:p.y*scale-camera.y};}
   function overlays(){
     const placedLabels=[];
-    const photo=wrap.querySelector('.photo-restoration')?.getBoundingClientRect();
+    // Place names keep clear of the tide dial at the top (the same rule once kept them off the photo work).
+    const photo=tideButton&&!tideButton.classList.contains('is-yielding')?tideButton.getBoundingClientRect():null;
     labels.forEach(label=>{const id=Number(label.dataset.hubStage),door=hubDoors[id-1];if(!door)return;const point=worldToScreen({x:door.buildingX,y:door.buildingY-61});const center=worldToScreen({x:door.x,y:door.y-30}),offscreen=center.x<0||center.x>width||center.y<0||center.y>height;
       // `top` is the bottom edge because CSS translates the label up 100%.
       // Reserve the complete label height below the floating common controls.
@@ -262,8 +233,20 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
         placedLabels.push({x,y,width:labelWidth,height:labelHeight});}
       label.style.left=`${x}px`;label.style.top=`${y}px`;label.classList.toggle('is-offscreen',offscreen);
     });
-    if(companion){const p=worldToScreen(friend);companion.style.left=`${Math.max(30,Math.min(width-30,p.x))}px`;companion.style.top=`${Math.max(84,Math.min(height-20,p.y-46*scale))}px`;}
-    for(const resident of residents){if(!resident.cue)continue;const p=worldToScreen({x:resident.x,y:resident.y-resident.height-3});resident.cue.style.left=`${p.x}px`;resident.cue.style.top=`${p.y}px`;resident.cue.hidden=overview||target!==null||hubDistance(pos,resident)>54||p.x<30||p.x>width-30||p.y<84||p.y>height-20;}
+    if(companion){companion.hidden=aboard;const p=worldToScreen(friend);companion.style.left=`${Math.max(30,Math.min(width-30,p.x))}px`;companion.style.top=`${Math.max(84,Math.min(height-20,p.y-46*scale))}px`;}
+    for(const resident of residents){if(!resident.cue)continue;const p=worldToScreen({x:resident.x,y:resident.y-resident.height-3});resident.cue.style.left=`${p.x}px`;resident.cue.style.top=`${p.y}px`;resident.cue.hidden=overview||target!==null||hubDistance(pos,resident)>54||p.x<30||p.x>width-30||p.y<84||p.y>height-20;}    yieldOverlays();
+  }
+  // One thing at a time in one spot: speech bubble > attack pips and villain > place label > chat icons and the tide dial.
+  // The weaker one fades out while they overlap and comes back by itself.
+  function yieldOverlays(){
+    const now=performance.now();if(now-yieldAt<110)return;yieldAt=now;
+    const box=el=>{if(!el||el.hidden)return null;const b=el.getBoundingClientRect();return b.width&&b.height?b:null;};
+    const hit=(a,b,pad=4)=>a.left<b.right+pad&&a.right+pad>b.left&&a.top<b.bottom+pad&&a.bottom+pad>b.top;
+    const strong=[...wrap.querySelectorAll('.map-encounter-say:not([hidden]),.map-encounter-clear:not([hidden]),.map-encounter-foe:not([hidden]) .map-encounter-meter,.map-encounter-foe:not([hidden]) .map-encounter-body,.photo-restoration[open] .photo-work')].map(box).filter(Boolean);
+    const shown=[];
+    for(const label of labels){const b=box(label),off=!!b&&strong.some(s=>hit(b,s));label.classList.toggle('is-yielding',off);if(b&&!off&&!label.classList.contains('is-offscreen'))shown.push(b);}
+    for(const cue of [companion,...residents.map(r=>r.cue),tideButton]){const b=box(cue);cue?.classList.toggle('is-yielding',!!b&&[...strong,...(cue===tideButton?[]:shown)].some(s=>hit(b,s)));}
+    arrival?.classList.toggle('is-yielding',strong.length>0&&!!wrap.querySelector('.map-encounter-say:not([hidden]),.map-encounter-clear:not([hidden])'));
   }
   function render(t){
     if(stopped||entered)return;raf=requestAnimationFrame(render);if(!startedAt)startedAt=t;
@@ -271,7 +254,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     const dt=Math.min((t-previous)||16,40);previous=t;const blocked=paused();if(blocked){clearInput();wasMoving=false;glide=null;quietSteps();if(artReady()){encounters.update({hero:pos,ally:friend,project:worldToScreen,scale});return;}}
     // Keys wait while the party is on the gangway or at sea, so nobody is left standing on the water.
     const vector=midVoyage(pos,path)?{x:0,y:0}:input.vector(pads);let moving=false;
-    if(!blocked){if(tideGoal!==null){const step=dt/600;if(reduced||tideGoal-tidePhase<=step){tidePhase=tideGoal;tideGoal=null;}else tidePhase+=step;}else if(!reduced)tidePhase+=dt/7000;}
+    if(!blocked&&target===null&&!midVoyage(pos,path)){if(tideGoal!==null){const step=dt/600;if(reduced||tideGoal-tidePhase<=step){tidePhase=tideGoal;tideGoal=null;}else tidePhase+=step;}else if(!reduced)tidePhase+=dt/7000;}
     syncTide();
     if(vector.x||vector.y||path.length)resumeFollow();
     if(vector.x||vector.y){cancelTravel();manualIntent=true;const before=pos;pos=moveHubPoint(pos,{x:vector.x*dt*.105,y:vector.y*dt*.105});moving=hubDistance(pos,before)>.01;if(vector.x)facing=Math.sign(vector.x);}
@@ -279,13 +262,13 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
       // Gangway and sea points are free: they leave the road on purpose (stairs, pier, water).
       const p=path[0],distance=hubDistance(pos,p),step=dt*(aboard?SAIL_SPEED:.13);
       if(distance<=step){pos={...p};path.shift();
-        if(p.board){aboard=true;boat.dock=-1;cue?.('boat-splash');}
-        if(p.unboard){aboard=false;boat.dock=p.dock;footsteps.length=0;footsteps.push({...friend},{...pos});cue?.('boat-splash');}}
+        if(p.board){aboard=true;boat.dock=-1;splashes.push({x:pos.x,y:pos.y,start:t});dipAt=t;cue?.('boat-splash');}
+        if(p.unboard){aboard=false;boat.dock=p.dock;friend={x:pos.x-facing*8,y:pos.y};footsteps.length=0;footsteps.push({...friend},{...pos});splashes.push({x:pos.x,y:pos.y,start:t});dipAt=t;cue?.('boat-splash');}}
       else{const dx=(p.x-pos.x)/distance,dy=(p.y-pos.y)/distance;pos=p.free?{x:pos.x+dx*step,y:pos.y+dy*step}:moveHubPoint(pos,{x:dx*step,y:dy*step});if(Math.abs(dx)>.05)facing=Math.sign(dx);}
       moving=true;if(!path.length&&target!==null){enter(target);if(entered)return;}}
     if(aboard){boat.x=pos.x;boat.y=pos.y;boat.facing=facing;boat.moving=moving;}
     else if(!blocked&&boat.route.length){const p=boat.route[0],d=hubDistance(boat,p),step=dt*SAIL_SPEED;if(d<=step){boat.x=p.x;boat.y=p.y;boat.route.shift();}else{if(Math.abs(p.x-boat.x)>.05)boat.facing=Math.sign(p.x-boat.x);boat.x+=(p.x-boat.x)/d*step;boat.y+=(p.y-boat.y)/d*step;}boat.moving=true;}
-    else boat.moving=false;
+    else{boat.moving=false;if(!blocked&&boat.dock>=0&&docks[boat.dock].low){const home=berth(boat.dock);if(hubDistance(boat,home)>3)boat.route=[{x:boat.x,y:boat.y},...laneRoute(nearestLane(boat),nearestLane(home))];}}
     if(manualIntent&&moving&&!path.length){const i=hubDoors.findIndex(door=>hubDistance(pos,door)<11);if(i>=0){enter(i);if(entered)return;}}
     if(moving&&!blocked&&!aboard){if(t-stepAt>=300){stepAt=t;footstep?.();}}else quietSteps();
     // Follow the recorded footsteps, so the helper turns at the same bends and
@@ -301,7 +284,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
       else friendDirection=dy<0?'back':'front';
     }
     // On board, Moa sits behind Buri.
-    if(aboard){friend={x:pos.x-facing*28,y:pos.y-.5};friendDirection=facing<0?'left':'right';friendLastStep=-Infinity;}
+    if(aboard){friend={x:pos.x-facing*8,y:pos.y};friendDirection=facing<0?'left':'right';friendLastStep=-Infinity;}
     // A new footstep can span several display frames on fast screens.
     const friendMoving=t-friendLastStep<80;
     if(wasMoving&&!moving){s.mapPosition={...pos};onPosition?.();}wasMoving=moving;
@@ -311,11 +294,10 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     view=!lastView||reduced||free?desired:clampHubView({x:view.x+(desired.x-view.x)*blend,y:view.y+(desired.y-view.y)*blend},scale,width,height);lastView=view;camera={x:view.x*scale-width/2,y:view.y*scale-height/2};
     const dpr=canvas.width/width;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,width,height);c.translate(-camera.x,-camera.y);c.scale(scale,scale);c.imageSmoothingEnabled=false;c.drawImage(background.complete&&background.naturalWidth?background:fallback,0,0,960,540);
     drawTide(c,tidePhase,t,reduced);
-    const festive=ownedRewardCards(s.mapHits).every(Boolean)&&!rewardCardPending();if(festive)drawBunting(c,t,reduced);
+    const festive=ownedRewardCards(s.mapHits).every(Boolean)&&!rewardCardPending();if(festive)drawBunting(c,t,reduced);drawDockPosts(c);
     const elapsed=t-startedAt,revealing=!reduced&&elapsed<1800;
-    if(target!==null&&path.length)drawGuide(c,[pos,...path],t,reduced);
-    else if(next&&enabled(next.id-1)&&!(revealing&&newlyCompleted.length)){if(t-guideAt>350){guideAt=t;guide=(boatMode&&!midVoyage(pos,path)&&planVoyage(pos,next.id-1,findHubPath)?.path)||findHubPath(pos,hubDoors[next.id-1]);}drawGuide(c,guide,t,reduced);}
-    if(next){const door=hubDoors[next.id-1],pulse=reduced?0:(t%1800)/1800;ellipse(c,door.x,door.y+6,17,7,'#fff4bb75');c.lineWidth=1.5;c.strokeStyle='#ffe98d';c.beginPath();c.ellipse(door.x,door.y+6,17,7,0,0,Math.PI*2);c.stroke();if(pulse){c.strokeStyle=`rgba(255,233,141,${1-pulse})`;c.beginPath();c.ellipse(door.x,door.y+6,17+pulse*16,7+pulse*7,0,0,Math.PI*2);c.stroke();}}
+    if(target!==null&&path.length){drawRoute(c,[pos,...path],t,reduced);if(!next||target!==next.id-1)drawPin(c,hubDoors[target],t,reduced);}
+    else if(next&&enabled(next.id-1)&&!(revealing&&newlyCompleted.length)){if(t-guideAt>350){guideAt=t;guide=(boatMode&&!midVoyage(pos,path)&&planVoyage(pos,next.id-1,findHubPath,tideFraction(tidePhase))?.path)||findHubPath(pos,hubDoors[next.id-1]);}drawRoute(c,guide,t,reduced);}
     const reaction=encounters.update({hero:pos,ally:friend,project:worldToScreen,scale});
     const ordered=hubDoors.map((door,index)=>({y:door.buildingY+32,draw:()=>{
       const sprite=facilities[index],done=s.completed.includes(index+1);
@@ -326,12 +308,18 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
       if(rise){c.save();c.globalAlpha=rise;c.drawImage(sprite,x,y,140,140);
         const glow=c.createRadialGradient(door.x,door.y-18,2,door.x,door.y-18,65);
         glow.addColorStop(0,'#fff0b198');glow.addColorStop(1,'#fff2b800');c.fillStyle=glow;c.fillRect(door.x-65,door.y-83,130,130);
-        ellipse(c,door.x,door.y+5,19,6,'#ffedb366');restorationDetail(c,door,index,t,!reduced);c.restore();}
+        c.restore();}
 
-    }}));ordered.push({y:pos.y,draw:()=>explorer(c,buriSprite,pos.x-(aboard?facing*9:0),pos.y-(aboard?6:0),t,moving&&!aboard,facing,reduced,aboard?54:66,true,undefined,aboard?null:reaction.hero,reactionAtlases.hero)},{y:friend.y,draw:()=>explorer(c,moa,friend.x,friend.y-(aboard?6:0),t,friendMoving,friendDirection==='left'?-1:1,reduced,aboard?36:43,true,undefined,aboard?null:reaction.ally,reactionAtlases.ally)},{y:aboard?pos.y+.5:boat.y,draw:()=>drawBoat(c,{x:boat.x,y:boat.y,facing:boat.facing,moving:boat.moving,festive},t,reduced)},...residents.map(r=>({y:r.y,draw:()=>explorer(c,r.image,r.x,r.y+(reduced?0:Math.sin(t/520+r.x)*.7),t,false,r.facing,reduced,r.height)})));ordered.sort((a,b)=>a.y-b.y).forEach(item=>item.draw());
+    }}));// On board, the boat picture already shows Buri and Moa.
+    const dip=Math.max(0,1-(t-dipAt)/420);
+    if(!aboard)ordered.push({y:pos.y,draw:()=>explorer(c,buriSprite,pos.x,pos.y,t,moving,facing,reduced,66,true,undefined,reaction.hero,reactionAtlases.hero)},{y:friend.y,draw:()=>explorer(c,moa,friend.x,friend.y,t,friendMoving,friendDirection==='left'?-1:1,reduced,43,true,undefined,reaction.ally,reactionAtlases.ally)});
+    ordered.push({y:boat.y+10,draw:()=>drawBoat(c,{x:boat.x,y:boat.y,facing:boat.facing,moving:boat.moving,crew:aboard,festive,dip:reduced?0:dip*Math.sin((1-dip)*Math.PI)},t,reduced)},...residents.map(r=>({y:r.y,draw:()=>explorer(c,r.image,r.x,r.y+(reduced?0:Math.sin(t/520+r.x)*.7),t,false,r.facing,reduced,r.height)})));ordered.sort((a,b)=>a.y-b.y).forEach(item=>item.draw());
     if(!reduced)gulls(c,t);
-    if(s.completed.length===5){for(const [dx,dy,rx] of [[-30,0,12],[0,-7,21],[30,0,12]]){const x=hubMap.spawn.x+dx,y=hubMap.spawn.y+dy;ellipse(c,x,y,rx,6,'#ffe7a569');poly(c,[[x-3,y],[x,y-10],[x+3,y],[x,y+4]],'#fff1a0');}}
-    if(newlyCompleted.length&&!reduced&&elapsed<3600){for(const id of newlyCompleted){const door=hubDoors[id-1];c.strokeStyle=`rgba(255,242,163,${Math.max(0,1-elapsed/3600)})`;c.lineWidth=2;c.beginPath();c.ellipse(door.x,door.y,20+elapsed/80,10+elapsed/200,0,0,Math.PI*2);c.stroke();}}
+    for(let i=splashes.length-1;i>=0;i--)if(!drawSplash(c,splashes[i],t,reduced))splashes.splice(i,1);
+    // All five records restored: sparkles twinkle in turn over the plaza.
+    if(s.completed.length===5)for(const [i,[dx,dy]] of [[-30,-4],[0,-14],[30,-4]].entries()){const glow=reduced?.8:.35+.65*Math.abs(Math.sin(t/600+i*1.3));stamp(c,'fx-sparkle',hubMap.spawn.x+dx,hubMap.spawn.y+dy,13,{alpha:glow,anchorY:.5,scale:.7+glow*.4});}
+    // A place restored just now: a burst that rises, then settles into a twinkle.
+    if(newlyCompleted.length&&!reduced&&elapsed<3600)for(const id of newlyCompleted){const door=hubDoors[id-1],k=elapsed/3600;for(let i=0;i<5;i++){const a=i/5*Math.PI*2+k*2,r=14+Math.min(1,k*3)*22;stamp(c,'fx-sparkle',door.x+Math.cos(a)*r,door.y-34+Math.sin(a)*r*.55-k*10,12,{alpha:1-k,anchorY:.5,scale:.6+Math.sin(k*Math.PI)*.7});}}
     overlays();
   }
   const keydown=e=>{if(e.defaultPrevented||paused()||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,select,textarea,[contenteditable]:not([contenteditable="false"])'))return;if(input.press(e.key,e.code)){e.preventDefault();guideOpen=false;if(!e.repeat)nudge();}else if((e.code==='Enter'||e.code==='Space')&&e.target===canvas){e.preventDefault();const i=hubDoors.findIndex(door=>hubDistance(pos,door)<35);if(i>=0)enter(i);else message('건물 이름을 누르면 부리와 수달 모아가 함께 걸어가요.');}};
@@ -378,12 +366,11 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   function syncTide(){
     if(!tideButton)return;
     const level=tideFraction(tidePhase);if(Math.abs(level-tideDrawn)>.004){tideDrawn=level;tideButton.style.setProperty('--tide',level.toFixed(3));}
-    const rising=tideRising(tidePhase),clock=tideClock(tidePhase),key=clock+rising;if(key===tideShown)return;tideShown=key;
-    tideButton.dataset.rising=String(rising);tideButton.querySelector('[data-tide-clock]').textContent=clock;tideButton.querySelector('[data-tide-word]').textContent=rising?'밀물':'썰물';
-    // The spoken name changes only every two model hours, so a focused button does not chatter.
-    tideButton.setAttribute('aria-label',`물때 ${tideClock(Math.floor(tidePhase))}, ${rising?'밀물: 물이 들어오고 있어요':'썰물: 물이 빠지고 있어요'}. 누르면 2시간 뒤 물때를 봐요. 학습용 관측 모형이에요.`);
+    const rising=tideRising(tidePhase),step=Math.floor(tidePhase),key=`${step}${rising}`;if(key===tideShown)return;tideShown=key;
+    tideButton.dataset.rising=String(rising);tideButton.dataset.tideStep=String(step);tideButton.querySelector('[data-tide-word]').textContent=rising?'밀물':'썰물';
+    tideButton.setAttribute('aria-label',`물때 다이얼. 지금은 ${rising?'밀물이에요. 물이 들어와 높아지고 있어요':'썰물이에요. 물이 빠져 낮아지고 있어요'}. 누르면 다음 물때를 봐요. 학습용 관측 모형이에요.`);
   }
-  listen(tideButton,'click',()=>{tideGoal=Math.floor(tideGoal??tidePhase)+1;cue?.('click');});
+  listen(tideButton,'click',()=>{if(target!==null||midVoyage(pos,path))return;tideGoal=Math.floor(tideGoal??tidePhase)+1;cue?.('click');});
   listen(boatButton,'click',()=>{boatMode=!boatMode;boatButton.setAttribute('aria-pressed',String(boatMode));guideAt=0;});
   listen(companion,'click',()=>{cancelTravel();guideOpen=true;message(next?'건물이나 오른쪽 아래 버튼을 누르면 함께 걸어가요.':'최종 보고서에서 우리가 찾은 기록을 연결해요.',true);});
   const modalObserver=new MutationObserver(()=>{if(artReady()&&paused()){clearInput();cancelTravel();}});modalObserver.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','inert']});

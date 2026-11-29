@@ -24,6 +24,7 @@ const paths = {
   unlock: '<path d="M5 10h14v11H5zm3 0V7a4 4 0 0 1 7.5-2"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18 5-5 5-13 0-18"/>',
   flask: '<path d="M9 3h6m-5 0v6L4 19a1.3 1.3 0 0 0 1.2 2h13.6a1.3 1.3 0 0 0 1.2-2L14 9V3M7 15h10"/>',
+  boat: '<path d="M3 15h18l-2.6 4.5H5.6zM6 15v-5h8v5M10 10V4l5 3-5 2"/>',
   wave: '<path d="M2 8c3-5 5 5 10 0s7 5 10 0M2 15c3-5 5 5 10 0s7 5 10 0"/>',
   leaf: '<path d="M20 3C9 2 2 7 5 15s15 6 15-12zM4 21 16 8"/>',
   shell: '<path d="M12 21 4 13a7 7 0 1 1 16 0zm0 0V4m0 17L7 6m5 15 5-15M4 13h16"/>',

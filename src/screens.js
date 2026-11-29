@@ -67,9 +67,10 @@ export function hub(s) {
       }).join('')}</div>
       ${hubResidents.map(r => `<button class="hub-resident" hidden data-hub-resident="${r.id}" aria-label="${r.name}에게 말 걸기">${icon('chat')}</button>`).join('')}
       <div id="arrival" class="arrival" aria-live="polite"></div>
-      <div class="hub-dpad" role="group" aria-label="걷는 방향">${[['up','위로'],['left','왼쪽으로'],['down','아래로'],['right','오른쪽으로']].map(([dir,label]) => `<button type="button" data-hub-direction="${dir}" aria-label="${label} 걷기">${icon('arrow')}</button>`).join('')}</div>
+      <button type="button" class="hub-tide" data-hub-tide data-rising="true" aria-label="물때 다이얼"><span class="hub-tide-dial" aria-hidden="true"><i class="hub-tide-water"></i><svg class="hub-tide-moon" viewBox="0 0 20 20"><path d="M13 2a8 8 0 1 0 5 13A7 7 0 0 1 13 2z"/></svg></span><span class="hub-tide-text" aria-hidden="true"><b data-tide-clock>06:00</b><small><span data-tide-word>밀물</span>${icon('arrow')}</small></span></button>
       <div class="hub-next-stack">
         <div class="hub-view-tools" role="group" aria-label="지도 보기 조작">
+          <button class="icon-button" data-hub-boat aria-pressed="true" aria-label="조사선 타고 이동하기" title="조사선 타고 이동하기">${icon('boat')}</button>
           <button class="icon-button" data-hub-hand aria-pressed="false" aria-label="손으로 지도 움직이기" title="손으로 지도 움직이기">${icon('hand')}</button>
           <button class="icon-button" data-hub-overview aria-pressed="false" aria-label="지도 전체 보기" title="지도 전체 보기">${icon('expand')}</button>
         </div>

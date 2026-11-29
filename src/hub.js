@@ -1,6 +1,8 @@
 import {mountMapEncounters} from './map-encounters.js';
 import {mapVillainStages} from './map-villain-content.js';
-import {bindDirectionPad} from './map-controls.js';
+import {planVoyage,midVoyage,nearestDock,nearestLane,laneRoute,docks,seaLane,SAIL_SPEED,drawTide,drawBoat,drawBunting,tideFraction,tideRising,tideClock,nextEntryTide} from './map-voyage.js';
+import {ownedRewardCards,rewardCardPending} from './map-reward-cards.js';
+import './map-voyage.css';
 import './hub.css';
 import { chapters } from './data.js';
 import { illustration } from './illustrations.js';
@@ -8,6 +10,8 @@ import { canAccess } from './state.js';
 import { separateHubLabel, hubMap, hubDoors, hubResidents, hubPointBehind, hubViewZoom, hubCoverScale, clampHubZoom, clampHubView, hubScreenToWorld, anchorHubView, glideHubView, hubSegments, hubDistance, nearestHubRoad, canStandInHub, moveHubPoint, findHubPath, createHubInput } from './hub-world.js';
 
 const seenCompleted = new WeakMap();
+// 조사선 버튼(이동 모습만 바꾼다). 앱을 연 동안만 기억한다.
+let boatMode=true;
 // Keep the decoded map for return visits and load it on the first map entry.
 const background=new Image();background.decoding='async';
 const rect=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);};
@@ -76,7 +80,7 @@ function drawGuide(c,route,t,reduced){
   let offset=reduced?0:(t/70)%15,walked=0;
   for(let i=1;i<route.length;i++){
     const a=route[i-1],b=route[i],length=hubDistance(a,b);let d=offset;
-    for(;d<length;d+=15){if(walked+d<24)continue;const x=a.x+(b.x-a.x)*d/length,y=a.y+(b.y-a.y)*d/length;ellipse(c,x,y+1,3.6,2.3,'#5b3f1470');ellipse(c,x,y,2.8,1.9,'#fff0a8');}
+    for(;d<length;d+=15){if(walked+d<24)continue;const x=a.x+(b.x-a.x)*d/length,y=a.y+(b.y-a.y)*d/length;ellipse(c,x,y+1,3.6,2.3,'#5b3f1470');ellipse(c,x,y,2.8,1.9,b.sail||b.board?'#ffffff':'#fff0a8');}
     offset=d-length;walked+=length;
   }
 }
@@ -124,20 +128,26 @@ function explorer(c,image,x,y,t,walking,facing,reduced,height,outlined=false,fra
   else c.drawImage(image,-width/2,-height+3,width,height);
   c.restore();
 }
-export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSay,encounterSave,encounterHold,footstep,footstepStop}={}){
+export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSay,encounterSave,encounterHold,footstep,footstepStop,cue}={}){
   if(!background.src)background.src=`${import.meta.env?.BASE_URL??'/'}assets/expedition-map.webp`;
   const c=canvas.getContext('2d'),wrap=canvas.closest('.map-wrap'),input=createHubInput(),pads=new Set(),padPointers=new Map(),listeners=[];
   let pos=canStandInHub(s.mapPosition)?{...s.mapPosition}:{...hubMap.spawn};
   let friend={x:pos.x-25,y:pos.y+15};if(!canStandInHub(friend))friend=hubPointBehind(pos,27);
   let friendDirection='front',friendLastStep=-Infinity;
   const footsteps=[{...friend},{...pos}];
+  // The research boat waits at the dock nearest the party; it sails empty to another dock when called.
+  const firstDock=nearestDock(pos);
+  let boat={...seaLane[docks[firstDock].lane],dock:firstDock,route:[],facing:1,moving:false},aboard=false;
+  let tidePhase=nextEntryTide(),tideGoal=null,tideShown='',tideDrawn=-1;
+  const tideButton=wrap.querySelector('[data-hub-tide]'),boatButton=wrap.querySelector('[data-hub-boat]');
+  boatButton?.setAttribute('aria-pressed',String(boatMode));
   let path=[],target=null,raf=0,previous=0,stopped=false,facing=1,entered=false,manualIntent=false,arrivalTimer=0;
   // Footsteps sound every 300 ms while Buri actually moves (held key, pad or a guided walk) and stop with him.
   let stepAt=-Infinity;
   const quietSteps=()=>{if(stepAt>-Infinity){stepAt=-Infinity;footstepStop?.();}};
   let width=960,height=540,scale=1,zoom=1,view={x:480,y:270},camera={x:0,y:0},lastView=null,guideOpen=false;
   // Dragging frees the camera; walking again hands it back to Buri.
-  const touches=new Map(),controls='.hub-dpad,.hub-next-stack,.photo-restoration,.expedition-launch,.hub-art-status,.hub-companion,.hub-resident';
+  const touches=new Map(),controls='.hub-tide,.hub-next-stack,.photo-restoration,.expedition-launch,.hub-art-status,.hub-companion,.hub-resident';
   let hand=false,free=null,beforeOverview=null,grab=null,pinch=null,glide=null,dragged=false,overview=false,wasMoving=false,guide=[],guideAt=0;
   const handButton=document.querySelector('[data-hub-hand]'),overviewButton=document.querySelector('[data-hub-overview]');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -182,14 +192,19 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     nextButton.setAttribute('aria-busy',String(moving));
     nextText.textContent=moving?'이동 중…':next.title;
   }
-  function cancelTravel(){const guided=target!==null;path=[];target=null;manualIntent=false;if(guided)syncNext();}
+  function cancelTravel(){const guided=target!==null;
+    // Half-way to or on the water, the party finishes the crossing and lands at the door instead of stopping at sea.
+    if(midVoyage(pos,path)){target=null;if(guided)syncNext();return;}
+    path=[];target=null;manualIntent=false;if(guided)syncNext();}
   function travel(i){
-    if(!Number.isInteger(i)||i<0||i>=hubDoors.length||entered||target===i)return;
+    if(!Number.isInteger(i)||i<0||i>=hubDoors.length||entered||target===i||midVoyage(pos,path))return;
     cancelTravel();clearInput();guideOpen=false;arrival?.classList.remove('is-visible');
     if(!enabled(i)){message(`먼저 ${chapters[i-1]?.title??chapters[0].title}의 조사를 마쳐 주세요.`);return;}
     resumeFollow();canvas.focus({preventScroll:true});
     if(reduced||hubDistance(pos,hubDoors[i])<11){enter(i);return;}
-    path=findHubPath(pos,hubDoors[i]);
+    const voyage=boatMode?planVoyage(pos,i,findHubPath):null;
+    path=voyage?voyage.path:findHubPath(pos,hubDoors[i]);
+    if(voyage&&boat.dock!==voyage.origin){boat.route=[{x:boat.x,y:boat.y},...laneRoute(nearestLane(boat),docks[voyage.origin].lane)];boat.dock=voyage.origin;}
     if(!path.length){message('길을 찾지 못했어요. 길 위에서 다시 눌러 주세요.');return;}
     target=i;syncNext();
   }
@@ -215,7 +230,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   function cancelGesture(){if(touches.size){touches.clear();grab=null;pinch=null;wrap.classList.remove('grabbing');}}
   function resumeFollow(){cancelGesture();if(overview)setOverview(false,false);if(hand)setHand(false);}
   // A quick tap can start and end between frames, so it still takes one visible step.
-  function nudge(){const v=input.vector(pads);if(paused()||(!v.x&&!v.y))return;resumeFollow();cancelTravel();manualIntent=true;pos=moveHubPoint(pos,{x:v.x*6,y:v.y*6});wasMoving=true;if(v.x)facing=Math.sign(v.x);}
+  function nudge(){const v=input.vector(pads);if(paused()||midVoyage(pos,path)||(!v.x&&!v.y))return;resumeFollow();cancelTravel();manualIntent=true;pos=moveHubPoint(pos,{x:v.x*6,y:v.y*6});wasMoving=true;if(v.x)facing=Math.sign(v.x);}
   function worldToScreen(p){return{x:p.x*scale-camera.x,y:p.y*scale-camera.y};}
   function overlays(){
     const placedLabels=[];
@@ -254,12 +269,25 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     if(stopped||entered)return;raf=requestAnimationFrame(render);if(!startedAt)startedAt=t;
     // Character art may still be loading: keep drawing the map, but hold movement.
     const dt=Math.min((t-previous)||16,40);previous=t;const blocked=paused();if(blocked){clearInput();wasMoving=false;glide=null;quietSteps();if(artReady()){encounters.update({hero:pos,ally:friend,project:worldToScreen,scale});return;}}
-    const vector=input.vector(pads);let moving=false;
+    // Keys wait while the party is on the gangway or at sea, so nobody is left standing on the water.
+    const vector=midVoyage(pos,path)?{x:0,y:0}:input.vector(pads);let moving=false;
+    if(!blocked){if(tideGoal!==null){const step=dt/600;if(reduced||tideGoal-tidePhase<=step){tidePhase=tideGoal;tideGoal=null;}else tidePhase+=step;}else if(!reduced)tidePhase+=dt/7000;}
+    syncTide();
     if(vector.x||vector.y||path.length)resumeFollow();
     if(vector.x||vector.y){cancelTravel();manualIntent=true;const before=pos;pos=moveHubPoint(pos,{x:vector.x*dt*.105,y:vector.y*dt*.105});moving=hubDistance(pos,before)>.01;if(vector.x)facing=Math.sign(vector.x);}
-    else if(!blocked&&path.length){const p=path[0],distance=hubDistance(pos,p),step=dt*.13;if(distance<=step){pos={...p};path.shift();}else{const dx=(p.x-pos.x)/distance,dy=(p.y-pos.y)/distance;pos=moveHubPoint(pos,{x:dx*step,y:dy*step});if(dx)facing=Math.sign(dx);}moving=true;if(!path.length&&target!==null){enter(target);if(entered)return;}}
+    else if(!blocked&&path.length&&!(path[0].board&&boat.route.length)){
+      // Gangway and sea points are free: they leave the road on purpose (stairs, pier, water).
+      const p=path[0],distance=hubDistance(pos,p),step=dt*(aboard?SAIL_SPEED:.13);
+      if(distance<=step){pos={...p};path.shift();
+        if(p.board){aboard=true;boat.dock=-1;cue?.('boat-splash');}
+        if(p.unboard){aboard=false;boat.dock=p.dock;footsteps.length=0;footsteps.push({...friend},{...pos});cue?.('boat-splash');}}
+      else{const dx=(p.x-pos.x)/distance,dy=(p.y-pos.y)/distance;pos=p.free?{x:pos.x+dx*step,y:pos.y+dy*step}:moveHubPoint(pos,{x:dx*step,y:dy*step});if(Math.abs(dx)>.05)facing=Math.sign(dx);}
+      moving=true;if(!path.length&&target!==null){enter(target);if(entered)return;}}
+    if(aboard){boat.x=pos.x;boat.y=pos.y;boat.facing=facing;boat.moving=moving;}
+    else if(!blocked&&boat.route.length){const p=boat.route[0],d=hubDistance(boat,p),step=dt*SAIL_SPEED;if(d<=step){boat.x=p.x;boat.y=p.y;boat.route.shift();}else{if(Math.abs(p.x-boat.x)>.05)boat.facing=Math.sign(p.x-boat.x);boat.x+=(p.x-boat.x)/d*step;boat.y+=(p.y-boat.y)/d*step;}boat.moving=true;}
+    else boat.moving=false;
     if(manualIntent&&moving&&!path.length){const i=hubDoors.findIndex(door=>hubDistance(pos,door)<11);if(i>=0){enter(i);if(entered)return;}}
-    if(moving&&!blocked){if(t-stepAt>=300){stepAt=t;footstep?.();}}else quietSteps();
+    if(moving&&!blocked&&!aboard){if(t-stepAt>=300){stepAt=t;footstep?.();}}else quietSteps();
     // Follow the recorded footsteps, so the helper turns at the same bends and
     // never cuts across a cliff to catch up with the player.
     if(hubDistance(footsteps.at(-1),pos)>1){footsteps.push({...pos});if(footsteps.length>180)footsteps.shift();}
@@ -272,6 +300,8 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
       if(Math.abs(dx)>Math.abs(dy)*.75)friendDirection=dx<0?'left':'right';
       else friendDirection=dy<0?'back':'front';
     }
+    // On board, Moa sits behind Buri.
+    if(aboard){friend={x:pos.x-facing*28,y:pos.y-.5};friendDirection=facing<0?'left':'right';friendLastStep=-Infinity;}
     // A new footstep can span several display frames on fast screens.
     const friendMoving=t-friendLastStep<80;
     if(wasMoving&&!moving){s.mapPosition={...pos};onPosition?.();}wasMoving=moving;
@@ -280,8 +310,11 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     const desired=clampHubView(overview?{x:hubMap.width/2,y:hubMap.height/2}:free??{x:pos.x,y:pos.y-height*.06/scale},scale,width,height);
     view=!lastView||reduced||free?desired:clampHubView({x:view.x+(desired.x-view.x)*blend,y:view.y+(desired.y-view.y)*blend},scale,width,height);lastView=view;camera={x:view.x*scale-width/2,y:view.y*scale-height/2};
     const dpr=canvas.width/width;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,width,height);c.translate(-camera.x,-camera.y);c.scale(scale,scale);c.imageSmoothingEnabled=false;c.drawImage(background.complete&&background.naturalWidth?background:fallback,0,0,960,540);
+    drawTide(c,tidePhase,t,reduced);
+    const festive=ownedRewardCards(s.mapHits).every(Boolean)&&!rewardCardPending();if(festive)drawBunting(c,t,reduced);
     const elapsed=t-startedAt,revealing=!reduced&&elapsed<1800;
-    if(next&&enabled(next.id-1)&&!(revealing&&newlyCompleted.length)){if(t-guideAt>350){guideAt=t;guide=findHubPath(pos,hubDoors[next.id-1]);}drawGuide(c,guide,t,reduced);}
+    if(target!==null&&path.length)drawGuide(c,[pos,...path],t,reduced);
+    else if(next&&enabled(next.id-1)&&!(revealing&&newlyCompleted.length)){if(t-guideAt>350){guideAt=t;guide=(boatMode&&!midVoyage(pos,path)&&planVoyage(pos,next.id-1,findHubPath)?.path)||findHubPath(pos,hubDoors[next.id-1]);}drawGuide(c,guide,t,reduced);}
     if(next){const door=hubDoors[next.id-1],pulse=reduced?0:(t%1800)/1800;ellipse(c,door.x,door.y+6,17,7,'#fff4bb75');c.lineWidth=1.5;c.strokeStyle='#ffe98d';c.beginPath();c.ellipse(door.x,door.y+6,17,7,0,0,Math.PI*2);c.stroke();if(pulse){c.strokeStyle=`rgba(255,233,141,${1-pulse})`;c.beginPath();c.ellipse(door.x,door.y+6,17+pulse*16,7+pulse*7,0,0,Math.PI*2);c.stroke();}}
     const reaction=encounters.update({hero:pos,ally:friend,project:worldToScreen,scale});
     const ordered=hubDoors.map((door,index)=>({y:door.buildingY+32,draw:()=>{
@@ -295,7 +328,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
         glow.addColorStop(0,'#fff0b198');glow.addColorStop(1,'#fff2b800');c.fillStyle=glow;c.fillRect(door.x-65,door.y-83,130,130);
         ellipse(c,door.x,door.y+5,19,6,'#ffedb366');restorationDetail(c,door,index,t,!reduced);c.restore();}
 
-    }}));ordered.push({y:pos.y,draw:()=>explorer(c,buriSprite,pos.x,pos.y,t,moving,facing,reduced,66,true,undefined,reaction.hero,reactionAtlases.hero)},{y:friend.y,draw:()=>explorer(c,moa,friend.x,friend.y,t,friendMoving,friendDirection==='left'?-1:1,reduced,43,true,undefined,reaction.ally,reactionAtlases.ally)},...residents.map(r=>({y:r.y,draw:()=>explorer(c,r.image,r.x,r.y+(reduced?0:Math.sin(t/520+r.x)*.7),t,false,r.facing,reduced,r.height)})));ordered.sort((a,b)=>a.y-b.y).forEach(item=>item.draw());
+    }}));ordered.push({y:pos.y,draw:()=>explorer(c,buriSprite,pos.x-(aboard?facing*9:0),pos.y-(aboard?6:0),t,moving&&!aboard,facing,reduced,aboard?54:66,true,undefined,aboard?null:reaction.hero,reactionAtlases.hero)},{y:friend.y,draw:()=>explorer(c,moa,friend.x,friend.y-(aboard?6:0),t,friendMoving,friendDirection==='left'?-1:1,reduced,aboard?36:43,true,undefined,aboard?null:reaction.ally,reactionAtlases.ally)},{y:aboard?pos.y+.5:boat.y,draw:()=>drawBoat(c,{x:boat.x,y:boat.y,facing:boat.facing,moving:boat.moving,festive},t,reduced)},...residents.map(r=>({y:r.y,draw:()=>explorer(c,r.image,r.x,r.y+(reduced?0:Math.sin(t/520+r.x)*.7),t,false,r.facing,reduced,r.height)})));ordered.sort((a,b)=>a.y-b.y).forEach(item=>item.draw());
     if(!reduced)gulls(c,t);
     if(s.completed.length===5){for(const [dx,dy,rx] of [[-30,0,12],[0,-7,21],[30,0,12]]){const x=hubMap.spawn.x+dx,y=hubMap.spawn.y+dy;ellipse(c,x,y,rx,6,'#ffe7a569');poly(c,[[x-3,y],[x,y-10],[x+3,y],[x,y+4]],'#fff1a0');}}
     if(newlyCompleted.length&&!reduced&&elapsed<3600){for(const id of newlyCompleted){const door=hubDoors[id-1];c.strokeStyle=`rgba(255,242,163,${Math.max(0,1-elapsed/3600)})`;c.lineWidth=2;c.beginPath();c.ellipse(door.x,door.y,20+elapsed/80,10+elapsed/200,0,0,Math.PI*2);c.stroke();}}
@@ -341,12 +374,17 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   listen(handButton,'click',()=>{cancelTravel();setHand(!hand);canvas.focus({preventScroll:true});});
   listen(overviewButton,'click',()=>{cancelTravel();setOverview(!overview);canvas.focus({preventScroll:true});});
   for(const resident of residents)listen(resident.cue,'click',()=>message(`${resident.name}: ${s.completed.includes(resident.chapter)?resident.after:resident.before}`));
-  listen(canvas,'click',e=>{if(paused()||hand)return;const box=canvas.getBoundingClientRect(),point={x:(e.clientX-box.left+camera.x)/scale,y:(e.clientY-box.top+camera.y)/scale};const door=hubDoors.find(d=>Math.abs(point.x-d.buildingX)<54&&Math.abs(point.y-d.buildingY)<66);if(door){travel(door.id-1);return;}const road=nearestHubRoad(point);cancelTravel();path=findHubPath(pos,road.point);canvas.focus({preventScroll:true});});
-  const syncPads=()=>{pads.clear();for(const direction of padPointers.values())if(direction)pads.add(direction);for(const button of wrap.querySelectorAll('[data-hub-direction]'))button.classList.toggle('is-held',pads.has(button.dataset.hubDirection));};
-  const directionPad=bindDirectionPad(wrap,'[data-hub-direction]',b=>b.dataset.hubDirection,{blocked:paused,
-    press:d=>{padPointers.set(-1,d);syncPads();path=[];nudge();canvas.focus({preventScroll:true});},release:()=>{padPointers.delete(-1);syncPads();},
-    tap:d=>{padPointers.set(-1,d);syncPads();nudge();padPointers.delete(-1);syncPads();}
-  });listeners.push(directionPad.destroy);
+  listen(canvas,'click',e=>{if(paused()||hand||midVoyage(pos,path))return;const box=canvas.getBoundingClientRect(),point={x:(e.clientX-box.left+camera.x)/scale,y:(e.clientY-box.top+camera.y)/scale};const door=hubDoors.find(d=>Math.abs(point.x-d.buildingX)<54&&Math.abs(point.y-d.buildingY)<66);if(door){travel(door.id-1);return;}const road=nearestHubRoad(point);cancelTravel();path=findHubPath(pos,road.point);canvas.focus({preventScroll:true});});
+  function syncTide(){
+    if(!tideButton)return;
+    const level=tideFraction(tidePhase);if(Math.abs(level-tideDrawn)>.004){tideDrawn=level;tideButton.style.setProperty('--tide',level.toFixed(3));}
+    const rising=tideRising(tidePhase),clock=tideClock(tidePhase),key=clock+rising;if(key===tideShown)return;tideShown=key;
+    tideButton.dataset.rising=String(rising);tideButton.querySelector('[data-tide-clock]').textContent=clock;tideButton.querySelector('[data-tide-word]').textContent=rising?'밀물':'썰물';
+    // The spoken name changes only every two model hours, so a focused button does not chatter.
+    tideButton.setAttribute('aria-label',`물때 ${tideClock(Math.floor(tidePhase))}, ${rising?'밀물: 물이 들어오고 있어요':'썰물: 물이 빠지고 있어요'}. 누르면 2시간 뒤 물때를 봐요. 학습용 관측 모형이에요.`);
+  }
+  listen(tideButton,'click',()=>{tideGoal=Math.floor(tideGoal??tidePhase)+1;cue?.('click');});
+  listen(boatButton,'click',()=>{boatMode=!boatMode;boatButton.setAttribute('aria-pressed',String(boatMode));guideAt=0;});
   listen(companion,'click',()=>{cancelTravel();guideOpen=true;message(next?'건물이나 오른쪽 아래 버튼을 누르면 함께 걸어가요.':'최종 보고서에서 우리가 찾은 기록을 연결해요.',true);});
   const modalObserver=new MutationObserver(()=>{if(artReady()&&paused()){clearInput();cancelTravel();}});modalObserver.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','inert']});
   const observer=new ResizeObserver(size);observer.observe(wrap);size();raf=requestAnimationFrame(render);

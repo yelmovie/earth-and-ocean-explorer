@@ -64,3 +64,15 @@ export function awardRewardCards(before,patch,hits,open,talking=()=>false){
     setTimeout(show,reduced?520:760);
   }
 }
+
+// 표본 앨범: 다섯 장을 다 모은 뒤 앨범을 열면 완성 띠가 붙는다(지도 장식 해금 안내). 보유는 앨범 칸에 그려진 그대로 센다.
+const confetti=['#ffd35a','#36bfd7','#f2b2a6','#aad692','#ffffff','#ffd35a','#36bfd7','#f2b2a6'].map((color,i)=>{const a=i/8*Math.PI*2;return `<i aria-hidden="true" style="--c:${color};--dx:${Math.round(Math.cos(a)*120)}px;--dy:${Math.round(Math.sin(a)*46)}px"></i>`;}).join('');
+if(typeof document!=='undefined')document.addEventListener('click',event=>{
+  if(!(event.target instanceof Element)||!event.target.closest('[data-reward-album]'))return;
+  requestAnimationFrame(()=>{
+    const panel=document.querySelector('.rc-album .rc-album-panel');
+    if(!panel||panel.querySelector('.map-album-done')||panel.querySelectorAll('.rc-album-item:not(.is-locked)').length<REWARD_CARDS.length)return;
+    const done=document.createElement('p');done.className='map-album-done';done.setAttribute('role','status');
+    done.innerHTML=`앨범 완성! 조사선에 금빛 깃발, 부두에 축하 깃발이 걸렸어요.${confetti}`;panel.append(done);
+  });
+});

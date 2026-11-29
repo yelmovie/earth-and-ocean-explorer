@@ -13,6 +13,8 @@ export function createAudio(getSettings) {
   // Map villain cues (CC0, _shared/sfx-library-20261117): 퐁 → 첨벙 → 풍덩, then the villain bubbles away.
   const mapVolumes={'map-swing':.2,'map-hit-1':.3,'map-hit-2':.36,'map-hit-3':.5,'map-exit':.26,'map-appear':.16,'map-bump':.24,'map-victory':.24};
   // Achievement card cues (map-reward-cards.js, same CC0 library): fly in, reveal (the two rarest cards use the longer jingle), land in the slot, full set.
+  // 조사선 타고 내리기(map-voyage.js, 같은 CC0 라이브러리 water-splash-04).
+  Object.assign(mapVolumes,{'boat-splash':.2});
   Object.assign(mapVolumes,{'card-whoosh':.2,'card-reveal':.3,'card-epic':.3,'card-slot':.3,'card-complete':.3});
   // A new map place opens: a soft latch, then a buoy-bell shimmer 0.12 s later (same CC0 library).
   Object.assign(mapVolumes,{'map-open':.3,'map-open-shine':.22});

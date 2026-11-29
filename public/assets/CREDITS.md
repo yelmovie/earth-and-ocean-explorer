@@ -127,3 +127,12 @@
 
 - `models/earth-globe.glb`의 지표 색은 NASA Earth Observatory의 [Blue Marble: Next Generation with Topography and Bathymetry](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/)를 사용했다. 사용자가 제공한 Meshy 지구본의 표면을 바탕으로 닫힌 메시를 만들고 지도 좌표를 맞췄다.
 - `illustrations/earth-observation-scenes.webp`는 Codex 기본 이미지 도구로 만든 관찰 그림 6장이다. 지점들의 육지와 바다 모습을 설명하는 학습 그림이다.
+
+## 지도 조사선·물때·표본 앨범 · 2026-11-30
+
+- 새 그림은 만들지 않았다. 조사선은 기존 `illustrations/tide-boat.webp`, 썰물 때 갯벌의 게·짱뚱어는 기존 `illustrations/crab.webp`·`skipper.webp`를 작게 다시 쓴다. 물결·항로·물때 다이얼·축하 깃발은 코드(`src/map-voyage.js`, `src/map-voyage.css`)로 그린다.
+- 물때 다이얼과 갯벌 물결은 `data.js`의 학습용 관측 모형(한 칸 2시간)을 그대로 따르는 지도 연출이며, 실제 장소의 물때 자료가 아니다.
+
+| 파일 | 쓰임 | 원본(과학34 공통 효과음 라이브러리) | 제목 · 제작자 | 라이선스 | 출처 |
+|---|---|---|---|---|---|
+| audio/boat-splash.mp3 | 조사선에 타고 내릴 때(찰랑) | `sfx/water-splash-04.mp3` | Water drop / Splash · bxyorna | CC0 1.0 | https://freesound.org/people/bxyorna/sounds/410335 |

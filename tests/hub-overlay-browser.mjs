@@ -44,7 +44,7 @@ async function measure() {
       photo: rect(document.querySelector('.photo-restoration')),
       icons: [...document.querySelectorAll('.topbar button')].map(rect).filter(Boolean),
       labels: [...document.querySelectorAll('.hub-building-label')].map(element => ({ text: element.textContent, rect: rect(element) })).filter(label => label.rect),
-      dpad: rect(document.querySelector('.hub-dpad')),
+      tide: rect(document.querySelector('.hub-tide')),
       next: rect(document.querySelector('.hub-next')),
       launch: rect(document.querySelector('.expedition-launch')),
       overflow: Math.max(document.documentElement.scrollWidth - innerWidth, 0),
@@ -65,10 +65,11 @@ async function check(width, height, state, open) {
     for (const other of result.icons.slice(index + 1)) assert.ok(!overlaps(icon, other), 'Header controls overlap');
   }
   if (open) {
-    for (const control of [result.dpad, result.next, result.launch]) {
+    for (const control of [result.tide, result.next, result.launch]) {
       assert.ok(!overlaps(result.photo, control), 'Open photo work overlaps map navigation');
     }
   }
+  for (const icon of result.icons) assert.ok(!overlaps(icon, result.tide), `Tide dial overlaps a header control at ${result.width}x${result.height} ${JSON.stringify(result.tide)}`);
   for (const label of result.labels) {
     for (const [name, obstacle] of [['photo work', result.photo], ...result.icons.map(icon => ['header', icon])]) {
       assert.ok(!overlaps(label.rect, obstacle), `${label.text} overlaps ${name}`);

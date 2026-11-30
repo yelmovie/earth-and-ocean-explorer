@@ -5,7 +5,7 @@ import { revealGlobePin } from './globe-browser-controls.mjs';
 import { createRequire } from 'node:module';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { sites, terrains, creatures, finalCases } from '../src/data.js';
+import { sites, terrains, creatures, finalCases, AREA_GRID } from '../src/data.js';
 import { challenges, PAGE_SIZE } from '../src/challenge-data.js';
 
 const require = createRequire(process.env.PLAYWRIGHT_RUNNER || '/Volumes/T7 Shield/DevCaches/playwright-runner/package.json');
@@ -130,21 +130,23 @@ try {
   report.guidance.threeGlobeSamples=true;
   await click('next');
   await route('s1b');
-  for (const id of ['asia', 'pacific', 'africa']) {
-    await page.locator(`[data-sample="${id}"]`).click();
-    await page.locator(`[data-sample-bin="${sites.find(site => site.id === id).type}"]`).click();
-  }
+  const landCells=[...AREA_GRID.cells].flatMap((kind,i)=>kind==='L'?[i]:[]);
   assert.equal(await page.locator('[data-action="complete"]').isDisabled(),true);
-  await choose('conclusion', 'sample');
+  for (const i of landCells.slice(1)) await page.locator(`[data-action="area-cell"][data-value="${i}"]`).click();
   assert.equal(await page.locator('[data-action="complete"]').isDisabled(),true);
-  await choose('areaReason', 'count');
+  await choose('conclusion', 'land');
+  assert.equal(await page.locator('[data-action="complete"]').isDisabled(),true);
+  await choose('areaReason', 'map');
   const explanationLabel=await page.locator('[data-action="complete"]').innerText();
   assert.equal(await page.locator('[data-action="complete"]').isEnabled(),true);
   await click('complete');
   await route('s1b');
   await page.waitForTimeout(50);
-  assert.match(await page.locator('#hint').innerText(),/표본|면적/,'confirmation feedback must survive the activity guidance microtask');
-  await choose('conclusion', 'global');
+  assert.match(await page.locator('#hint').innerText(),/칸/,'confirmation feedback must survive the activity guidance microtask');
+  assert.equal(await page.locator('.area-cell.recheck').count(),1,'only the missed land cell is marked');
+  await page.locator(`[data-action="area-cell"][data-value="${landCells[0]}"]`).click();
+  if(!(await page.locator('details[name="area-result"]').nth(0).evaluate(e=>e.open))) await page.locator('details[name="area-result"]').nth(0).locator('summary').click();
+  await choose('conclusion', 'sea');
   if(!(await page.locator('details[name="area-result"]').nth(1).getAttribute('open'))) { if(!(await page.locator('details[name="area-result"]').nth(1).evaluate(e=>e.open))) await page.locator('details[name="area-result"]').nth(1).locator('summary').click(); }
   await choose('areaReason', 'equal');
   assert.equal(await page.locator('[data-action="complete"]').innerText(),explanationLabel,'button text must not disclose correctness');

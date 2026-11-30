@@ -15,7 +15,7 @@ export const chapters = [
   { needsReview: true, reviewer: null, sources: [curriculumSource, scienceSources[1]],
     keyConcepts: ['육지와 바다', '대기', '전체 넓이'],
     conceptSummary: '지구를 둘러싼 공기가 대기이며, 지구 표면에서는 바다가 육지보다 넓어요.',
-    id: 1, standard: '4과06-01', objective: '지구를 둘러싼 대기를 알고, 지구 표면에서 육지와 바다의 특징과 넓이를 비교한다.', title: '지구 관측소', short: '지구 표면', icon: '◎', color: '#7ddfd0', asset: 'observatory', evidence: '지구 관찰 기록', reward: '관측소의 신호와 지구 지도가 돌아왔어!', goal: '지구를 여러 방향에서 살펴보고, 육지와 바다의 모습을 기록해 줘.', steps: ['푸른 지구를 돌려 봐', '내 표본과 지구 전체를 비교해'] },
+    id: 1, standard: '4과06-01', objective: '지구를 둘러싼 대기를 알고, 지구 표면에서 육지와 바다의 특징과 넓이를 비교한다.', title: '지구 관측소', short: '지구 표면', icon: '◎', color: '#7ddfd0', asset: 'observatory', evidence: '지구 관찰 기록', reward: '관측소의 신호와 지구 지도가 돌아왔어!', goal: '지구를 여러 방향에서 살펴보고, 육지와 바다의 모습을 기록해 줘.', steps: ['푸른 지구를 돌려 봐', '같은 넓이 칸으로 육지와 바다를 재어 봐'] },
   { needsReview: true, reviewer: null, sources: [curriculumSource, scienceSources[2]],
     keyConcepts: ['증발', '녹아 있는 물질', '같은 조건'],
     conceptSummary: '물이 수증기로 바뀌는 증발이 일어나면 바닷물에 녹아 있던 소금 등이 남아요.',
@@ -49,6 +49,9 @@ export const sites = [
   { id: 'australia', name: '오스트레일리아 안쪽', lon: 135, lat: -25, type: '육지', picture: '붉은 땅과 낮은 바위 언덕이 펼쳐진 오스트레일리아 그림', detail: '붉은 땅과 낮은 바위 언덕을 볼 수 있어요.' },
   { id: 'indian', name: '인도양 한가운데', lon: 80, lat: -25, type: '바다', picture: '끝없이 넓게 펼쳐진 인도양의 물 그림', detail: '아시아 남쪽이에요. 수평선까지 바닷물이 넓게 펼쳐져 있어요.' },
 ];
+// 1장 비교(s1b, 2026-11-30): 넓이가 같은 칸 50개(10×5, 원통 정적도법 지도). scripts/prepare-area-compare.mjs가 잰 값이다.
+// L 육지가 65% 넘는 칸(육지로 칠해야 함), S 35% 아래(바다로 둬야 함), ? 해안이 걸친 칸(어느 쪽도 인정). 실제 육지는 지구 겉면의 약 29%.
+export const AREA_GRID = { cols: 10, rows: 5, cells: 'S?LSS?LLLSSS?S?LLLSSSSSLSLSSSSSSSLS?SS?SSSSSSSSSSS' };
 export const terrains = [
   { id: 'sand', name: '모래사장', x: 72, y: 82, feature: '고운 모래가 넓게 쌓여 있어', detail: '알갱이가 작은 모래가 펼쳐진 곳이야.', position: '75% 95%' },
   { id: 'cliff', name: '절벽', x: 77, y: 25, feature: '바위가 높고 가파르게 서 있어', detail: '바닷가에 높고 가파른 바위 면이 보여.', position: '90% 20%' },

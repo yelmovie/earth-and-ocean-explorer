@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { activityReady, stageGuide } from '../src/activity-flow.js';
 import { freshState } from '../src/state.js';
-import { sites, terrains, creatures } from '../src/data.js';
+import { sites, terrains, creatures, AREA_GRID } from '../src/data.js';
 
 function observed(n) {
   const state = freshState();
@@ -24,8 +24,8 @@ function explained(n) {
   state.route = `s${n}b`;
   const draft = state.drafts[n];
   if (n === 1) {
-    draft.classifications = Object.fromEntries(draft.samples.map(id => [id, sites.find(site => site.id === id).type]));
-    draft.conclusion = 'global';
+    draft.cells = [...AREA_GRID.cells].flatMap((kind, i) => kind === 'L' ? [String(i)] : []);
+    draft.conclusion = 'sea';
     draft.areaReason = 'equal';
   }
   if (n === 2) Object.assign(draft, { heated: true, seenBefore: true, seenAfter: true, residue: 'sea', reason: 'dissolved' });
@@ -91,7 +91,7 @@ test('all five observation and explanation gates expose their completed action',
 });
 
 test('wrong explanations remain submittable without a different label or answer hint', () => {
-  const wrong = { 1: ['conclusion', 'sample'], 2: ['reason', 'created'], 3: ['compare', 'same'], 4: ['concept', 'out'], 5: ['action', 'collect'] };
+  const wrong = { 1: ['conclusion', 'land'], 2: ['reason', 'created'], 3: ['compare', 'same'], 4: ['concept', 'out'], 5: ['action', 'collect'] };
   for (let n = 1; n <= 5; n++) {
     const state = explained(n), guide = stageGuide(state);
     const [field, value] = wrong[n];

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {freshState, normalize} from '../src/state.js';
 import {learning, recordDetail, report, certificate, link, evidenceSummary} from '../src/screens.js';
-import {chapters, terrains} from '../src/data.js';
+import {chapters, terrains, AREA_GRID} from '../src/data.js';
 
 const source = file => new URL(`../${file}`, import.meta.url);
 test('all twenty learning pages expose chapter concepts and a plain-language recall', () => {
@@ -72,15 +72,6 @@ test('six generated observations match the published manifest and credit copies'
 });
 
 
-test('only misclassified samples are marked after review, without clearing correct choices',()=>{
- const s=freshState();Object.assign(s.drafts[1],{samples:['asia','pacific','africa'],atmosphere:true,classifications:{asia:'바다',pacific:'바다',africa:'육지'},conclusion:'global'});
- const html=learning(s,1,'b',{sampleReview:true});
- assert.match(html,/data-sample="asia"[^>]*class="sample-token recheck"/);
- assert.equal((html.match(/sample-token recheck/g)||[]).length,1);
- assert.match(html,/어떤 부분을 보고 골랐나요/);
- assert.equal(s.drafts[1].classifications.africa,'육지');
-});
-
 test('the first observation shows surface spots and the air as separate goals from the start',()=>{
  const s=freshState();
  assert.match(learning(s,1,'a'),/지표 <b data-earth-sites>0\/3<\/b>.*지구를 둘러싼 공기 <b data-earth-air>0\/1<\/b>/);
@@ -90,28 +81,32 @@ test('the first observation shows surface spots and the air as separate goals fr
  assert.match(learning(s,1,'a'),/data-earth-air>1\/1</);
 });
 
-test('the area comparison shows both data, asks which fits, then asks why',()=>{
- const unsorted=freshState();Object.assign(unsorted.drafts[1],{samples:['asia','pacific','africa'],atmosphere:true});
- assert.doesNotMatch(learning(unsorted,1,'b'),/area-versus|내가 나눈 결과/,'the land/sea tally waits until the learner sorts every sample');
- const s=freshState();Object.assign(s.drafts[1],{samples:['asia','pacific','africa'],atmosphere:true,classifications:{asia:'육지',pacific:'바다',africa:'육지'}});
+test('the area comparison paints equal-area cells, counts them, then asks which is wider and why',()=>{
+ const landCells=[...AREA_GRID.cells].flatMap((k,i)=>k==='L'?[String(i)]:[]);
+ assert.equal(AREA_GRID.cells.length,AREA_GRID.cols*AREA_GRID.rows);
+ assert.equal(landCells.length,10,'ten cells are clearly land; the coast cells may go either way');
+ const s=freshState();Object.assign(s.drafts[1],{samples:['asia','pacific','africa'],atmosphere:true});
  let html=learning(s,1,'b');
- assert.match(html,/자료 가\. 지도 위에 내가 고른 곳 3군데를 핀으로 꽂았어요\. 내가 나눈 결과 육지 2곳, 바다 1곳\./);
- assert.match(html,/3곳만 보면<\/b> 육지가 더 많아 보여요\. 그런데 <b>지구 전체<\/b>를 보면 바다가 훨씬 넓어요/);
- assert.match(html,/자료 나\. 지구 겉면 전체를 같은 넓이의 칸 20개로 나눈 그림\. 바다 14칸, 육지 6칸\./);
- assert.equal((html.match(/<i class="area-sea">/g)||[]).length,14);
- assert.equal((html.match(/<i class="area-land">/g)||[]).length,6);
- for(const value of ['sample','global'])assert.ok(html.includes(`data-field="conclusion" data-value="${value}"`));
- for(const value of ['equal','count'])assert.ok(html.includes(`data-field="areaReason" data-value="${value}"`));
- assert.doesNotMatch(html,/area-clue/,'the clue waits for a checked wrong answer');
- // The reason step opens once the data is chosen.
- assert.match(html,/<details class="question-step" name="area-result" open><summary><span class="area-step" aria-hidden="true">2<\/span>/);
- s.drafts[1].conclusion='sample';s.drafts[1].areaReason='count';
+ assert.equal((html.match(/data-action="area-cell"/g)||[]).length,50);
+ assert.doesNotMatch(html,/data-sample|내가 고른/,'the observed sample spots are no longer part of this step');
+ assert.match(html,/칠한 육지 칸 0개, 남은 바다 칸 50개/);
+ s.drafts[1].cells=landCells;html=learning(s,1,'b');
+ assert.equal((html.match(/class="area-cell land"/g)||[]).length,10);
+ assert.match(html,/칠한 육지 칸 10개, 남은 바다 칸 40개/);
+ assert.equal((html.match(/<i class="area-land">/g)||[]).length,10);
+ for(const value of ['sea','land'])assert.ok(html.includes(`data-field="conclusion" data-value="${value}"`));
+ for(const value of ['equal','map'])assert.ok(html.includes(`data-field="areaReason" data-value="${value}"`));
+ assert.doesNotMatch(html,/recheck|area-clue/,'wrong cells wait for a checked answer');
+ // A painted sea cell and a missed land cell are marked only after checking; coast cells are never marked.
+ const coast=String(AREA_GRID.cells.indexOf('?')),sea=String(AREA_GRID.cells.indexOf('S'));
+ s.drafts[1].cells=[...landCells.slice(1),coast,sea];
  html=learning(s,1,'b',{sampleReview:true});
- assert.match(html,/<details class="question-step" name="area-result" open><summary><span class="area-step" aria-hidden="true">3<\/span>/);
+ assert.equal((html.match(/area-cell[^"]*recheck/g)||[]).length,2);
+ assert.match(html,new RegExp(`data-value="${landCells[0]}"[^>]*다시 보기`));
+ assert.doesNotMatch(html,new RegExp(`data-value="${coast}"[^>]*다시 보기`));
  assert.match(html,/area-clue/);
- assert.equal(s.drafts[1].classifications.asia,'육지','reviewing keeps the sorted samples');
- s.drafts[1].conclusion='global';s.drafts[1].areaReason='equal';
- assert.doesNotMatch(learning(s,1,'b',{sampleReview:true}),/area-clue/);
+ s.drafts[1].conclusion='sea';
+ assert.match(learning(s,1,'b'),/<details class="question-step" name="area-result" open><summary><span class="area-step" aria-hidden="true">3<\/span>/);
 });
 
 test('the two rewards are told apart in one line',async()=>{

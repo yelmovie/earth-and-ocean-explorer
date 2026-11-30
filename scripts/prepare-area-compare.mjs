@@ -1,6 +1,7 @@
-// 1장 비교(s1b) 그림 만들기: 위치 지도(가)와 바다·육지 칸 무늬(나).
-// 실행: node scripts/prepare-area-compare.mjs [GPT 원본 PNG]
-// 지도는 land.geojson을 등장방형으로 그려 핀 자리(경도·위도)가 정확히 맞는다. 지도 범위를 바꾸면 screens.js의 MAP_LAT도 같이 바꾼다.
+// 1장 비교(s1b) 그림 만들기: 넓이가 같은 칸 지도와 바다·육지 칸 무늬.
+// 실행: node scripts/prepare-area-compare.mjs
+// 지도는 land.geojson을 원통 정적도법(가로:세로 2:1, y=sin 위도)으로 그린다. 그래서 같은 크기로 자른 칸은 지구 위 넓이도 모두 같다.
+// 칸마다 육지 비율을 재서 data.js의 AREA_GRID.cells에 넣을 문자열을 출력한다(L 육지가 65% 넘음, S 35% 아래, ? 해안이 걸쳐 어느 쪽도 인정).
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -8,8 +9,8 @@ const sharp = createRequire('/Volumes/T7 Shield/DevCaches/tools/wrangler-4.154.0
 const root = new URL('../', import.meta.url);
 const out = name => fileURLToPath(new URL(`public/assets/illustrations/${name}`, root));
 
-const [W, H, TOP, BOTTOM] = [1200, 600, 80, -70]; // 세로를 조금 늘려 2:1로 그린다(패널 높이를 더 쓴다).
-const x = lon => ((lon + 180) / 360 * W).toFixed(1), y = lat => ((TOP - lat) / (TOP - BOTTOM) * H).toFixed(1);
+const [W, H, COLS, ROWS] = [1200, 600, 10, 5]; // data.js AREA_GRID와 같은 칸 수
+const x = lon => ((lon + 180) / 360 * W).toFixed(1), y = lat => ((1 - Math.sin(lat * Math.PI / 180)) / 2 * H).toFixed(1);
 const land = JSON.parse(await readFile(new URL('public/assets/land.geojson', root)));
 const rings = land.features.flatMap(f => f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).flat();
 const d = rings.map(r => 'M' + r.map(([lo, la]) => `${x(lo)} ${y(la)}`).join('L') + 'Z').join('');
@@ -22,22 +23,20 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
 </svg>`;
 await sharp(Buffer.from(svg)).resize(900).webp({ quality: 82 }).toFile(out('area-world-map.webp'));
 
+const mask = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}"/><path d="${d}" fill="#fff"/></svg>`;
+const { data: px } = await sharp(Buffer.from(mask)).greyscale().raw().toBuffer({ resolveWithObject: true });
+let cells = '', all = 0;
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const [x0, x1, y0, y1] = [c * W / COLS, (c + 1) * W / COLS, r * H / ROWS, (r + 1) * H / ROWS];
+  let n = 0; for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) n += px[j * W + i] > 127;
+  const share = n / ((x1 - x0) * (y1 - y0)); all += share;
+  cells += share > .65 ? 'L' : share < .35 ? 'S' : '?';
+}
+console.log(`AREA_GRID.cells '${cells}' · 육지 ${(all / COLS / ROWS * 100).toFixed(1)}%`);
+
 // 칸 무늬는 1단계 관찰 그림(같은 그림체)에서 바다·풀밭 한 조각씩 잘라 쓴다.
 const scenes = out('earth-observation-scenes.webp');
 await sharp(scenes).extract({ left: 680, top: 142, width: 120, height: 120 }).resize(96).webp({ quality: 80 }).toFile(out('area-tile-sea.webp'));
 await sharp(scenes).extract({ left: 250, top: 146, width: 120, height: 120 }).resize(96).webp({ quality: 80 }).toFile(out('area-tile-land.webp'));
 
-const gpt = process.argv[2];
-// GPT 원본(지구본 → 같은 크기 칸)에서 지구본과 화살표만 잘라 쓰고, 크림색 바탕은 투명하게 한다. 칸은 화면에서 20칸으로 그린다.
-if (gpt) {
-  const { data, info } = await sharp(gpt).extract({ left: 20, top: 170, width: 920, height: 660 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const [r0, g0, b0] = [data[0], data[1], data[2]];
-  for (let i = 0; i < data.length; i += 4) {
-    const dist = Math.hypot(data[i] - r0, data[i + 1] - g0, data[i + 2] - b0);
-    const px = (i / 4) % info.width, py = Math.floor(i / 4 / info.width);
-    // 원본의 칸 줄(오른쪽 아래)은 지운다.
-    data[i + 3] = px >= 645 && py >= 272 ? 0 : Math.max(0, Math.min(255, (dist - 14) * 9));
-  }
-  await sharp(data, { raw: info }).trim().resize({ height: 300 }).webp({ quality: 84, alphaQuality: 90 }).toFile(out('area-globe-tiles.webp'));
-}
 console.log('ok');

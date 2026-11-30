@@ -346,7 +346,7 @@ function syncEarthObservation(){
   app.dispatchEvent(new Event('earth-observation-change'));
 }
 // 접힌 질문 단계(1·2)에 고를 답이 남아 있으면 그 단계를 다시 펼쳐 보여 준다(✓ 표시만 보고 지나치지 않게).
-function openWrongStep(n){if(![1,2,4].includes(n))return;const d=state.drafts[n],rise=tideHeight(d.b)>tideHeight(d.a),want=n===1?{conclusion:'global',areaReason:'equal'}:n===2?{residue:'sea',reason:'dissolved'}:{direction:rise?'up':'down',concept:rise?'in':'out'};const field=Object.keys(want).find(k=>d[k]!==want[k]);if(field)app.querySelectorAll('.question-step').forEach(el=>{el.open=!!el.querySelector(`[data-field="${field}"]`);});}
+function openWrongStep(n){if(![1,2,4].includes(n))return;const d=state.drafts[n],rise=tideHeight(d.b)>tideHeight(d.a),want=n===1?{conclusion:'sea',areaReason:'equal'}:n===2?{residue:'sea',reason:'dissolved'}:{direction:rise?'up':'down',concept:rise?'in':'out'};const field=Object.keys(want).find(k=>d[k]!==want[k]);if(field)app.querySelectorAll('.question-step').forEach(el=>{el.open=!!el.querySelector(`[data-field="${field}"]`);});}
 function updateField(field,value){const m=/^s([1-5])/.exec(state.route);if(field==='linkReason'){state.finalDraft.reason=+value;save();render();autoLink();return;}if(!m)return;const n=+m[1],d=state.drafts[n],[key,sub]=field.split('.');if(!Object.hasOwn(d,key))return;if(typeof d[key]==='number')value=+value;if(key==='features')sound('click');if(n===2&&key==='prediction')recordPrediction(state,value);else if(sub)d[key][sub]=value;else d[key]=value;save();if(key==='time'||key==='pan'){render();}else if(['fresh','sea','heatFresh','heatSea'].includes(key)){d.prepared=false;d.heated=false;d.seenBefore=false;d.seenAfter=false;d.view='before';save();render();}else if(document.activeElement?.tagName!=='SELECT')render();}
 const paragraphs=lines=>lines.map(line=>`<p>${esc(line)}</p>`).join('');
 const details=(title,content)=>`<details><summary>${esc(title)}</summary><div class="settings-details-content">${content}</div></details>`;
@@ -538,6 +538,7 @@ document.addEventListener('click',async e=>{
   if(action==='travel'){controller?.travel?.(+value-1);return;}
   if(action==='enter'){navigate(`s${value}a`);return;}
   if(action==='choose'){updateField(button.dataset.field,value);tone();return;}
+  if(action==='area-cell'){const cells=state.drafts[1].cells,i=cells.indexOf(value);if(i<0)cells.push(value);else cells.splice(i,1);save();render();tone();return;}
   if(action==='site'){observeSite(value,e.isTrusted&&e.detail===0);return;}
   if(action==='earth-close'){closeEarthCard(true);return;}
   if(action==='earth-reset'){closeEarthCard();controller?.home();return;}
@@ -574,7 +575,7 @@ document.addEventListener('click',async e=>{
   if(action==='observe-feature'){const creature=creatures.find(c=>c.id===button.dataset.creature);if(!creature||d.selected!==creature.id)return;const id=creature.id;if(d.features[id]===value&&(value!==creature.feature||d.found.includes(id)))return;d.features[id]=value;if(value!==creature.feature){d.found=d.found.filter(found=>found!==id);state.revised++;save();render();feedback('확대해서 본 생김새와 움직임을 다시 살펴봐. 알맞은 특징을 다시 골라 줘.');return;}if(!d.found.includes(id))d.found.push(id);save();render();feedback(d.found.length===3?stageGuide(state)[0]:`${creature.name} 기록 완료! 다른 흔적도 찾아봐.`,true);return;}
   if(action==='complete'){
     if(!aReady(state,n)){feedback('연습 화면이야. 앞의 관찰을 완료해야 실제 증거로 저장할 수 있어.');return;}
-    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;save();if(n===1){local.sampleReview=true;render();}const hints=['「다시 보기」 카드의 그림을 보고 육지인지 바다인지 다시 골라요. 넓이는 같은 크기 칸을 세어 견줘요.','가열 전후를 확인해. 어느 쪽에 흔적이 더 남았고, 그 물질은 어디에서 왔을까?','사진 네 장에 핀과 알맞은 특징을 연결하고 두 바위의 차이를 비교해 줘.','기둥과 바위를 모두 비교해. A에서 B로 물 높이가 어떻게 변했는지 살펴봐.','직접 관찰한 생물의 집과 연결되는 가치·보호 행동을 골라 줘.'];feedback(hints[n-1]);openWrongStep(n);return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
+    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;save();if(n===1){local.sampleReview=true;render();}const hints=['노란 테두리 칸을 다시 봐요. 육지가 절반보다 많은 칸만 칠하고, 칠한 칸과 남은 칸을 세어 견줘요.','가열 전후를 확인해. 어느 쪽에 흔적이 더 남았고, 그 물질은 어디에서 왔을까?','사진 네 장에 핀과 알맞은 특징을 연결하고 두 바위의 차이를 비교해 줘.','기둥과 바위를 모두 비교해. A에서 B로 물 높이가 어떻게 변했는지 살펴봐.','직접 관찰한 생물의 집과 연결되는 가치·보호 행동을 골라 줘.'];feedback(hints[n-1]);openWrongStep(n);return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
   }
   if(action==='case'){clearTimeout(linkTimer);if(selectFinalCase(state,+value)){save();render();}return;}
   if(action==='link-stage'){state.finalDraft.stage=+value;save();render();autoLink();return;}

@@ -1,11 +1,11 @@
 import {normalizeMapHits} from './map-encounters.js';
 import {normalizeExpeditions} from './expedition-state.js';
 import { freshResearch, normalizeResearch, researchReady, pageReady } from './challenge-data.js';
-import { chapters, sites, terrains, creatures, routes, tideHeight, finalCases } from './data.js';
+import { chapters, sites, terrains, creatures, routes, tideHeight, finalCases, AREA_GRID } from './data.js';
 export const SAVE_KEY = 'blue-planet-hq:v2';
 export function freshState() {
   return { version: 2, contentVersion: 3, research: freshResearch(), route: 'home', resume: 'hub', history: [], settings: { muted: false, bgmEnabled: true, sfxEnabled: true, voiceEnabled: true, volume: 0.35, sfxVolume: 1, unlockAll: false, flatGlobe: false }, drafts: {
-    1: { samples: [], atmosphere: false, classifications: {}, conclusion: '', areaReason: '' },
+    1: { samples: [], atmosphere: false, classifications: {}, cells: [], conclusion: '', areaReason: '' },
     2: { fresh: 40, sea: 60, heatFresh: 1, heatSea: 2, prediction: '', firstPrediction: '', prepared: false, heated: false, seenBefore: false, seenAfter: false, view: 'before', residue: '', reason: '' },
     3: { photos: [], pins: {}, features: {}, compare: '', pan: 50, target: 'sand', photoVersion: 2 },
     4: { time: 0, a: null, b: null, markers: [], direction: '', concept: '' },
@@ -22,7 +22,7 @@ function sanitizedDraft(n,d) {
     else if(object(value)&&object(candidate))out[key]=Object.fromEntries(Object.entries(candidate).filter(([k,v])=>/^[a-z]+$/.test(k)&&(typeof v==='string'||(object(v)&&Number.isFinite(v.x)&&Number.isFinite(v.y)))).slice(0,20).map(([k,v])=>[k,typeof v==='string'?v.slice(0,180):{x:Math.max(5,Math.min(95,v.x)),y:Math.max(5,Math.min(95,v.y))}]));
     else if(typeof value===typeof candidate&&['string','number','boolean'].includes(typeof value)&&(typeof candidate!=='number'||Number.isFinite(candidate)))out[key]=typeof candidate==='string'?candidate.slice(0,180):candidate;
   }
-  if(n===1)out.samples=out.samples.filter(id=>sites.some(s=>s.id===id));
+  if(n===1){out.samples=out.samples.filter(id=>sites.some(s=>s.id===id));out.cells=Array.isArray(d.cells)?[...new Set(d.cells.filter(i=>typeof i==='string'&&/^\d+$/.test(i)&&+i<AREA_GRID.cells.length))]:[];}
   if(n===2){for(const k of ['fresh','sea'])if(![20,40,60].includes(out[k]))out[k]=40;for(const k of ['heatFresh','heatSea'])if(![1,2].includes(out[k]))out[k]=1;}
   if(n===3){
     out.photos=out.photos.filter(id=>terrains.some(s=>s.id===id));
@@ -169,11 +169,15 @@ export function earthProgress(d) {
 }
 // 넓이 자료를 고른 이유(2026-11-30)는 비교에서 도전으로 넘어갈 때만 확인한다.
 // 이 물음이 없던 때의 완료 기록과 이미 도전 단계에 있는 저장은 그대로 인정한다(baseStageValid는 바꾸지 않는다).
+// 육지 칸(L)은 모두 칠하고 바다 칸(S)은 하나도 칠하지 않았는지. 해안 칸(?)은 어느 쪽도 맞다.
+export const areaCellsOk = d => [...AREA_GRID.cells].every((k, i) => k === '?' || (k === 'L') === d.cells.includes(String(i)));
+export const areaCellsWrong = d => [...AREA_GRID.cells].flatMap((k, i) => k !== '?' && (k === 'L') !== d.cells.includes(String(i)) ? [i] : []);
 export const areaReasonOk = (s, n = 1) => n !== 1 || s.completed.includes(1) || s.drafts[1].areaReason === 'equal';
 export function baseStageValid(s, n) {
   if (!aReady(s, n)) return false;
   const d = s.drafts[n];
-  if (n === 1) return d.samples.every(id => d.classifications[id] === sites.find(v => v.id === id)?.type) && d.conclusion === 'global';
+  // 칸 칠하기 이전(표본 나누기 + 'global') 기록도 그대로 인정한다.
+  if (n === 1) return areaCellsOk(d) && d.conclusion === 'sea' || d.conclusion === 'global' && d.samples.every(id => d.classifications[id] === sites.find(v => v.id === id)?.type);
   if (n === 2) return d.heated && d.seenBefore && d.seenAfter && d.residue === 'sea' && d.reason === 'dissolved';
   if (n === 3) return terrains.every(t => d.pins[t.id] && d.features[t.id] === t.feature) && d.compare === 'through';
   if (n === 4) return d.markers.includes('pole') && d.markers.includes('rock') && d.direction === (tideHeight(d.b) > tideHeight(d.a) ? 'up' : 'down') && d.concept === (tideHeight(d.b) > tideHeight(d.a) ? 'in' : 'out');

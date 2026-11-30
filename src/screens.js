@@ -6,8 +6,8 @@ import { challengeScreen } from './challenges.js';
 import { icon } from './icons.js';
 import { shuffled } from './shuffle.js';
 import { challenges, CHAPTER_TASKS } from './challenge-data.js';
-import { chapters, sites, terrains, creatures, finalCases, asset, tideHeight, timeLabel } from './data.js';
-import { aReady, canAccess, allLinked, tideIntervalDirection, earthProgress } from './state.js';
+import { chapters, sites, terrains, creatures, finalCases, asset, tideHeight, timeLabel, AREA_GRID } from './data.js';
+import { aReady, canAccess, allLinked, tideIntervalDirection, earthProgress, areaCellsWrong } from './state.js';
 import { specimen } from './specimens.js';
 import { illustration } from './illustrations.js';
 import { hubResidents } from './hub-world.js';
@@ -97,7 +97,7 @@ export function learning(s,n,step,review={}) {
 function stageScreen(s,n,step,practice,review) {
   const d=s.drafts[n];
   if(n===1 && step==='a') return earthObservation(d);
-  if(n===1) return areaCompare(d,practice,review);
+  if(n===1) return areaCompare(d,review);
   if(n===2&&step==='a') return `<div class="work-panel experiment"><div class="beaker-pair">${beaker('육지의 물',d.fresh,false)}${beaker('바닷물',d.sea,true)}</div><div class="experiment-fields">${[['fresh','육지의 물 양'],['sea','바닷물 양'],['heatFresh','육지의 물 가열 세기'],['heatSea','바닷물 가열 세기']].map(([key,label])=>`<label class="range-field"><span>${label}</span><output>${key.startsWith('heat')?(d[key]===1?'약하게':'세게'):d[key]+' mL'}</output><input type="range" data-field="${key}" aria-label="${label}" min="${key.startsWith('heat')?1:20}" max="${key.startsWith('heat')?2:60}" step="${key.startsWith('heat')?1:20}" value="${d[key]}"></label>`).join('')}</div></div><aside class="work-panel"><h2>가열 뒤 무엇이 남을까?</h2><p class="lab-readiness sr-only" data-lab-status role="status"></p>${choose('prediction',[['same','두 물에 남는 것이 같을 것 같아'],['different','두 물에 남는 것이 다를 것 같아']],d.prediction)}${note('예상은 틀려도 괜찮아. 다음 화면에서 증거로 확인해 보자. 실제 가열은 어른과 안전하게 해야 해.')}</aside>`;
   if(n===2) return `<div class="work-panel experiment"><div class="segment">${btn('가열 전 보기','experiment-view','before',d.view==='before'?'active':'')}${btn('가열 후 보기','experiment-view','after',d.view==='after'?'active':'',!d.heated)}</div><div class="beaker-pair" id="experiment-visual">${beaker('육지의 물',d.fresh,false,d.heated&&d.view==='after')}${beaker('바닷물',d.sea,true,d.heated&&d.view==='after')}</div>${btn(d.heated?'다시 가열':'가열하기','heat','',d.heated?'secondary':'primary')}<p class="prediction-recall">내 예상: <b>${d.prediction==='same'?'남는 것이 같을 것 같아':d.prediction==='different'?'남는 것이 다를 것 같아':'연습용 실험'}</b></p></div><aside class="work-panel"><details class="question-step" name="lab-result" ${!d.residue?'open':''}><summary>1. 남은 물질 ${d.residue?'✓':''}</summary>${choose('residue',[['same','두 물 모두 같은 양의 흰 물질이 남았어'],['sea','바닷물 쪽에 흰 물질이 더 뚜렷하게 남았어']],d.residue)}</details><details class="question-step" name="lab-result" ${d.residue?'open':''}><summary>2. 이유 설명 ${d.reason?'✓':''}</summary>${choose('reason',[['dissolved','바닷물에 소금 등 물질이 녹아 있었어'],['created','가열 장치가 소금을 새로 만들었어']],d.reason)}</details>${note('가열 전후 그림을 오가며 물이 줄어든 곳과 바닥에 남은 흔적을 살펴봐요.')}</aside>`;
   if(n===3&&step==='a') return `<div class="coast-observation"><div class="coast-view" style="background-image:url('${asset('coast')}');background-position:${d.pan}% center"><div class="camera-viewfinder"></div>${terrains.map(t=>`<button class="hotspot" style="left:${Math.max(6,Math.min(94,t.x*1.2-d.pan*.2))}%;top:${t.y}%" data-action="target" data-value="${t.id}" aria-label="${t.name} ${d.photos.includes(t.id)?'앨범에서 보기':'촬영'}">${icon(d.photos.includes(t.id)?'check':'camera')}</button>`).join('')}</div><div class="pan-control"><label>${icon('hand')}<input aria-label="해안 둘러보기" type="range" min="0" max="100" value="${d.pan}" data-field="pan"></label></div></div><aside class="work-panel coast-journal"><h2>사진 앨범</h2><div class="photo-slots">${terrains.map(t=>`<span class="${d.photos.includes(t.id)?'filled':''}${d.photos.includes(t.id)&&d.target===t.id?' current-photo':''}" style="${d.photos.includes(t.id)?coastPhotoStyle(t,d):''}" aria-label="${t.name} ${d.photos.includes(t.id)?'촬영함':'미촬영'}">${icon(d.photos.includes(t.id)?'check':'camera')}<b>${t.name}</b></span>`).join('')}</div>${note('사진은 실제 조사 앨범과 최종 보고서에 들어가. 사람 얼굴을 촬영하는 카메라는 쓰지 않아.')}</aside>`;
@@ -133,33 +133,23 @@ function earthObservation(d) {
     </section>
   </div>`;
 }
-// 1장 비교: ① 내가 고른 곳(가, 지도 위 핀)을 육지·바다로 나누고, ② 같은 크기 칸으로 나눈 지구 전체(나)와 견줘 넓이 자료를 고르고, ③ 까닭을 고른다.
-// 지도는 scripts/prepare-area-compare.mjs가 북위 80°~남위 70° 등장방형으로 그린다.
-const MAP_LAT=[80,-70];
-const scenePos={asia:'0 0',pacific:'100% 0',africa:'0 50%',atlantic:'100% 50%',australia:'0 100%',indian:'100% 100%'};
-const kindOf=type=>type==='육지'?'land':type==='바다'?'sea':'';
-function areaCompare(d,practice,review) {
-  const samples=practice?sites.slice(0,3):sites.filter(x=>d.samples.includes(x.id)),count=samples.length;
-  const wrong=new Set(review.sampleReview?samples.filter(x=>d.classifications[x.id]&&d.classifications[x.id]!==x.type).map(x=>x.id):[]);
-  const picked=samples.map(x=>d.classifications[x.id]),sorted=picked.every(t=>t==='육지'||t==='바다');
-  const land=picked.filter(t=>t==='육지').length,sea=picked.filter(t=>t==='바다').length;
-  const looks=land>sea?'육지가 더 많아 보여요':land<sea?'바다가 더 많아 보여요':'육지와 바다가 같아 보여요';
-  const pins=samples.map((x,i)=>`<span class="area-pin" data-pin="${x.id}" data-kind="${kindOf(d.classifications[x.id])}" style="left:${((x.lon+180)/360*100).toFixed(1)}%;top:${((MAP_LAT[0]-x.lat)/(MAP_LAT[0]-MAP_LAT[1])*100).toFixed(1)}%">${i+1}</span>`).join('');
-  const cards=samples.map((x,i)=>`<button data-sample="${x.id}" aria-pressed="false" class="sample-token${wrong.has(x.id)?' recheck':''}" data-kind="${kindOf(d.classifications[x.id])}"><i class="area-thumb" style="background-position:${scenePos[x.id]}" aria-hidden="true"></i><b><em aria-hidden="true">${i+1}</em>${x.name}</b><span>${d.classifications[x.id]||''}${wrong.has(x.id)?' · 다시 보기':''}</span></button>`).join('');
-  const tiles=Array.from({length:20},(_,i)=>`<i class="${i<14?'area-sea':'area-land'}"></i>`).join('');
-  const clue=review.sampleReview&&(d.conclusion!=='global'||d.areaReason!=='equal')?'<p class="area-clue" role="note">가의 핀은 내가 고른 곳이 몇 군데인지만 알려 줘요. 나의 칸은 크기가 모두 같아서, 칸을 세면 넓이를 견줄 수 있어요.</p>':'';
-  return `<div class="work-panel area-mine">
-    <h2><span class="area-step" aria-hidden="true">1</span>${wrong.size?'어떤 부분을 보고 골랐나요?':'내가 고른 곳은 육지? 바다?'}</h2>
-    <figure class="area-map-box" role="img" aria-label="자료 가. 지도 위에 내가 고른 곳 ${count}군데를 핀으로 꽂았어요.${sorted?` 내가 나눈 결과 육지 ${land}곳, 바다 ${sea}곳.`:''}"><div class="area-map"><img src="${illustration('area-world-map')}" alt="" decoding="async" draggable="false">${pins}<b class="area-tag" aria-hidden="true">가</b></div></figure>
-    <p class="area-reading" aria-hidden="true">${sorted?`<b>가</b> 내가 고른 ${count}곳 · 육지 ${land} · 바다 ${sea}`:'카드를 누르고, 아래에서 육지나 바다를 눌러요.'}</p>
-    <div class="sample-tray" style="--cards:${Math.min(count,3)}">${cards}</div>
-    <div class="sample-bins" role="group" aria-label="표본 분류함"><button data-sample-bin="육지">${icon('land')}<b>육지</b></button><button data-sample-bin="바다">${icon('wave')}<b>바다</b></button></div>
-  </div><aside class="work-panel area-whole">
-    <figure class="area-grid-card" role="img" aria-label="자료 나. 지구 겉면 전체를 같은 넓이의 칸 20개로 나눈 그림. 바다 14칸, 육지 6칸."><b class="area-tag" aria-hidden="true">나</b><img class="area-globe" src="${illustration('area-globe-tiles')}" alt="" decoding="async" draggable="false"><div class="area-tiles" aria-hidden="true">${tiles}</div><figcaption aria-hidden="true"><span class="area-cap-long">지구 겉면 전체를 <b>똑같은 크기 칸 20개</b>로 나눴어요 · </span><span class="area-cap-short"><b>똑같은 크기 칸 20개</b> </span><span class="area-key-sea">바다 14칸</span> <span class="area-key-land">육지 6칸</span></figcaption></figure>
-    ${sorted&&!clue?`<p class="area-versus"><b>${count}곳만 보면</b> ${looks}. ${land>=sea?'그런데 ':''}<b>지구 전체</b>를 보면 바다가 훨씬 넓어요.</p>`:''}${clue}
-    <details class="question-step" name="area-result" ${!d.conclusion?'open':''}><summary><span class="area-step" aria-hidden="true">2</span>넓이를 견줄 때 알맞은 그림은? ${d.conclusion?'✓':''}</summary>${choose('conclusion',[['sample',`가 · 내가 고른 ${count}곳`],['global','나 · 같은 크기 칸으로 나눈 지구 전체']],d.conclusion)}</details>
-    <details class="question-step" name="area-result" ${d.conclusion?'open':''}><summary><span class="area-step" aria-hidden="true">3</span>그 그림을 고른 까닭은? ${d.areaReason?'✓':''}</summary>${choose('areaReason',[['equal','칸의 크기가 모두 같아서, 칸\u00a0수를 세면 넓이를 견줄 수 있어'],['count','내가 고른 곳의 수를 세면 넓이를 알 수 있어']],d.areaReason)}</details>
-    ${note('가는 내가 고른 몇 곳만 보여 주고, 나는 지구 겉면 전체를 보여 줘요. 두 그림이 각각 무엇을 보여 주는지 견줘 봐요.')}
+// 1장 비교: ① 넓이가 같은 칸 50개로 나눈 세계 지도에서 육지가 많은 칸을 칠하고, ② 칠한 칸과 남은 칸을 세어 어느 쪽이 넓은지 고르고, ③ 칸으로 견줄 수 있는 까닭을 고른다.
+// 지도와 칸 정답은 scripts/prepare-area-compare.mjs가 만든다(원통 정적도법이라 칸마다 실제 넓이가 같다).
+function areaCompare(d,review) {
+  const total=AREA_GRID.cells.length,land=d.cells.length,sea=total-land;
+  const wrong=new Set(review.sampleReview?areaCellsWrong(d):[]);
+  const cells=Array.from({length:total},(_,i)=>{const on=d.cells.includes(String(i));return `<button type="button" class="area-cell${on?' land':''}${wrong.has(i)?' recheck':''}" data-action="area-cell" data-value="${i}" aria-pressed="${on}" aria-label="${Math.floor(i/AREA_GRID.cols)+1}째 줄 ${i%AREA_GRID.cols+1}째 칸${on?', 육지로 칠함':''}${wrong.has(i)?', 다시 보기':''}"></button>`;}).join('');
+  const tiles=Array.from({length:total},(_,i)=>`<i class="${i<sea?'area-sea':'area-land'}"></i>`).join('');
+  const clue=review.sampleReview&&wrong.size?'<p class="area-clue" role="note">노란 테두리 칸을 다시 봐요. 육지가 칸의 절반보다 많으면 칠하고, 바다가 더 많으면 비워 둬요.</p>':'';
+  return `<div class="work-panel area-paint">
+    <h2><span class="area-step" aria-hidden="true">1</span>육지가 절반보다 많은 칸을 눌러 칠해요</h2>
+    <p class="area-rule">칸 ${total}개는 지구 위에서 실제 넓이가 모두 같아요. 해안이 걸친 칸은 더 많은 쪽으로 정해요.</p>
+    <figure class="area-map-box"><div class="area-map"><img src="${illustration('area-world-map')}" alt="넓이가 같은 칸으로 나눈 세계 지도" decoding="async" draggable="false"><div class="area-grid" role="group" aria-label="넓이가 같은 칸 ${total}개" style="--cols:${AREA_GRID.cols};--rows:${AREA_GRID.rows}">${cells}</div></div></figure>
+  </div><aside class="work-panel area-count">
+    <figure class="area-tally" role="img" aria-label="칠한 육지 칸 ${land}개, 남은 바다 칸 ${sea}개"><div class="area-tiles" aria-hidden="true">${tiles}</div><figcaption aria-hidden="true"><span class="area-key-sea">바다 ${sea}칸</span> <span class="area-key-land">육지 ${land}칸</span></figcaption></figure>
+    ${clue}
+    <details class="question-step" name="area-result" ${!d.conclusion?'open':''}><summary><span class="area-step" aria-hidden="true">2</span>어느 쪽이 더 넓어? ${d.conclusion?'✓':''}</summary>${choose('conclusion',[['sea','바다가 육지보다 넓어'],['land','육지가 바다보다 넓어']],d.conclusion)}</details>
+    <details class="question-step" name="area-result" ${d.conclusion?'open':''}><summary><span class="area-step" aria-hidden="true">3</span>칸을 세어 넓이를 견줄 수 있는 까닭은? ${d.areaReason?'✓':''}</summary>${choose('areaReason',[['equal','칸의 크기가 모두 같아서, 칸이 많은 쪽이 더 넓어'],['map','지도에서 대륙이 크고 뚜렷하게 보여서']],d.areaReason)}</details>
   </aside>`;
 }
 function beaker(name,amount,salt,after=false) {

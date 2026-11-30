@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { freshState, recordPrediction, previewState, normalize, loadState, saveState, aReady, canAccess, stageValid, completeStage, linkEvidence, allLinked } from '../src/state.js';
 import * as stateModule from '../src/state.js';
 import { challenges } from '../src/challenge-data.js';
-import { sites, terrains, creatures, routes, finalCases } from '../src/data.js';
+import { sites, terrains, creatures, routes, finalCases, AREA_GRID } from '../src/data.js';
 
 function investigated(s,n){
   const d=s.drafts[n];
@@ -212,4 +212,19 @@ test('voice switch and effect volume: old saves inherit the effect switch, new v
   const s=freshState();s.settings.voiceEnabled=false;s.settings.sfxEnabled=true;s.settings.sfxVolume=.45;
   const back=normalize(JSON.parse(JSON.stringify(s))).settings;assert.equal(back.voiceEnabled,false);assert.equal(back.sfxEnabled,true);assert.equal(back.sfxVolume,.45);
   s.settings.sfxVolume=7;assert.equal(normalize(JSON.parse(JSON.stringify(s))).settings.sfxVolume,1);
+});
+
+test('chapter 1 comparison accepts painted equal-area cells, coast cells either way, and keeps older sorted-sample records',()=>{
+  const landCells=[...AREA_GRID.cells].flatMap((k,i)=>k==='L'?[String(i)]:[]),coast=[...AREA_GRID.cells].flatMap((k,i)=>k==='?'?[String(i)]:[]);
+  const s=freshState();Object.assign(s.drafts[1],{samples:['asia','pacific','africa'],atmosphere:true,cells:landCells,conclusion:'sea'});
+  assert.equal(stateModule.baseStageValid(s,1),true);
+  s.drafts[1].cells=[...landCells,...coast];assert.equal(stateModule.baseStageValid(s,1),true,'coast cells may be painted');
+  s.drafts[1].cells=landCells.slice(1);assert.equal(stateModule.baseStageValid(s,1),false,'every clearly-land cell must be painted');
+  s.drafts[1].cells=[...landCells,String(AREA_GRID.cells.indexOf('S'))];assert.equal(stateModule.baseStageValid(s,1),false,'sea cells stay unpainted');
+  s.drafts[1].cells=landCells;s.drafts[1].conclusion='land';assert.equal(stateModule.baseStageValid(s,1),false);
+  // Saves from before the painted map: correctly sorted samples with the whole-earth data still count.
+  const old=investigated(freshState(),1);assert.equal(old.drafts[1].conclusion,'global');assert.equal(stateModule.baseStageValid(old,1),true);
+  // Stored cells are cleaned on load.
+  const raw=freshState();raw.drafts[1].cells=['3','3','99','x',4];
+  assert.deepEqual(stateModule.normalize(raw).drafts[1].cells,['3']);
 });

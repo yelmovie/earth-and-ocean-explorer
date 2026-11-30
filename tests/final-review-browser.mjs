@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import {mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {freshState,completeStage,SAVE_KEY} from '../src/state.js';
-import {sites,terrains,creatures,finalCases} from '../src/data.js';
+import {sites,terrains,creatures,finalCases,AREA_GRID} from '../src/data.js';
 import {challenges} from '../src/challenge-data.js';
 const {chromium}=createRequire(process.env.PLAYWRIGHT_RUNNER||'/Volumes/T7 Shield/DevCaches/playwright-runner/package.json')('playwright');
 const base=(process.env.GAME_URL||'http://127.0.0.1:4183').replace(/\/$/,'');
@@ -54,10 +54,11 @@ try{
  assert.equal(await page.locator('[data-action="atmosphere"].next-target').isVisible(),true);
  assert.equal(await page.locator('[data-action="next"]').isDisabled(),true);await denseLayout('01-atmosphere-remaining');
  await click('atmosphere');await click('next');
- for(const id of ['asia','pacific','africa']){await page.locator(`[data-sample="${id}"]`).tap();await page.locator(`[data-sample-bin="${id==='asia'?'바다':sites.find(x=>x.id===id).type}"]`).tap();}
- await choose('conclusion','global');await choose('areaReason','equal');await click('complete');
- assert.equal(await page.locator('[data-sample].recheck').count(),1);assert.equal(await page.locator('[data-sample].recheck').getAttribute('data-sample'),'asia');assert.match(await page.locator('#hint').innerText(),/다시 보기/);await denseLayout('01-wrong-only');
- await page.locator('[data-sample="asia"]').tap();await page.locator('[data-sample-bin="육지"]').tap();assert.equal(await page.locator('[data-sample].recheck').count(),0);await click('complete');await page.locator('#app.route-s1c').waitFor();note('1장 2D·대기 미완 표시·오답 표본만 강조·두 번 누르기 수정');
+ const landCells=[...AREA_GRID.cells].flatMap((k,i)=>k==='L'?[i]:[]),seaCell=AREA_GRID.cells.indexOf('S');
+ for(const i of [...landCells,seaCell])await page.locator(`[data-action="area-cell"][data-value="${i}"]`).tap();
+ await choose('conclusion','sea');await choose('areaReason','equal');await click('complete');
+ assert.equal(await page.locator('.area-cell.recheck').count(),1);assert.equal(await page.locator('.area-cell.recheck').getAttribute('data-value'),String(seaCell));assert.match(await page.locator('#hint').innerText(),/노란 테두리/);await denseLayout('01-wrong-only');
+ await page.locator(`[data-action="area-cell"][data-value="${seaCell}"]`).tap();assert.equal(await page.locator('.area-cell.recheck').count(),0);await click('complete');await page.locator('#app.route-s1c').waitFor();note('1장 2D·대기 미완 표시·잘못 칠한 칸만 강조·다시 눌러 수정');
  // Automatic WebGL-unavailable fallback, independent of the settings switch.
  const flat=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true});await flat.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /webgl/i.test(type)?null:original.call(this,type,...args);};});
  const fallback=await flat.newPage();await fallback.goto(`${base}/#s1a`,{waitUntil:'domcontentloaded'});await fallback.waitForFunction(()=>document.querySelector('#globe-mode')?.textContent==='2D 대체 관찰');

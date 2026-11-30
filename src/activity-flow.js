@@ -23,7 +23,7 @@ export function activityReady(state) {
     return aReady(candidate,n);
   }
   if(!aReady(state,n))return false;
-  if(n===1)return d.samples.every(id=>['육지','바다'].includes(d.classifications[id]))&&Boolean(d.conclusion)&&(Boolean(d.areaReason)||state.completed.includes(1));
+  if(n===1)return (d.cells.length>0||d.conclusion==='global')&&Boolean(d.conclusion)&&(Boolean(d.areaReason)||state.completed.includes(1));
   if(n===2)return d.heated&&d.seenBefore&&d.seenAfter&&Boolean(d.residue&&d.reason);
   if(n===3)return terrains.every(t=>d.pins[t.id]&&d.features[t.id])&&Boolean(d.compare);
   if(n===4)return d.markers.includes('pole')&&d.markers.includes('rock')&&Boolean(d.direction&&d.concept);
@@ -48,9 +48,9 @@ export function stageGuide(state) {
     return ['대기 관찰을 눌러 지구를 둘러싼 공기를 살펴봐요.','[data-action="atmosphere"]'];
   }
   if(route==='s1b') {
-    if(d.samples.some(id=>!d.classifications[id]))return ['① 카드를 하나 누르고, 육지나 바다를 눌러 나눠요.','.sample-bins'];
-    if(!d.conclusion)return ['② 가와 나를 견주고, 넓이를 견줄 그림을 골라요.',choice('conclusion')];
-    if(!d.areaReason)return ['③ 그 그림을 고른 까닭을 골라요.',choice('areaReason')];
+    if(!d.cells.length&&d.conclusion!=='global')return ['① 지도에서 육지가 절반보다 많은 칸을 눌러 칠해요.','.area-grid'];
+    if(!d.conclusion)return ['② 칠한 칸과 남은 칸을 세어 보고, 어느 쪽이 더 넓은지 골라요.',choice('conclusion')];
+    if(!d.areaReason)return ['③ 칸을 세어 넓이를 견줄 수 있는 까닭을 골라요.',choice('areaReason')];
   }
   if(route==='s2a') {
     if(d.fresh!==d.sea)return ['두 물의 양을 같게 맞춰요.',choice('sea')];

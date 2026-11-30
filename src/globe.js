@@ -37,7 +37,7 @@ async function earthSurface(){
 export async function mountGlobe(el,{flat=false,atmosphere=false,onReady=()=>{},onExplore=()=>{},onLayout=()=>{}}={}){
   const data=await maps();
   if(!el.isConnected)return {dispose(){}};
-  let renderer,scene,camera,sphere,ring,fallbackCtx,buffer,raf=0,stopped=false,drag=null,modelSource;
+  let renderer,scene,camera,sphere,fallbackCtx,buffer,raf=0,stopped=false,drag=null,modelSource;
   const rotation=new THREE.Quaternion();
   const surfacePoint=new THREE.Vector3();
   const dragRotation=new THREE.Quaternion();
@@ -48,6 +48,10 @@ export async function mountGlobe(el,{flat=false,atmosphere=false,onReady=()=>{},
   });
   const canvas=document.createElement('canvas');
   canvas.setAttribute('aria-hidden','true');
+  // GPT 대기 사진(검은 바탕 + 빛나는 테두리)을 화면 합성(screen)으로 지구 가장자리에 겹친다.
+  const halo=new Image();
+  halo.className='globe-atmosphere';halo.alt='';halo.decoding='async';
+  halo.src=`${import.meta.env?.BASE_URL??'/'}assets/illustrations/earth-atmosphere.webp`;
   el.replaceChildren(canvas);
 
   function startFlat(){
@@ -58,7 +62,7 @@ export async function mountGlobe(el,{flat=false,atmosphere=false,onReady=()=>{},
     fallbackCtx=flatCanvas.getContext('2d');
     if(!fallbackCtx)throw new Error('2D 지구 화면을 시작할 수 없어.');
     buffer=fallbackCtx.createImageData(fallbackSize,fallbackSize);
-    el.replaceChildren(flatCanvas);
+    el.replaceChildren(flatCanvas,halo);
   }
   if(!flat){try{
     renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
@@ -78,8 +82,7 @@ export async function mountGlobe(el,{flat=false,atmosphere=false,onReady=()=>{},
     const sun=new THREE.DirectionalLight('#fff5dc',2.3);
     sun.position.set(-3,3,5);
     scene.add(sun);
-    ring=new THREE.Mesh(new THREE.SphereGeometry(1.07,48,32),new THREE.MeshBasicMaterial({color:'#7adfeb',transparent:true,opacity:.065,side:THREE.BackSide}));
-    scene.add(ring);
+    el.append(halo);
   }catch{freeWebGL();}}
   if(!renderer)startFlat();
 
@@ -97,11 +100,6 @@ export async function mountGlobe(el,{flat=false,atmosphere=false,onReady=()=>{},
       buffer.data[idx+3]=255;
     }
     fallbackCtx.putImageData(buffer,0,0);
-    fallbackCtx.strokeStyle=atmosphere?'#a5f1f4':'#4fb1cb';
-    fallbackCtx.lineWidth=atmosphere?7:1.5;
-    fallbackCtx.beginPath();
-    fallbackCtx.arc(middle,middle,fallbackRadius+(atmosphere?4:0),0,Math.PI*2);
-    fallbackCtx.stroke();
   }
   function draw(){
     if(stopped)return;
@@ -109,9 +107,9 @@ export async function mountGlobe(el,{flat=false,atmosphere=false,onReady=()=>{},
     if(!radius)return;
     if(renderer){
       sphere.quaternion.copy(rotation);
-      ring.material.opacity=atmosphere?.48:.065;
       renderer.render(scene,camera);
     }else drawFlat();
+    halo.classList.toggle('is-on',atmosphere);
     for(const {button,vector} of markers){
       surfacePoint.copy(vector).applyQuaternion(rotation);
       const visible=surfacePoint.z>.15;
@@ -142,6 +140,8 @@ export async function mountGlobe(el,{flat=false,atmosphere=false,onReady=()=>{},
   function resize(){
     const width=el.clientWidth,height=el.clientHeight,radius=Math.min(width,height)*globeScale;
     if(!radius)return;
+    // 사진 속 빛 테두리 반지름은 그림 폭의 0.368배다(scripts 측정값). 테두리가 지구 가장자리에 살짝 걸치게 둔다.
+    halo.style.width=halo.style.height=`${radius*1.01/.368}px`;
     if(renderer){
       renderer.setSize(width,height);
       camera.right=width/2/radius;
@@ -184,8 +184,6 @@ export async function mountGlobe(el,{flat=false,atmosphere=false,onReady=()=>{},
   function freeWebGL(){
     if(!renderer)return;
     disposeSurface(sphere);
-    ring?.geometry.dispose();
-    ring?.material.dispose();
     renderer.dispose();
     renderer=null;
   }

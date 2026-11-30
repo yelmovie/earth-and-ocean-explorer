@@ -4,7 +4,7 @@
   --earth-pin-color: #e5f8ff;
   --earth-light: #aeeaf0;
   --earth-label: clamp(18px, 1.45vw, 22px);
-  --earth-popover-width: clamp(240px, 25vw, 328px);
+  --earth-popover-width: clamp(320px, 50vw, 656px);
   gap: var(--space-2);
 }
 
@@ -27,18 +27,27 @@
   overflow: hidden;
   border: 1px solid var(--earth-glow);
   border-radius: var(--radius-large);
-  background: radial-gradient(ellipse at center, var(--earth-glow), var(--earth-field) 77%);
+  background: var(--earth-field) url('/assets/illustrations/earth-space.webp') center / cover;
 }
 
-#app.route-s1a #main .learning .earth-observation::before {
-  content: '';
+/* 우주에서 본 대기 사진. 검은 바탕은 screen 합성으로 사라지고 빛 테두리만 남는다. 관찰 전엔 은은하게, 대기를 찾으면 또렷하게. */
+#app .globe-atmosphere {
   position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, var(--white-40) 1px, transparent 1.2px) 50% 50% / 32px 32px;
-  opacity: .28;
-  mask-image: radial-gradient(ellipse at center, transparent 27%, black 78%);
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  mix-blend-mode: screen;
   pointer-events: none;
+  opacity: .55;
+  transition: opacity .8s ease, filter .8s ease;
 }
+#app .globe-atmosphere.is-on {
+  opacity: 1;
+  filter: brightness(1.7) saturate(1.2);
+}
+/* 대기 사진이 무대보다 커도 무대가 스크롤되지 않게 자른다. */
+#app.route-s1a #main .learning #globe { overflow: clip; }
 
 #app.route-s1a #main .learning #globe {
   position: absolute;
@@ -381,6 +390,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   #app .earth-pin span { transition: none; }
+  #app .globe-atmosphere { transition: none; }
   #app.route-s1a #main .learning #site-detail.earth-popover { animation: none; }
 }
 

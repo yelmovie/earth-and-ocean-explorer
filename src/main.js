@@ -19,6 +19,7 @@ import './certificate.css';
 import './earth-observation.css';
 import './learning-scene.css';
 import './final-journey.css';
+import './area-compare.css';
 // 저사양 기기(메모리 4GB 이하 또는 코어 4개 이하)는 넓은 면의 흐림(backdrop-filter)을 끄고 불투명 면을 쓴다(glass-ui.css `.lite-glass`).
 if((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4))document.documentElement.classList.add('lite-glass');
 const loadConcepts = () => import('./concepts.js');
@@ -571,7 +572,7 @@ document.addEventListener('click',async e=>{
   if(action==='observe-feature'){const creature=creatures.find(c=>c.id===button.dataset.creature);if(!creature||d.selected!==creature.id)return;const id=creature.id;if(d.features[id]===value&&(value!==creature.feature||d.found.includes(id)))return;d.features[id]=value;if(value!==creature.feature){d.found=d.found.filter(found=>found!==id);state.revised++;save();render();feedback('확대해서 본 생김새와 움직임을 다시 살펴봐. 알맞은 특징을 다시 골라 줘.');return;}if(!d.found.includes(id))d.found.push(id);save();render();feedback(d.found.length===3?stageGuide(state)[0]:`${creature.name} 기록 완료! 다른 흔적도 찾아봐.`,true);return;}
   if(action==='complete'){
     if(!aReady(state,n)){feedback('연습 화면이야. 앞의 관찰을 완료해야 실제 증거로 저장할 수 있어.');return;}
-    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;save();if(n===1){local.sampleReview=true;render();}const hints=['어떤 부분을 보고 골랐나요? 다시 보기 표본의 땅과 물 단서를 살펴보고, 표본 개수와 전체 면적도 구분해요.','가열 전후를 확인해. 어느 쪽에 흔적이 더 남았고, 그 물질은 어디에서 왔을까?','사진 네 장에 핀과 알맞은 특징을 연결하고 두 바위의 차이를 비교해 줘.','기둥과 바위를 모두 비교해. A에서 B로 물 높이가 어떻게 변했는지 살펴봐.','직접 관찰한 생물의 집과 연결되는 가치·보호 행동을 골라 줘.'];feedback(hints[n-1]);openWrongStep(n);return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
+    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;save();if(n===1){local.sampleReview=true;render();}const hints=['「다시 보기」 카드의 그림을 보고 육지인지 바다인지 다시 골라요. 넓이는 같은 크기 칸을 세어 견줘요.','가열 전후를 확인해. 어느 쪽에 흔적이 더 남았고, 그 물질은 어디에서 왔을까?','사진 네 장에 핀과 알맞은 특징을 연결하고 두 바위의 차이를 비교해 줘.','기둥과 바위를 모두 비교해. A에서 B로 물 높이가 어떻게 변했는지 살펴봐.','직접 관찰한 생물의 집과 연결되는 가치·보호 행동을 골라 줘.'];feedback(hints[n-1]);openWrongStep(n);return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
   }
   if(action==='case'){clearTimeout(linkTimer);if(selectFinalCase(state,+value)){save();render();}return;}
   if(action==='link-stage'){state.finalDraft.stage=+value;save();render();autoLink();return;}

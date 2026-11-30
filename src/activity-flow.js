@@ -48,9 +48,9 @@ export function stageGuide(state) {
     return ['대기 관찰을 눌러 지구를 둘러싼 공기를 살펴봐요.','[data-action="atmosphere"]'];
   }
   if(route==='s1b') {
-    if(d.samples.some(id=>!d.classifications[id]))return ['강조된 표본을 육지 또는 바다로 나눠요.','.sample-bins'];
-    if(!d.conclusion)return ['가와 나 그림을 견주어 넓이 비교에 알맞은 자료를 골라요.',choice('conclusion')];
-    if(!d.areaReason)return ['그 자료를 고른 이유를 골라요.',choice('areaReason')];
+    if(d.samples.some(id=>!d.classifications[id]))return ['① 카드를 하나 누르고, 육지나 바다를 눌러 나눠요.','.sample-bins'];
+    if(!d.conclusion)return ['② 가와 나를 견주고, 넓이를 견줄 그림을 골라요.',choice('conclusion')];
+    if(!d.areaReason)return ['③ 그 그림을 고른 까닭을 골라요.',choice('areaReason')];
   }
   if(route==='s2a') {
     if(d.fresh!==d.sea)return ['두 물의 양을 같게 맞춰요.',choice('sea')];

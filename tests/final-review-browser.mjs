@@ -55,8 +55,8 @@ try{
  assert.equal(await page.locator('[data-action="next"]').isDisabled(),true);await denseLayout('01-atmosphere-remaining');
  await click('atmosphere');await click('next');
  for(const id of ['asia','pacific','africa']){await page.locator(`[data-sample="${id}"]`).tap();await page.locator(`[data-sample-bin="${id==='asia'?'바다':sites.find(x=>x.id===id).type}"]`).tap();}
- await choose('conclusion','global');await click('complete');
- assert.equal(await page.locator('[data-sample].recheck').count(),1);assert.equal(await page.locator('[data-sample].recheck').getAttribute('data-sample'),'asia');assert.match(await page.locator('#hint').innerText(),/어떤 부분/);await denseLayout('01-wrong-only');
+ await choose('conclusion','global');await choose('areaReason','equal');await click('complete');
+ assert.equal(await page.locator('[data-sample].recheck').count(),1);assert.equal(await page.locator('[data-sample].recheck').getAttribute('data-sample'),'asia');assert.match(await page.locator('#hint').innerText(),/다시 보기/);await denseLayout('01-wrong-only');
  await page.locator('[data-sample="asia"]').tap();await page.locator('[data-sample-bin="육지"]').tap();assert.equal(await page.locator('[data-sample].recheck').count(),0);await click('complete');await page.locator('#app.route-s1c').waitFor();note('1장 2D·대기 미완 표시·오답 표본만 강조·두 번 누르기 수정');
  // Automatic WebGL-unavailable fallback, independent of the settings switch.
  const flat=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true});await flat.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /webgl/i.test(type)?null:original.call(this,type,...args);};});

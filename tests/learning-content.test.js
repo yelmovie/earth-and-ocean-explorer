@@ -91,18 +91,23 @@ test('the first observation shows surface spots and the air as separate goals fr
 });
 
 test('the area comparison shows both data, asks which fits, then asks why',()=>{
+ const unsorted=freshState();Object.assign(unsorted.drafts[1],{samples:['asia','pacific','africa'],atmosphere:true});
+ assert.doesNotMatch(learning(unsorted,1,'b'),/area-versus|내가 나눈 결과/,'the land/sea tally waits until the learner sorts every sample');
  const s=freshState();Object.assign(s.drafts[1],{samples:['asia','pacific','africa'],atmosphere:true,classifications:{asia:'육지',pacific:'바다',africa:'육지'}});
  let html=learning(s,1,'b');
- assert.match(html,/자료 가\. 내가 고른 지점 3곳\. 육지 2곳, 바다 1곳\./);
- assert.match(html,/자료 나\. 지구 전체 지표의 면적 비교 모형\. 같은 넓이로 된 20칸/);
+ assert.match(html,/자료 가\. 지도 위에 내가 고른 곳 3군데를 핀으로 꽂았어요\. 내가 나눈 결과 육지 2곳, 바다 1곳\./);
+ assert.match(html,/3곳만 보면<\/b> 육지가 더 많아 보여요\. 그런데 <b>지구 전체<\/b>를 보면 바다가 훨씬 넓어요/);
+ assert.match(html,/자료 나\. 지구 겉면 전체를 같은 넓이의 칸 20개로 나눈 그림\. 바다 14칸, 육지 6칸\./);
+ assert.equal((html.match(/<i class="area-sea">/g)||[]).length,14);
+ assert.equal((html.match(/<i class="area-land">/g)||[]).length,6);
  for(const value of ['sample','global'])assert.ok(html.includes(`data-field="conclusion" data-value="${value}"`));
  for(const value of ['equal','count'])assert.ok(html.includes(`data-field="areaReason" data-value="${value}"`));
  assert.doesNotMatch(html,/area-clue/,'the clue waits for a checked wrong answer');
  // The reason step opens once the data is chosen.
- assert.match(html,/<details class="question-step" name="area-result" open><summary>1\./);
+ assert.match(html,/<details class="question-step" name="area-result" open><summary><span class="area-step" aria-hidden="true">2<\/span>/);
  s.drafts[1].conclusion='sample';s.drafts[1].areaReason='count';
  html=learning(s,1,'b',{sampleReview:true});
- assert.match(html,/<details class="question-step" name="area-result" open><summary>2\./);
+ assert.match(html,/<details class="question-step" name="area-result" open><summary><span class="area-step" aria-hidden="true">3<\/span>/);
  assert.match(html,/area-clue/);
  assert.equal(s.drafts[1].classifications.asia,'육지','reviewing keeps the sorted samples');
  s.drafts[1].conclusion='global';s.drafts[1].areaReason='equal';

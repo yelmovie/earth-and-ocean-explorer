@@ -81,6 +81,41 @@ test('only misclassified samples are marked after review, without clearing corre
  assert.equal(s.drafts[1].classifications.africa,'육지');
 });
 
+test('the first observation shows surface spots and the air as separate goals from the start',()=>{
+ const s=freshState();
+ assert.match(learning(s,1,'a'),/지표 <b data-earth-sites>0\/3<\/b>.*지구를 둘러싼 공기 <b data-earth-air>0\/1<\/b>/);
+ s.drafts[1].samples=['asia','pacific','africa'];
+ assert.match(learning(s,1,'a'),/data-earth-sites>3\/3<.*data-earth-air>0\/1</);
+ s.drafts[1].atmosphere=true;
+ assert.match(learning(s,1,'a'),/data-earth-air>1\/1</);
+});
+
+test('the area comparison shows both data, asks which fits, then asks why',()=>{
+ const s=freshState();Object.assign(s.drafts[1],{samples:['asia','pacific','africa'],atmosphere:true,classifications:{asia:'육지',pacific:'바다',africa:'육지'}});
+ let html=learning(s,1,'b');
+ assert.match(html,/자료 가\. 내가 고른 지점 3곳\. 육지 2곳, 바다 1곳\./);
+ assert.match(html,/자료 나\. 지구 전체 지표의 면적 비교 모형\. 같은 넓이로 된 20칸/);
+ for(const value of ['sample','global'])assert.ok(html.includes(`data-field="conclusion" data-value="${value}"`));
+ for(const value of ['equal','count'])assert.ok(html.includes(`data-field="areaReason" data-value="${value}"`));
+ assert.doesNotMatch(html,/area-clue/,'the clue waits for a checked wrong answer');
+ // The reason step opens once the data is chosen.
+ assert.match(html,/<details class="question-step" name="area-result" open><summary>1\./);
+ s.drafts[1].conclusion='sample';s.drafts[1].areaReason='count';
+ html=learning(s,1,'b',{sampleReview:true});
+ assert.match(html,/<details class="question-step" name="area-result" open><summary>2\./);
+ assert.match(html,/area-clue/);
+ assert.equal(s.drafts[1].classifications.asia,'육지','reviewing keeps the sorted samples');
+ s.drafts[1].conclusion='global';s.drafts[1].areaReason='equal';
+ assert.doesNotMatch(learning(s,1,'b',{sampleReview:true}),/area-clue/);
+});
+
+test('the two rewards are told apart in one line',async()=>{
+ const {REWARD_ROLES}=await import('../src/data.js');
+ assert.match(REWARD_ROLES,/도장.*카드/);
+ assert.equal(REWARD_ROLES.split(/[.\n]/).filter(Boolean).length,1);
+ for(const file of ['src/chapter-reward.js','src/settingsContent.js'])assert.ok(readFileSync(source(file),'utf8').includes('REWARD_ROLES'));
+});
+
 test('a viewed coast photo with the wrong feature is not counted as correctly classified',()=>{
  const s=freshState();Object.assign(s.drafts[3],{photos:terrains.map(t=>t.id),pins:{sand:{x:40,y:60}},features:{sand:terrains.find(t=>t.id==='cliff').feature}});
  const html=learning(s,3,'b');

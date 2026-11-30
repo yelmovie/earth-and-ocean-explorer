@@ -136,6 +136,8 @@ try {
   }
   assert.equal(await page.locator('[data-action="complete"]').isDisabled(),true);
   await choose('conclusion', 'sample');
+  assert.equal(await page.locator('[data-action="complete"]').isDisabled(),true);
+  await choose('areaReason', 'count');
   const explanationLabel=await page.locator('[data-action="complete"]').innerText();
   assert.equal(await page.locator('[data-action="complete"]').isEnabled(),true);
   await click('complete');
@@ -143,6 +145,8 @@ try {
   await page.waitForTimeout(50);
   assert.match(await page.locator('#hint').innerText(),/표본|면적/,'confirmation feedback must survive the activity guidance microtask');
   await choose('conclusion', 'global');
+  if(!(await page.locator('details[name="area-result"]').nth(1).getAttribute('open'))) { if(!(await page.locator('details[name="area-result"]').nth(1).evaluate(e=>e.open))) await page.locator('details[name="area-result"]').nth(1).locator('summary').click(); }
+  await choose('areaReason', 'equal');
   assert.equal(await page.locator('[data-action="complete"]').innerText(),explanationLabel,'button text must not disclose correctness');
   report.guidance.wrongExplanationReview=true;
   await click('complete');

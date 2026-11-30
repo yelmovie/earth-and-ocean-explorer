@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hubDoors, findHubPath, canStandInHub, hubMap } from '../src/hub-world.js';
-import { docks, seaLane, planVoyage, midVoyage, laneRoute, berthOf, LOW_TIDE, tideLevelAt, tideRising, tideClock, tideFraction } from '../src/map-voyage.js';
+import { docks, seaLane, planVoyage, midVoyage, laneRoute, berthOf, LOW_TIDE, HIGH_TIDE, tideLevelAt, tideRising, tideClock, tideFraction, tideView, tideSceneAt, tideSceneTruth } from '../src/map-voyage.js';
 import { tideHeight, timeLabel } from '../src/data.js';
 
 const exitOf = i => ({ x: hubDoors[i].x, y: hubDoors[i].y + 21 }); // hub.js enter() saves this spot
@@ -59,6 +59,34 @@ test('only the gangway and the sea count as mid-voyage', () => {
   assert.equal(midVoyage(path[free - 1], path.slice(free)), true);
   assert.equal(midVoyage(seaLane[10], []), true);
   assert.ok(laneRoute(15, 5).length > 10);
+});
+
+test('the dial words, the mudflat picture and the boat berth name the same water state', () => {
+  const mud = docks.find(d => d.id === 'mudflat');
+  for (let phase = 0; phase < 6; phase += .05) {
+    const view = tideView(phase);
+    assert.equal(view.level, tideFraction(phase));
+    assert.equal(view.flow, tideRising(phase) ? '밀물' : '썰물');
+    // Covered words appear exactly when the boat comes in to the steps and the low-tide picture is gone.
+    assert.equal(view.covered, berthOf(mud, view.level) === mud, `phase ${phase}`);
+    assert.equal(view.covered, view.level >= LOW_TIDE);
+    assert.equal(view.water === '물 낮음', !view.covered);
+    assert.equal(view.water === '물 높음', view.level >= HIGH_TIDE);
+    assert.match(view.path, view.covered ? /잠겼어요/ : /드러났어요/);
+  }
+  // A tide that has only just turned is still low (or still high): direction and level are told apart.
+  assert.deepEqual([tideView(.2).flow, tideView(.2).water], ['밀물', '물 낮음']);
+  assert.deepEqual([tideView(3.2).flow, tideView(3.2).water], ['썰물', '물 높음']);
+});
+
+test('a prediction is checked only at a clearly low or clearly high scene', () => {
+  assert.equal(tideSceneAt(tideFraction(0)), 'low');
+  assert.equal(tideSceneAt(tideFraction(3)), 'high');
+  assert.equal(tideSceneAt(tideFraction(5.99)), 'low');
+  for (const phase of [1, 1.5, 2, 4, 5]) assert.equal(tideSceneAt(tideFraction(phase)), null, `phase ${phase}`);
+  for (const [scene, phase] of [['low', 0], ['high', 3]]) {
+    assert.equal(tideSceneTruth(scene), tideView(phase).covered ? 'covered' : 'open');
+  }
 });
 
 test('the tide dial follows the same learning model as the tide stage', () => {

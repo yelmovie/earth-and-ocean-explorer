@@ -1,6 +1,8 @@
 import {mountMapEncounters} from './map-encounters.js';
 import {mapVillainStages} from './map-villain-content.js';
-import {planVoyage,midVoyage,nearestDock,nearestLane,laneRoute,docks,seaLane,berthOf,SAIL_SPEED,drawTide,drawBoat,drawBunting,drawSplash,drawDockPosts,drawRoute,drawPin,stamp,preloadMapArt,tideFraction,tideRising,nextEntryTide} from './map-voyage.js';
+import {planVoyage,midVoyage,nearestDock,nearestLane,laneRoute,docks,seaLane,berthOf,SAIL_SPEED,drawTide,drawBoat,drawBunting,drawSplash,drawDockPosts,drawRoute,drawPin,stamp,preloadMapArt,tideFraction,tideRising,nextEntryTide,tideView,tideSceneAt,tideSceneTruth} from './map-voyage.js';
+// 물때 예측(2026-11-30): 두 장면의 예측과 확인 여부. 물때처럼 앱을 연 동안만 기억하고 저장하지 않는다.
+const tideLab={guess:{low:'',high:''},seen:{low:false,high:false}};
 import {ownedRewardCards,rewardCardPending} from './map-reward-cards.js';
 import './hub.css';
 // After hub.css: the painted HUD replaces the glass chips at the same selector weight.
@@ -109,7 +111,8 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   let boat={...berth(firstDock),dock:firstDock,route:[],facing:1,moving:false},aboard=false;
   let tideGoal=null,tideShown='',tideDrawn=-1,yieldAt=0;
   const splashes=[];let dipAt=-Infinity;preloadMapArt();
-  const tideButton=wrap.querySelector('[data-hub-tide]'),boatButton=wrap.querySelector('[data-hub-boat]');
+  const tideButton=wrap.querySelector('[data-hub-tide]'),boatButton=wrap.querySelector('[data-hub-boat]'),tideLabEl=wrap.querySelector('[data-tide-lab]');
+  let labKey='';const labOpen=()=>!!tideLabEl&&!tideLabEl.hidden;
   boatButton?.setAttribute('aria-pressed',String(boatMode));
   let path=[],target=null,raf=0,previous=0,stopped=false,facing=1,entered=false,manualIntent=false,arrivalTimer=0;
   // Footsteps sound every 300 ms while Buri actually moves (held key, pad or a guided walk) and stop with him.
@@ -117,7 +120,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   const quietSteps=()=>{if(stepAt>-Infinity){stepAt=-Infinity;footstepStop?.();}};
   let width=960,height=540,scale=1,zoom=1,view={x:480,y:270},camera={x:0,y:0},lastView=null,guideOpen=false;
   // Dragging frees the camera; walking again hands it back to Buri.
-  const touches=new Map(),controls='.hub-tide,.hub-dock,.hub-next-stack,.photo-restoration,.expedition-launch,.hub-art-status,.hub-companion,.hub-resident';
+  const touches=new Map(),controls='.hub-tide,.hub-tide-lab,.hub-dock,.hub-next-stack,.photo-restoration,.expedition-launch,.hub-art-status,.hub-companion,.hub-resident';
   let hand=false,free=null,beforeOverview=null,grab=null,pinch=null,glide=null,dragged=false,overview=false,wasMoving=false,guide=[],guideAt=0;
   const handButton=document.querySelector('[data-hub-hand]'),overviewButton=document.querySelector('[data-hub-overview]');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -243,9 +246,10 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     const box=el=>{if(!el||el.hidden)return null;const b=el.getBoundingClientRect();return b.width&&b.height?b:null;};
     const hit=(a,b,pad=4)=>a.left<b.right+pad&&a.right+pad>b.left&&a.top<b.bottom+pad&&a.bottom+pad>b.top;
     const strong=[...wrap.querySelectorAll('.map-encounter-say:not([hidden]),.map-encounter-clear:not([hidden]),.map-encounter-foe:not([hidden]) .map-encounter-meter,.map-encounter-foe:not([hidden]) .map-encounter-body,.photo-restoration[open] .photo-work')].map(box).filter(Boolean);
-    const shown=[];
-    for(const label of labels){const b=box(label),off=!!b&&strong.some(s=>hit(b,s));label.classList.toggle('is-yielding',off);if(b&&!off&&!label.classList.contains('is-offscreen'))shown.push(b);}
-    for(const cue of [companion,...residents.map(r=>r.cue),tideButton]){const b=box(cue);cue?.classList.toggle('is-yielding',!!b&&[...strong,...(cue===tideButton?[]:shown)].some(s=>hit(b,s)));}
+    // The open tide panel hides place labels and chat icons beneath it, but never its own dial.
+    const shown=[],labBox=box(tideLabEl),over=labBox?[...strong,labBox]:strong;
+    for(const label of labels){const b=box(label),off=!!b&&over.some(s=>hit(b,s));label.classList.toggle('is-yielding',off);if(b&&!off&&!label.classList.contains('is-offscreen'))shown.push(b);}
+    for(const cue of [companion,...residents.map(r=>r.cue),tideButton]){const b=box(cue);cue?.classList.toggle('is-yielding',!!b&&(cue===tideButton?strong:[...over,...shown]).some(s=>hit(b,s)));}
     arrival?.classList.toggle('is-yielding',strong.length>0&&!!wrap.querySelector('.map-encounter-say:not([hidden]),.map-encounter-clear:not([hidden])'));
   }
   function render(t){
@@ -254,8 +258,8 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     const dt=Math.min((t-previous)||16,40);previous=t;const blocked=paused();if(blocked){clearInput();wasMoving=false;glide=null;quietSteps();if(artReady()){encounters.update({hero:pos,ally:friend,project:worldToScreen,scale});return;}}
     // Keys wait while the party is on the gangway or at sea, so nobody is left standing on the water.
     const vector=midVoyage(pos,path)?{x:0,y:0}:input.vector(pads);let moving=false;
-    if(!blocked&&target===null&&!midVoyage(pos,path)){if(tideGoal!==null){const step=dt/600;if(reduced||tideGoal-tidePhase<=step){tidePhase=tideGoal;tideGoal=null;}else tidePhase+=step;}else if(!reduced)tidePhase+=dt/7000;}
-    syncTide();
+    if(!blocked&&target===null&&!midVoyage(pos,path)){if(tideGoal!==null){const step=dt/600;if(reduced||tideGoal-tidePhase<=step){tidePhase=tideGoal;tideGoal=null;}else tidePhase+=step;}else if(!reduced&&!labOpen())tidePhase+=dt/7000;}
+    syncTide();syncLab();
     if(vector.x||vector.y||path.length)resumeFollow();
     if(vector.x||vector.y){cancelTravel();manualIntent=true;const before=pos;pos=moveHubPoint(pos,{x:vector.x*dt*.105,y:vector.y*dt*.105});moving=hubDistance(pos,before)>.01;if(vector.x)facing=Math.sign(vector.x);}
     else if(!blocked&&path.length&&!(path[0].board&&boat.route.length)){
@@ -366,11 +370,36 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   function syncTide(){
     if(!tideButton)return;
     const level=tideFraction(tidePhase);if(Math.abs(level-tideDrawn)>.004){tideDrawn=level;tideButton.style.setProperty('--tide',level.toFixed(3));}
-    const rising=tideRising(tidePhase),step=Math.floor(tidePhase),key=`${step}${rising}`;if(key===tideShown)return;tideShown=key;
-    tideButton.dataset.rising=String(rising);tideButton.dataset.tideStep=String(step);tideButton.querySelector('[data-tide-word]').textContent=rising?'밀물':'썰물';
-    tideButton.setAttribute('aria-label',`물때 다이얼. 지금은 ${rising?'밀물이에요. 물이 들어와 높아지고 있어요':'썰물이에요. 물이 빠져 낮아지고 있어요'}. 누르면 다음 물때를 봐요. 학습용 관측 모형이에요.`);
+    // The words come from the same thresholds as the mudflat picture and the boat's berth (tideView).
+    const view=tideView(tidePhase),rising=view.rising,step=Math.floor(tidePhase),key=`${step}${rising}${view.water}`;if(key===tideShown)return;tideShown=key;
+    tideButton.dataset.rising=String(rising);tideButton.dataset.tideStep=String(step);tideButton.dataset.covered=String(view.covered);tideButton.querySelector('[data-tide-word]').textContent=view.flow;
+    const levelWord=tideButton.querySelector('[data-tide-level]');if(levelWord)levelWord.textContent=view.water;
+    tideButton.setAttribute('aria-label',`물때 다이얼. 지금은 ${rising?'밀물이에요. 물이 들어와 높아지고 있어요':'썰물이에요. 물이 빠져 낮아지고 있어요'}. ${view.water}, ${view.path}. 누르면 길이 잠길지 예측하고 직접 움직여 봐요. 학습용 관측 모형이에요.`);
   }
-  listen(tideButton,'click',()=>{if(target!==null||midVoyage(pos,path))return;tideGoal=Math.floor(tideGoal??tidePhase)+1;cue?.('click');});
+  // 물때 예측판: 두 장면을 먼저 예측한 뒤에만 물을 움직일 수 있고, 그 장면에 닿으면 예측과 견준다. 열려 있는 동안 물때는 저절로 흐르지 않는다.
+  function syncLab(){
+    if(!labOpen())return;
+    const view=tideView(tidePhase),ready=!!(tideLab.guess.low&&tideLab.guess.high),busy=target!==null||midVoyage(pos,path),scene=tideSceneAt(view.level);
+    if(ready&&scene)tideLab.seen[scene]=true;
+    const key=[tideLab.guess.low,tideLab.guess.high,tideLab.seen.low,tideLab.seen.high,busy,view.flow,view.water].join();if(key===labKey)return;labKey=key;
+    for(const row of tideLabEl.querySelectorAll('[data-tide-scene]')){
+      const id=row.dataset.tideScene,guess=tideLab.guess[id],seen=tideLab.seen[id],truth=tideSceneTruth(id);
+      row.querySelectorAll('[data-tide-guess]').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.tideGuess===guess));button.disabled=seen;});
+      row.dataset.result=seen?(guess===truth?'match':'differ'):'';
+      row.querySelector('[data-tide-result]').textContent=seen?`${guess===truth?'예측과 같아요':'예측과 달라요'}. ${truth==='covered'?'물이 높으면 길이 잠겨요':'물이 낮으면 길이 드러나요'}.`:'';
+    }
+    tideLabEl.querySelector('[data-tide-move]').disabled=!ready||busy;
+    tideLabEl.querySelector('[data-tide-now]').textContent=!ready?'두 장면을 모두 예측하면 물을 움직일 수 있어요.':busy?'이동을 마치면 물을 움직일 수 있어요.':`지금: ${view.flow} · ${view.water} · ${view.path}`;
+  }
+  const showLab=open=>{if(!tideLabEl)return;tideLabEl.hidden=!open;tideButton.setAttribute('aria-expanded',String(open));if(open){tideLabEl.querySelector('[data-tide-move]').value=String(Math.round((tidePhase%6+6)%6*4)/4);labKey='';syncLab();}};
+  listen(tideButton,'click',()=>{showLab(!labOpen());cue?.('click');});
+  listen(tideLabEl,'click',e=>{
+    const guess=e.target.closest('[data-tide-guess]');
+    if(guess){tideLab.guess[guess.closest('[data-tide-scene]').dataset.tideScene]=guess.dataset.tideGuess;cue?.('click');syncLab();}
+    else if(e.target.closest('[data-tide-close]')){showLab(false);tideButton.focus({preventScroll:true});}
+  });
+  // 6(18:00)은 다시 물이 가장 낮은 때다. 한 바퀴 넘겨 06:00의 밀물로 읽히지 않게 바로 앞에서 멈춘다.
+  listen(tideLabEl,'input',e=>{if(!e.target.matches('[data-tide-move]')||target!==null||midVoyage(pos,path))return;tideGoal=null;tidePhase=Math.min(+e.target.value,5.99);syncTide();syncLab();});
   listen(boatButton,'click',()=>{boatMode=!boatMode;boatButton.setAttribute('aria-pressed',String(boatMode));guideAt=0;});
   listen(companion,'click',()=>{cancelTravel();guideOpen=true;message(next?'건물이나 오른쪽 아래 버튼을 누르면 함께 걸어가요.':'최종 보고서에서 우리가 찾은 기록을 연결해요.',true);});
   const modalObserver=new MutationObserver(()=>{if(artReady()&&paused()){clearInput();cancelTravel();}});modalObserver.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','inert']});

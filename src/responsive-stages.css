@@ -690,3 +690,27 @@
 @media screen and (min-width:801px) and (min-height:621px){
   #app .certificate-page .certificate-seal small,#app .link-page .case-card p{font-size:18px}
 }
+
+/* Compare the two sources without clipping the question choices in compact viewports. */
+@media (max-height: 575px) and (orientation: landscape), (max-width: 600px) {
+  #app #main .learning .area-compare { gap: 4px; }
+  #app #main .learning .area-compare > h2,
+  #app #main .learning .area-compare > .field-note { display: none; }
+  #app #main .learning .area-compare .area-sample-strip { padding: 2px 6px; }
+  #app #main .learning .area-compare .earth-area-model { margin: 0; padding: 4px 6px 4px 40px; flex: none; }
+  #app #main .learning .area-compare .earth-area-grid { grid-template-columns: repeat(20,minmax(0,1fr)); gap: 2px; }
+  #app #main .learning .area-compare .earth-area-key { margin: 2px 0 0; gap: 4px; }
+  #app #main .learning .area-compare .earth-area-model > small { display: none; }
+  #app #main .learning .area-compare .choices { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
+  #app #main .learning .area-compare .choice { padding: 4px 6px; min-height: 44px; word-break: keep-all; }
+}
+
+@media (max-height: 575px) and (orientation: landscape), (max-width: 600px) {
+  #app #main .learning .area-compare > .question-step:first-of-type[open] + .question-step:not([open]) { display: none; }
+  #app #main .learning .area-compare .earth-area-key .ui-icon { display: none; }
+  #app #main .learning .area-compare .earth-area-key > span { line-height: 1.2; }
+  #app #main .learning .area-compare .question-step[open] > summary { min-height: 48px; }
+}
+@media (max-width: 600px) {
+  #app #main .learning .activity:has(.area-compare) { grid-template-rows: minmax(0,.87fr) minmax(0,1.13fr); }
+}

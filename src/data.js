@@ -39,6 +39,8 @@ export const chapters = [
     },
     id: 5, standard: '4과06-03', objective: '갯벌 생물의 생김새와 사는 모습을 관찰하고 보전의 필요성을 설명한다.', title: '갯벌 탐사구역', short: '갯벌의 생명', icon: '♧', color: '#f2b2a6', asset: 'mudflat', evidence: '생태 도감과 보호 근거', reward: '갯벌 생태 안내판 완성! 이제 다섯 기록을 연결해 보자.', goal: '작은 흔적에서 생물을 찾아, 갯벌을 지켜야 하는 까닭을 알려 줘.', steps: ['작은 흔적에서 생명을 찾아', '관찰한 증거로 갯벌을 지켜'] },
 ];
+// 보상 두 종류의 역할(2026-11-30). 배지 창과 설정에서 같은 한 줄을 쓴다.
+export const REWARD_ROLES = '탐사 도장은 장소 탐구를 마친 기록, 성취 카드는 지도에서 악당을 물리친 기념이에요.';
 export const sites = [
   { id: 'asia', name: '아시아 안쪽', lon: 105, lat: 45, type: '육지', picture: '산과 평지가 펼쳐진 아시아 대륙 안쪽의 그림', detail: '산과 평지 사이로 땅이 넓게 이어져요.' },
   { id: 'pacific', name: '태평양 한가운데', lon: -145, lat: 5, type: '바다', picture: '수평선까지 이어지는 태평양의 푸른 물 그림', detail: '눈에 들어오는 곳마다 푸른 물이 이어져요.' },

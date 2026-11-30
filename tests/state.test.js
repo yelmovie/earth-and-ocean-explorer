@@ -19,6 +19,36 @@ function investigated(s,n){
 test('新規 progress: only first observation open; unknown routes never open',()=>{const s=freshState();assert.ok(canAccess(s,'s1a'));assert.ok(!canAccess(s,'s1b'));assert.ok(!canAccess(s,'s2a'));assert.ok(!canAccess(s,'certificate'));assert.ok(!canAccess(s,'invalid'));});
 test('admin one toggle opens every route without evidence or certificate',()=>{const s=freshState();s.settings.unlockAll=true;for(const r of routes)assert.ok(canAccess(s,r),r);for(let n=1;n<=5;n++)assert.equal(completeStage(s,n),false);assert.deepEqual(s.completed,[]);assert.deepEqual(s.evidence,{});assert.equal(linkEvidence(s,0,1,1),'practice');assert.equal(allLinked(s),false);assert.equal(s.issuedAt,null);s.settings.unlockAll=false;assert.ok(!canAccess(s,'report'));});
 test('globe requires varied samples and atmosphere; local counts cannot substitute whole-earth data',()=>{const s=investigated(freshState(),1);s.drafts[1].samples=['asia','africa','australia'];assert.equal(aReady(s,1),false);s.drafts[1].samples=['asia','pacific','africa'];s.drafts[1].atmosphere=false;assert.equal(aReady(s,1),false);s.drafts[1].atmosphere=true;s.drafts[1].conclusion='sample';assert.equal(completeStage(s,1),false);s.drafts[1].conclusion='global';assert.ok(completeStage(s,1));});
+test('earth progress counts three varied surface spots and the air separately from the first screen',()=>{
+  const d=freshState().drafts[1];
+  assert.deepEqual(stateModule.earthProgress(d),{sites:0,air:0});
+  d.samples=['asia','africa','australia'];
+  assert.deepEqual(stateModule.earthProgress(d),{sites:2,air:0},'three spots of one kind are not shown as 3/3');
+  d.samples=['asia','pacific','africa'];
+  assert.deepEqual(stateModule.earthProgress(d),{sites:3,air:0},'3/3 with the air still open');
+  d.atmosphere=true;d.samples.push('atlantic');
+  assert.deepEqual(stateModule.earthProgress(d),{sites:3,air:1});
+});
+test('the area reason gates only new comparisons; older saves and completed chapters keep their progress',()=>{
+  const s=investigated(freshState(),1);
+  assert.equal(stateModule.areaReasonOk(s,1),false);
+  s.drafts[1].areaReason='count';assert.equal(stateModule.areaReasonOk(s,1),false);
+  s.drafts[1].areaReason='equal';assert.equal(stateModule.areaReasonOk(s,1),true);
+  assert.equal(stateModule.areaReasonOk(s,2),true);
+  // A save made before the question existed: no areaReason field at all.
+  const old=investigated(freshState(),1);delete old.drafts[1].areaReason;
+  assert.ok(completeStage(old,1));
+  const loaded=normalize(JSON.parse(JSON.stringify(old)));
+  assert.deepEqual(loaded.completed,[1]);
+  assert.equal(loaded.drafts[1].areaReason,'');
+  assert.ok(canAccess(loaded,'s2a'));
+  assert.equal(stateModule.areaReasonOk(loaded,1),true);
+  // A mid save that already reached the challenge keeps it; the new answer survives a reload.
+  const mid=investigated(freshState(),1);mid.drafts[1].areaReason='equal';
+  const again=normalize(JSON.parse(JSON.stringify(mid)));
+  assert.equal(again.drafts[1].areaReason,'equal');
+  assert.ok(canAccess(again,'s1c'));
+});
 test('water experiment enforces same conditions and actual observations',()=>{const s=investigated(freshState(),2);s.drafts[2].sea=60;assert.ok(!stageValid(s,2));s.drafts[2].sea=40;s.drafts[2].seenAfter=false;assert.ok(!stageValid(s,2));s.drafts[2].seenAfter=true;assert.ok(completeStage(s,2));assert.equal(s.evidence[2].data.prediction,'same');});
 test('coast evidence requires all photos, feature pins and comparison',()=>{const s=investigated(freshState(),3);delete s.drafts[3].pins.arch;assert.ok(!stageValid(s,3));s.drafts[3].pins.arch={x:70,y:40};assert.ok(completeStage(s,3));s.drafts[3].pins.arch.x=30;assert.equal(s.evidence[3].data.pins.arch.x,70,'evidence snapshot must be independent');});
 test('new coast records retain the current photo version and independent pins', () => {

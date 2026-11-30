@@ -105,6 +105,24 @@ export function tideClock(phase) {
   const minutes = 6 * 60 + Math.floor(wrap(phase) * 12) * 10;
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
+// 물 높이가 이 이상이면(0~1) 밀물 그림이 완전히 덮인다(drawTide).
+export const HIGH_TIDE = .85;
+/**
+ * 다이얼·안내 문구가 읽는 관측 상태(2026-11-30). 갯벌 그림(drawTide)·배 자리(berthOf)와 같은 문턱값을 쓴다.
+ * 밀물·썰물은 물이 움직이는 방향이고, 물 높이와 길이 잠겼는지는 따로 말한다(막 들어오기 시작한 밀물은 아직 물이 낮다).
+ */
+export function tideView(phase) {
+  const level = tideFraction(phase), rising = tideRising(phase), covered = level >= LOW_TIDE;
+  return {
+    level, rising, covered, flow: rising ? '밀물' : '썰물',
+    water: level >= HIGH_TIDE ? '물 높음' : covered ? '물 중간' : '물 낮음',
+    path: covered ? '갯벌 길이 물에 잠겼어요' : '갯벌 길이 드러났어요',
+  };
+}
+/** 예측을 확인할 수 있는 장면: 물이 충분히 높거나 낮을 때만 그 장면에 닿았다고 본다. */
+export const tideSceneAt = level => level >= HIGH_TIDE ? 'high' : level <= .15 ? 'low' : null;
+/** 그 장면에서 갯벌 길의 실제 모습(예측 보기와 같은 값). */
+export const tideSceneTruth = scene => scene === 'high' ? 'covered' : 'open';
 // 지도에 들어올 때마다 물때가 한 칸 반씩 바뀐다(앱을 연 동안만 기억하고 저장하지 않는다).
 let entryPhase = -.5;
 export const nextEntryTide = () => (entryPhase = wrap(entryPhase + 1.5));
@@ -155,7 +173,7 @@ function tideLayer(name) {
   return (tideLayers[name] = layer);
 }
 export function drawTide(c, phase, t, reduced) {
-  const level = tideFraction(phase), dry = Math.max(0, 1 - level / .45), wet = Math.min(1, level / .85);
+  const level = tideFraction(phase), dry = Math.max(0, 1 - level / LOW_TIDE), wet = Math.min(1, level / HIGH_TIDE);
   c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   const lowArt = dry > 0 && tideLayer('tide-low'), highArt = wet > 0 && tideLayer('tide-high');
   if (lowArt) { c.globalAlpha = dry; c.drawImage(lowArt, TIDE_BOX.x, TIDE_BOX.y, TIDE_BOX.w, TIDE_BOX.h); }

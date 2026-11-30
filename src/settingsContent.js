@@ -1,4 +1,5 @@
 import { version } from '../package.json';
+import { REWARD_ROLES } from './data.js';
 
 // All settings copy lives here; rendering and interaction stay in main.js.
 export const settingsContent = {
@@ -13,6 +14,7 @@ export const settingsContent = {
   appLines: [
     ['탐사의 목적', '지구와 바다를 관찰하고, 증거를 비교하며 설명하는 힘을 연습해요.'],
     ['미션 보상', '다섯 탐사 도장을 모아 조사본부를 복구하고 마지막 이야기를 열어요.'],
+    ['보상 두 가지', REWARD_ROLES],
     ['남는 배움', '처음 생각·확인한 근거·바뀐 생각·새 상황에서 할 행동이 내 탐사 기록으로 남아요.'],
   ],
   signature: `푸른행성 조사본부 v${version} · 기획·제작: 옐샘 & ⓒ 아이스크림미디어`,

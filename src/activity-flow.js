@@ -23,7 +23,7 @@ export function activityReady(state) {
     return aReady(candidate,n);
   }
   if(!aReady(state,n))return false;
-  if(n===1)return d.samples.every(id=>['육지','바다'].includes(d.classifications[id]))&&Boolean(d.conclusion);
+  if(n===1)return d.samples.every(id=>['육지','바다'].includes(d.classifications[id]))&&Boolean(d.conclusion)&&(Boolean(d.areaReason)||state.completed.includes(1));
   if(n===2)return d.heated&&d.seenBefore&&d.seenAfter&&Boolean(d.residue&&d.reason);
   if(n===3)return terrains.every(t=>d.pins[t.id]&&d.features[t.id])&&Boolean(d.compare);
   if(n===4)return d.markers.includes('pole')&&d.markers.includes('rock')&&Boolean(d.direction&&d.concept);
@@ -43,13 +43,14 @@ export function stageGuide(state) {
   if(route==='s1a') {
     const kinds=observedKinds(d);
     if(d.samples.length===0)return ['지구 위 +를 눌러 세 곳을 관찰해요.','[data-action="site"][data-value="asia"]'];
-    if(d.samples.length<3)return ['지구를 돌려 다른 +를 눌러요. 육지와 바다를 모두 찾아요.','.earth-markers'];
+    if(d.samples.length<3)return ['지구를 돌려 다른 +를 눌러요. 육지와 바다를 모두 찾아요. 그다음 대기도 관찰해요.','.earth-markers'];
     if(kinds.size<2)return [kinds.has('육지')?'지구를 돌려 바다의 +도 눌러요.':'지구를 돌려 육지의 +도 눌러요.','.earth-markers'];
     return ['대기 관찰을 눌러 지구를 둘러싼 공기를 살펴봐요.','[data-action="atmosphere"]'];
   }
   if(route==='s1b') {
     if(d.samples.some(id=>!d.classifications[id]))return ['강조된 표본을 육지 또는 바다로 나눠요.','.sample-bins'];
-    if(!d.conclusion)return ['전체 면적 그림과 표본을 비교해 설명을 골라요.',choice('conclusion')];
+    if(!d.conclusion)return ['가와 나 그림을 견주어 넓이 비교에 알맞은 자료를 골라요.',choice('conclusion')];
+    if(!d.areaReason)return ['그 자료를 고른 이유를 골라요.',choice('areaReason')];
   }
   if(route==='s2a') {
     if(d.fresh!==d.sea)return ['두 물의 양을 같게 맞춰요.',choice('sea')];

@@ -107,6 +107,11 @@ test('completed pages continue directly and a badge still requires original obse
  run.state.route='s1c';run.send('challenge-continue');assert.deepEqual(run.calls.routes,['s1d']);
  run.state.route='s1d';run.send('challenge-finish');assert.deepEqual(run.calls.rewards,[]);
  Object.assign(run.state.drafts[1],{samples:['asia','pacific','africa'],atmosphere:true,classifications:{asia:'육지',pacific:'바다',africa:'육지'},conclusion:'global'});
+ // The right data with no (or a wrong) reason does not open the challenge.
+ const routesBefore=run.calls.routes.length;
+ run.state.route='s1b';run.send('complete');assert.equal(run.calls.routes.length,routesBefore);
+ run.state.drafts[1].areaReason='count';run.send('complete');assert.equal(run.calls.routes.length,routesBefore);
+ run.state.drafts[1].areaReason='equal';
  run.state.route='s1b';run.send('complete');assert.equal(run.calls.routes.at(-1),'s1c');
  run.state.route='s1d';run.send('challenge-finish');
  assert.deepEqual(run.calls.rewards,[1]);assert.deepEqual(run.state.completed,[1]);

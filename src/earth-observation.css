@@ -73,6 +73,16 @@
   line-height: 1.18;
 }
 
+/* 지표 3곳 + 지구를 둘러싼 공기: 좁은 화면에서는 두 항목이 줄을 나눠도 낱말은 끊기지 않는다. */
+#app .earth-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 var(--space-1);
+  max-width: 100%;
+}
+#app .earth-progress > span { white-space: nowrap; }
+
 #app .earth-progress b {
   margin-inline-start: var(--space-1);
   font-variant-numeric: tabular-nums;

@@ -1,4 +1,4 @@
-import { chapters } from './data.js';
+import { chapters, REWARD_ROLES } from './data.js';
 import { illustration } from './illustrations.js';
 import { icon } from './icons.js';
 
@@ -13,6 +13,7 @@ export function showChapterReward(n,{navigate,completed}={}){
    <img class="chapter-badge-art" src="${illustration(`badge-${n}`)}" alt="" width="360" height="360" decoding="async">
    <h2 id="reward-title">${chapter.evidence} 복구!</h2>
    <p>${chapter.reward}</p>
+   <p class="reward-roles"><small>${REWARD_ROLES}</small></p>
    <div class="reward-track" role="progressbar" aria-label="복구한 기록" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${completed}">${chapters.map(c=>`<i class="${c.id<=completed?'filled':''}"></i>`).join('')}</div>
  </div>
  <footer class="modal-footer">

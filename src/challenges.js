@@ -1,7 +1,7 @@
 import { companion } from './companion.js';
 import { chapters, asset, tideHeight, timeLabel } from './data.js';
 import { pageChallenges, correctResponse, pageReady, researchReady, mistakeHint, PAGE_SIZE } from './challenge-data.js';
-import { aReady, baseStageValid, completeStage, tideIntervalDirection } from './state.js';
+import { aReady, areaReasonOk, baseStageValid, completeStage, tideIntervalDirection } from './state.js';
 import { icon } from './icons.js';
 import { shuffled } from './shuffle.js';
 import { specimen } from './specimens.js';
@@ -170,7 +170,7 @@ export function handleChallenge(ctx){
  const {action,value,state:s,save,render,feedback,navigate}=ctx;
  if(action!=='challenge-check')cancelAutoAdvance();
  const base=/^s([1-5])b$/.exec(s.route);
- if(action==='complete'&&base&&baseStageValid(s,+base[1])){save();navigate('s'+base[1]+'c');return true;}
+ if(action==='complete'&&base&&baseStageValid(s,+base[1])&&areaReasonOk(s,+base[1])){save();navigate('s'+base[1]+'c');return true;}
  if(!action.startsWith('challenge-'))return false;
  const v=ids(s);if(!v)return true;
  const {n,step,r,tasks,task,key}=v;

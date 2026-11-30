@@ -80,6 +80,55 @@
   line-height: 1.5;
 }
 
+/* 넓이 비교 자료 가·나(2026-11-30): 고른 지점(개수)과 같은 넓이 칸(넓이)을 나란히 보여 준다. */
+#app .area-sample-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 6px 12px 6px 8px;
+  border: 1px dashed #b9a777;
+  border-radius: 16px;
+  background: #fbf6e6;
+  font-size: var(--label-size);
+  line-height: 1.3;
+}
+#app .area-sample-strip > span:first-of-type { display: inline-flex; gap: 6px; }
+#app .area-sample-strip i {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #173f4b40;
+}
+#app .area-sample-strip .area-land { background: #668642; }
+#app .area-sample-strip .area-sea { background: #22758e; }
+#app :is(.area-sample-strip > b, .earth-area-model .area-tag) {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #173f4b;
+  color: #fffdf5;
+  font-size: var(--label-size);
+  line-height: 1;
+}
+/* 반응형 규칙의 padding보다 한 단계 구체적으로 적어 꼬리표 자리를 지킨다. */
+#app #main .learning .area-compare .earth-area-model { position: relative; padding-left: 44px; }
+#app .earth-area-model .area-tag { position: absolute; left: 8px; top: 50%; translate: 0 -50%; }
+#app .area-clue {
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #fff1c9;
+  font-size: var(--label-size);
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
 #app .earth-area-model {
   margin: 16px 0 12px;
   padding: clamp(12px, 1.2vw, 20px);

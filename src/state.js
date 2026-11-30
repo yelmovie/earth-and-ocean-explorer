@@ -5,7 +5,7 @@ import { chapters, sites, terrains, creatures, routes, tideHeight, finalCases } 
 export const SAVE_KEY = 'blue-planet-hq:v2';
 export function freshState() {
   return { version: 2, contentVersion: 3, research: freshResearch(), route: 'home', resume: 'hub', history: [], settings: { muted: false, bgmEnabled: true, sfxEnabled: true, voiceEnabled: true, volume: 0.35, sfxVolume: 1, unlockAll: false, flatGlobe: false }, drafts: {
-    1: { samples: [], atmosphere: false, classifications: {}, conclusion: '' },
+    1: { samples: [], atmosphere: false, classifications: {}, conclusion: '', areaReason: '' },
     2: { fresh: 40, sea: 60, heatFresh: 1, heatSea: 2, prediction: '', firstPrediction: '', prepared: false, heated: false, seenBefore: false, seenAfter: false, view: 'before', residue: '', reason: '' },
     3: { photos: [], pins: {}, features: {}, compare: '', pan: 50, target: 'sand', photoVersion: 2 },
     4: { time: 0, a: null, b: null, markers: [], direction: '', concept: '' },
@@ -161,6 +161,15 @@ export function aReady(s, n) {
   if (n === 4) return Number.isInteger(d.a) && Number.isInteger(d.b) && d.a < d.b && tideHeight(d.a) !== tideHeight(d.b);
   return creatures.every(c => d.found.includes(c.id) && d.features[c.id] === c.feature);
 }
+// 지구 관측소 진행(2026-11-30): 지표 3곳(육지·바다 모두)과 지구를 둘러싼 공기 1을 처음부터 따로 센다.
+// 한 종류만 세 곳을 골랐으면 3/3이 아니라 2/3으로 남아, 다 채웠는데 잠긴 것처럼 보이지 않는다.
+export function earthProgress(d) {
+  const kinds = new Set(sites.filter(v => d.samples.includes(v.id)).map(v => v.type)).size;
+  return { sites: Math.min(new Set(d.samples).size, kinds < 2 ? 2 : 3), air: d.atmosphere ? 1 : 0 };
+}
+// 넓이 자료를 고른 이유(2026-11-30)는 비교에서 도전으로 넘어갈 때만 확인한다.
+// 이 물음이 없던 때의 완료 기록과 이미 도전 단계에 있는 저장은 그대로 인정한다(baseStageValid는 바꾸지 않는다).
+export const areaReasonOk = (s, n = 1) => n !== 1 || s.completed.includes(1) || s.drafts[1].areaReason === 'equal';
 export function baseStageValid(s, n) {
   if (!aReady(s, n)) return false;
   const d = s.drafts[n];

@@ -26,6 +26,7 @@ function explained(n) {
   if (n === 1) {
     draft.classifications = Object.fromEntries(draft.samples.map(id => [id, sites.find(site => site.id === id).type]));
     draft.conclusion = 'global';
+    draft.areaReason = 'equal';
   }
   if (n === 2) Object.assign(draft, { heated: true, seenBefore: true, seenAfter: true, residue: 'sea', reason: 'dissolved' });
   if (n === 3) {
@@ -112,6 +113,20 @@ test('missing explanation input keeps the next action and requirement specific',
   lab.drafts[2].seenBefore = false;
   assert.equal(activityReady(lab), false);
   assert.equal(stageGuide(lab)[1], '[data-action="experiment-view"][data-value="before"]');
+});
+
+test('the area comparison asks for the data first and then the reason, without disclosing either answer', () => {
+  const state = explained(1);
+  state.drafts[1].areaReason = '';
+  assert.equal(activityReady(state), false);
+  assert.equal(stageGuide(state)[1], '[data-field="areaReason"]');
+  state.drafts[1].areaReason = 'count';
+  assert.equal(activityReady(state), true, 'a wrong reason can still be checked');
+  assert.equal(stageGuide(state)[1], '.mission-footer > .primary');
+  // A chapter completed before the reason question existed stays submittable.
+  state.drafts[1].areaReason = '';
+  state.completed.push(1);
+  assert.equal(activityReady(state), true);
 });
 
 test('practice explanations return to observation and unrelated routes stay outside the flow', () => {

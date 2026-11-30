@@ -261,7 +261,9 @@ function placeEarthCard(stage){
   const x=pin.left-stageRect.left+pin.width/2,y=pin.top-stageRect.top+pin.height/2;
   const toolsTop=stage.querySelector('.earth-tools').getBoundingClientRect().top-stageRect.top;
   const cardBottom=toolsTop-margin;
-  card.style.maxHeight=`${Math.max(0,cardBottom-margin)}px`;
+  // 넓은 화면에서는 커진 카드가 왼쪽 위 진행 표시(HUD)를 덮지 않게 그 아래부터 놓는다.
+  const cardTop=stage.clientWidth<640?margin:stage.querySelector('.earth-hud').getBoundingClientRect().bottom-stageRect.top+margin;
+  card.style.maxHeight=`${Math.max(0,cardBottom-cardTop)}px`;
   const width=card.offsetWidth,height=card.offsetHeight;
   const stageWidth=stage.clientWidth,stageHeight=stage.clientHeight;
   const leftEdge=(stageWidth-Math.min(stageWidth,stageHeight)*.92)/2;
@@ -279,7 +281,7 @@ function placeEarthCard(stage){
     top=y-height/2;
   }
   card.style.left=`${Math.max(margin,Math.min(stageWidth-width-margin,left))}px`;
-  card.style.top=`${Math.max(margin,Math.min(cardBottom-height,top))}px`;
+  card.style.top=`${Math.max(cardTop,Math.min(cardBottom-height,top))}px`;
   const bounds=card.getBoundingClientRect();
   for(const marker of stage.querySelectorAll('.earth-pin')){
     const rect=marker.getBoundingClientRect();

@@ -111,7 +111,7 @@ test('completed pages continue directly and a badge still requires original obse
  const routesBefore=run.calls.routes.length;
  run.state.route='s1b';run.send('complete');assert.equal(run.calls.routes.length,routesBefore);
  run.state.drafts[1].areaReason='count';run.send('complete');assert.equal(run.calls.routes.length,routesBefore);
- run.state.drafts[1].areaReason='equal';
+ run.state.drafts[1].areaReason='twice';
  run.state.route='s1b';run.send('complete');assert.equal(run.calls.routes.at(-1),'s1c');
  run.state.route='s1d';run.send('challenge-finish');
  assert.deepEqual(run.calls.rewards,[1]);assert.deepEqual(run.state.completed,[1]);

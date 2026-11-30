@@ -7,7 +7,7 @@ import { icon } from './icons.js';
 import { shuffled } from './shuffle.js';
 import { challenges, CHAPTER_TASKS } from './challenge-data.js';
 import { chapters, sites, terrains, creatures, finalCases, asset, tideHeight, timeLabel, AREA_GRID } from './data.js';
-import { aReady, canAccess, allLinked, tideIntervalDirection, earthProgress, areaCellsWrong } from './state.js';
+import { aReady, canAccess, allLinked, tideIntervalDirection, earthProgress } from './state.js';
 import { specimen } from './specimens.js';
 import { illustration } from './illustrations.js';
 import { hubResidents } from './hub-world.js';
@@ -137,19 +137,20 @@ function earthObservation(d) {
 // 지도와 칸 정답은 scripts/prepare-area-compare.mjs가 만든다(원통 정적도법이라 칸마다 실제 넓이가 같다).
 function areaCompare(d,review) {
   const total=AREA_GRID.cells.length,land=d.cells.length,sea=total-land;
-  const wrong=new Set(review.sampleReview?areaCellsWrong(d):[]);
-  const cells=Array.from({length:total},(_,i)=>{const on=d.cells.includes(String(i));return `<button type="button" class="area-cell${on?' land':''}${wrong.has(i)?' recheck':''}" data-action="area-cell" data-value="${i}" aria-pressed="${on}" aria-label="${Math.floor(i/AREA_GRID.cols)+1}째 줄 ${i%AREA_GRID.cols+1}째 칸${on?', 육지로 칠함':''}${wrong.has(i)?', 다시 보기':''}"></button>`;}).join('');
+  // 틀리게 냈을 때만 있다: 고친 칸과 고친 질문을 반짝인 뒤 main.js가 도전으로 넘긴다. 두 질문을 함께 펼치려고 그동안 name(하나만 펼침)을 뗀다.
+  const reveal=review.areaReveal,fixed=new Set(reveal?.cells||[]),fixedField=new Set(reveal?.fields||[]);
+  const cells=Array.from({length:total},(_,i)=>{const on=d.cells.includes(String(i));return `<button type="button" class="area-cell${on?' land':''}${fixed.has(i)?' reveal':''}" data-action="area-cell" data-value="${i}" aria-pressed="${on}" aria-label="${Math.floor(i/AREA_GRID.cols)+1}째 줄 ${i%AREA_GRID.cols+1}째 칸${on?', 육지로 칠함':''}"${reveal?' disabled':''}></button>`;}).join('');
   const tiles=Array.from({length:total},(_,i)=>`<i class="${i<sea?'area-sea':'area-land'}"></i>`).join('');
-  const clue=review.sampleReview&&wrong.size?'<p class="area-clue" role="note">노란 테두리 칸을 다시 봐요. 육지가 칸의 절반보다 많으면 칠하고, 바다가 더 많으면 비워 둬요.</p>':'';
-  return `<div class="work-panel area-paint">
+  const step=(n,field,title,options)=>`<details class="question-step${fixedField.has(field)?' reveal':''}"${reveal?'':' name="area-result"'} ${reveal||(field==='conclusion'?!d.conclusion:d.conclusion)?'open':''}><summary><span class="area-step" aria-hidden="true">${n}</span>${title} ${d[field]?'✓':''}</summary>${choose(field,options,d[field])}</details>`;
+  return `<div class="work-panel area-paint${reveal?' revealing':''}">
     <h2><span class="area-step" aria-hidden="true">1</span>육지가 절반보다 많은 칸을 눌러 칠해요</h2>
     <p class="area-rule">칸 ${total}개는 지구 위에서 실제 넓이가 모두 같아요. 해안이 걸친 칸은 더 많은 쪽으로 정해요.</p>
     <figure class="area-map-box"><div class="area-map"><img src="${illustration('area-world-map')}" alt="넓이가 같은 칸으로 나눈 세계 지도" decoding="async" draggable="false"><div class="area-grid" role="group" aria-label="넓이가 같은 칸 ${total}개" style="--cols:${AREA_GRID.cols};--rows:${AREA_GRID.rows}">${cells}</div></div></figure>
-  </div><aside class="work-panel area-count">
+  </div><aside class="work-panel area-count${reveal?' revealing':''}">
     <figure class="area-tally" role="img" aria-label="칠한 육지 칸 ${land}개, 남은 바다 칸 ${sea}개"><div class="area-tiles" aria-hidden="true">${tiles}</div><figcaption aria-hidden="true"><span class="area-key-sea">바다 ${sea}칸</span> <span class="area-key-land">육지 ${land}칸</span></figcaption></figure>
-    ${clue}
-    <details class="question-step" name="area-result" ${!d.conclusion?'open':''}><summary><span class="area-step" aria-hidden="true">2</span>어느 쪽이 더 넓어? ${d.conclusion?'✓':''}</summary>${choose('conclusion',[['sea','바다가 육지보다 넓어'],['land','육지가 바다보다 넓어']],d.conclusion)}</details>
-    <details class="question-step" name="area-result" ${d.conclusion?'open':''}><summary><span class="area-step" aria-hidden="true">3</span>칸을 세어 넓이를 견줄 수 있는 까닭은? ${d.areaReason?'✓':''}</summary>${choose('areaReason',[['equal','칸의 크기가 모두 같아서, 칸이 많은 쪽이 더 넓어'],['map','지도에서 대륙이 크고 뚜렷하게 보여서']],d.areaReason)}</details>
+    ${reveal?`<p class="area-clue" role="status">정답을 보여 줄게요. ${fixed.size?`반짝이는 칸 ${fixed.size}개를 고쳤어요. `:''}바다가 육지보다 두 배 넘게 넓어요.</p>`:''}
+    ${step(2,'conclusion','어느 쪽이 더 넓어?',[['sea','바다가 육지보다 넓어'],['land','육지가 바다보다 넓어']])}
+    ${step(3,'areaReason','바다 칸은 육지 칸의 몇 배쯤이야?',[['twice','두 배보다 많아'],['same','육지 칸과 비슷해']])}
   </aside>`;
 }
 function beaker(name,amount,salt,after=false) {

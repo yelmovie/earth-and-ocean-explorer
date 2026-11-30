@@ -136,22 +136,18 @@ try {
   assert.equal(await page.locator('[data-action="complete"]').isDisabled(),true);
   await choose('conclusion', 'land');
   assert.equal(await page.locator('[data-action="complete"]').isDisabled(),true);
-  await choose('areaReason', 'map');
-  const explanationLabel=await page.locator('[data-action="complete"]').innerText();
+  await choose('areaReason', 'same');
   assert.equal(await page.locator('[data-action="complete"]').isEnabled(),true);
   await click('complete');
-  await route('s1b');
-  await page.waitForTimeout(50);
-  assert.match(await page.locator('#hint').innerText(),/칸/,'confirmation feedback must survive the activity guidance microtask');
-  assert.equal(await page.locator('.area-cell.recheck').count(),1,'only the missed land cell is marked');
-  await page.locator(`[data-action="area-cell"][data-value="${landCells[0]}"]`).click();
-  if(!(await page.locator('details[name="area-result"]').nth(0).evaluate(e=>e.open))) await page.locator('details[name="area-result"]').nth(0).locator('summary').click();
-  await choose('conclusion', 'sea');
-  if(!(await page.locator('details[name="area-result"]').nth(1).getAttribute('open'))) { if(!(await page.locator('details[name="area-result"]').nth(1).evaluate(e=>e.open))) await page.locator('details[name="area-result"]').nth(1).locator('summary').click(); }
-  await choose('areaReason', 'equal');
-  assert.equal(await page.locator('[data-action="complete"]').innerText(),explanationLabel,'button text must not disclose correctness');
+  // A wrong answer is shown once with blinking corrections, then the learner moves on to the challenge.
+  await page.locator('.area-cell.reveal').first().waitFor();
+  assert.equal(await page.locator('.area-cell.reveal').count(),1,'only the missed land cell blinks');
+  assert.equal(await page.locator('.question-step.reveal').count(),2);
+  assert.match(await page.locator('#hint').innerText(),/정답/,'confirmation feedback must survive the activity guidance microtask');
+  await route('s1c');
+  const corrected=(await saved()).drafts[1];
+  assert.ok(corrected.cells.includes(String(landCells[0])));assert.equal(corrected.conclusion,'sea');assert.equal(corrected.areaReason,'twice');
   report.guidance.wrongExplanationReview=true;
-  await click('complete');
   await extensions(1);
 
   await slider('sea', 40);

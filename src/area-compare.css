@@ -28,7 +28,13 @@
 }
 #app #main .learning .area-grid .area-cell:hover { background: #fffdf533; }
 #app #main .learning .area-grid .area-cell.land { background: #f2b33dad; box-shadow: inset 0 0 0 2px #fffdf5; }
-#app #main .learning .area-grid .area-cell.recheck { box-shadow: inset 0 0 0 4px var(--star-gold), inset 0 0 0 6px #61360f; }
+/* 틀리게 냈을 때: 고친 칸과 질문을 세 번 반짝여 정답을 보여 준다. 그동안 다시 누를 수 없다. */
+#app #main .learning .area-grid .area-cell.reveal { animation: area-blink .5s ease-in-out 6 alternate; box-shadow: inset 0 0 0 4px var(--star-gold); }
+#app #main .learning .area-grid .area-cell:disabled { cursor: default; opacity: 1; }
+#app #main .learning .activity .area-count .question-step.reveal { animation: area-blink .5s ease-in-out 6 alternate; border-color: var(--star-gold-deep); }
+#app #main .learning .activity .area-count.revealing .choice { pointer-events: none; }
+@keyframes area-blink { from { filter: none; } to { filter: brightness(1.35) saturate(1.4); box-shadow: inset 0 0 0 6px var(--star-gold), 0 0 14px var(--star-gold); } }
+@media (prefers-reduced-motion: reduce) { #app #main .learning :is(.area-cell, .question-step).reveal { animation: none; } }
 #app #main .learning .area-grid .area-cell:focus-visible { outline: 3px solid var(--navy); outline-offset: -3px; z-index: 1; }
 
 /* 세어 보기: 칠한 칸과 남은 칸을 줄 세워 한눈에 견준다. */

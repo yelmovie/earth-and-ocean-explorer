@@ -50,7 +50,7 @@ export function stageGuide(state) {
   if(route==='s1b') {
     if(!d.cells.length&&d.conclusion!=='global')return ['① 지도에서 육지가 절반보다 많은 칸을 눌러 칠해요.','.area-grid'];
     if(!d.conclusion)return ['② 칠한 칸과 남은 칸을 세어 보고, 어느 쪽이 더 넓은지 골라요.',choice('conclusion')];
-    if(!d.areaReason)return ['③ 칸을 세어 넓이를 견줄 수 있는 까닭을 골라요.',choice('areaReason')];
+    if(!d.areaReason)return ['③ 바다 칸과 육지 칸을 견줘 몇 배쯤인지 골라요.',choice('areaReason')];
   }
   if(route==='s2a') {
     if(d.fresh!==d.sea)return ['두 물의 양을 같게 맞춰요.',choice('sea')];

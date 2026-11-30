@@ -26,7 +26,7 @@ function explained(n) {
   if (n === 1) {
     draft.cells = [...AREA_GRID.cells].flatMap((kind, i) => kind === 'L' ? [String(i)] : []);
     draft.conclusion = 'sea';
-    draft.areaReason = 'equal';
+    draft.areaReason = 'twice';
   }
   if (n === 2) Object.assign(draft, { heated: true, seenBefore: true, seenAfter: true, residue: 'sea', reason: 'dissolved' });
   if (n === 3) {

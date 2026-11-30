@@ -33,7 +33,7 @@ test('the area reason gates only new comparisons; older saves and completed chap
   const s=investigated(freshState(),1);
   assert.equal(stateModule.areaReasonOk(s,1),false);
   s.drafts[1].areaReason='count';assert.equal(stateModule.areaReasonOk(s,1),false);
-  s.drafts[1].areaReason='equal';assert.equal(stateModule.areaReasonOk(s,1),true);
+  s.drafts[1].areaReason='twice';assert.equal(stateModule.areaReasonOk(s,1),true);
   assert.equal(stateModule.areaReasonOk(s,2),true);
   // A save made before the question existed: no areaReason field at all.
   const old=investigated(freshState(),1);delete old.drafts[1].areaReason;
@@ -44,9 +44,9 @@ test('the area reason gates only new comparisons; older saves and completed chap
   assert.ok(canAccess(loaded,'s2a'));
   assert.equal(stateModule.areaReasonOk(loaded,1),true);
   // A mid save that already reached the challenge keeps it; the new answer survives a reload.
-  const mid=investigated(freshState(),1);mid.drafts[1].areaReason='equal';
+  const mid=investigated(freshState(),1);mid.drafts[1].areaReason='twice';
   const again=normalize(JSON.parse(JSON.stringify(mid)));
-  assert.equal(again.drafts[1].areaReason,'equal');
+  assert.equal(again.drafts[1].areaReason,'twice');
   assert.ok(canAccess(again,'s1c'));
 });
 test('water experiment enforces same conditions and actual observations',()=>{const s=investigated(freshState(),2);s.drafts[2].sea=60;assert.ok(!stageValid(s,2));s.drafts[2].sea=40;s.drafts[2].seenAfter=false;assert.ok(!stageValid(s,2));s.drafts[2].seenAfter=true;assert.ok(completeStage(s,2));assert.equal(s.evidence[2].data.prediction,'same');});
@@ -224,6 +224,12 @@ test('chapter 1 comparison accepts painted equal-area cells, coast cells either 
   s.drafts[1].cells=landCells;s.drafts[1].conclusion='land';assert.equal(stateModule.baseStageValid(s,1),false);
   // Saves from before the painted map: correctly sorted samples with the whole-earth data still count.
   const old=investigated(freshState(),1);assert.equal(old.drafts[1].conclusion,'global');assert.equal(stateModule.baseStageValid(old,1),true);
+  // A wrong answer is corrected once: missed land and painted sea cells flip, coast cells stay, both questions take the answer.
+  const coastCell=String(AREA_GRID.cells.indexOf('?')),seaCell=String(AREA_GRID.cells.indexOf('S'));
+  const w=freshState().drafts[1];Object.assign(w,{cells:[...landCells.slice(1),coastCell,seaCell],conclusion:'land',areaReason:'same'});
+  assert.deepEqual(stateModule.revealArea(w),{cells:[+landCells[0],+seaCell].sort((a,b)=>a-b),fields:['conclusion','areaReason']});
+  assert.ok(w.cells.includes(coastCell));assert.equal(stateModule.areaCellsOk(w),true);assert.equal(w.conclusion,'sea');assert.equal(w.areaReason,'twice');
+  assert.deepEqual(stateModule.revealArea(w),{cells:[],fields:[]},'a correct answer has nothing to reveal');
   // Stored cells are cleaned on load.
   const raw=freshState();raw.drafts[1].cells=['3','3','99','x',4];
   assert.deepEqual(stateModule.normalize(raw).drafts[1].cells,['3']);

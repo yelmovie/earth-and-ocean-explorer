@@ -95,18 +95,18 @@ test('the area comparison paints equal-area cells, counts them, then asks which 
  assert.match(html,/칠한 육지 칸 10개, 남은 바다 칸 40개/);
  assert.equal((html.match(/<i class="area-land">/g)||[]).length,10);
  for(const value of ['sea','land'])assert.ok(html.includes(`data-field="conclusion" data-value="${value}"`));
- for(const value of ['equal','map'])assert.ok(html.includes(`data-field="areaReason" data-value="${value}"`));
- assert.doesNotMatch(html,/recheck|area-clue/,'wrong cells wait for a checked answer');
- // A painted sea cell and a missed land cell are marked only after checking; coast cells are never marked.
- const coast=String(AREA_GRID.cells.indexOf('?')),sea=String(AREA_GRID.cells.indexOf('S'));
- s.drafts[1].cells=[...landCells.slice(1),coast,sea];
- html=learning(s,1,'b',{sampleReview:true});
- assert.equal((html.match(/area-cell[^"]*recheck/g)||[]).length,2);
- assert.match(html,new RegExp(`data-value="${landCells[0]}"[^>]*다시 보기`));
- assert.doesNotMatch(html,new RegExp(`data-value="${coast}"[^>]*다시 보기`));
- assert.match(html,/area-clue/);
+ for(const value of ['twice','same'])assert.ok(html.includes(`data-field="areaReason" data-value="${value}"`));
+ assert.match(html,/바다 칸은 육지 칸의 몇 배쯤이야\?/);
+ assert.doesNotMatch(html,/class="area-cell[^"]*reveal|area-clue|data-action="area-cell"[^>]*disabled/,'nothing is revealed before checking');
  s.drafts[1].conclusion='sea';
  assert.match(learning(s,1,'b'),/<details class="question-step" name="area-result" open><summary><span class="area-step" aria-hidden="true">3<\/span>/);
+ // After a wrong check the corrected cells and questions blink, everything is locked and both questions stay open.
+ html=learning(s,1,'b',{areaReveal:{cells:[+landCells[0]],fields:['areaReason']}});
+ assert.equal((html.match(/class="area-cell[^"]* reveal"/g)||[]).length,1);
+ assert.equal((html.match(/data-action="area-cell"[^>]*disabled/g)||[]).length,50);
+ assert.equal((html.match(/<details class="question-step[^"]*" open>/g)||[]).length,2,'both answers stay open together');
+ assert.match(html,/question-step reveal" open><summary><span class="area-step" aria-hidden="true">3/);
+ assert.match(html,/정답을 보여 줄게요\. 반짝이는 칸 1개를 고쳤어요/);
 });
 
 test('the two rewards are told apart in one line',async()=>{

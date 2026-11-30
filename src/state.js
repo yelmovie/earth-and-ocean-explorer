@@ -167,12 +167,20 @@ export function earthProgress(d) {
   const kinds = new Set(sites.filter(v => d.samples.includes(v.id)).map(v => v.type)).size;
   return { sites: Math.min(new Set(d.samples).size, kinds < 2 ? 2 : 3), air: d.atmosphere ? 1 : 0 };
 }
-// 넓이 자료를 고른 이유(2026-11-30)는 비교에서 도전으로 넘어갈 때만 확인한다.
+// 바다 칸이 육지 칸의 몇 배쯤인지(2026-11-30)는 비교에서 도전으로 넘어갈 때만 확인한다.
 // 이 물음이 없던 때의 완료 기록과 이미 도전 단계에 있는 저장은 그대로 인정한다(baseStageValid는 바꾸지 않는다).
 // 육지 칸(L)은 모두 칠하고 바다 칸(S)은 하나도 칠하지 않았는지. 해안 칸(?)은 어느 쪽도 맞다.
 export const areaCellsOk = d => [...AREA_GRID.cells].every((k, i) => k === '?' || (k === 'L') === d.cells.includes(String(i)));
 export const areaCellsWrong = d => [...AREA_GRID.cells].flatMap((k, i) => k !== '?' && (k === 'L') !== d.cells.includes(String(i)) ? [i] : []);
-export const areaReasonOk = (s, n = 1) => n !== 1 || s.completed.includes(1) || s.drafts[1].areaReason === 'equal';
+export const areaReasonOk = (s, n = 1) => n !== 1 || s.completed.includes(1) || s.drafts[1].areaReason === 'twice';
+// 틀리게 내도 정답을 한 번 보여 주고 넘어간다(2026-11-30): 잘못 칠한 칸을 바로잡고 두 질문을 정답으로 채운 뒤, 고친 칸 번호를 돌려준다.
+export function revealArea(d) {
+  const changed = areaCellsWrong(d);
+  for (const i of changed) { const k = String(i), at = d.cells.indexOf(k); if (at < 0) d.cells.push(k); else d.cells.splice(at, 1); }
+  const fields = ['conclusion', 'areaReason'].filter(k => d[k] !== { conclusion: 'sea', areaReason: 'twice' }[k]);
+  d.conclusion = 'sea'; d.areaReason = 'twice';
+  return { cells: changed, fields };
+}
 export function baseStageValid(s, n) {
   if (!aReady(s, n)) return false;
   const d = s.drafts[n];

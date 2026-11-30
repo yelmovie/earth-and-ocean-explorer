@@ -81,6 +81,14 @@ function paintMapReaction(context,atlas,point,pose,height){
   context.drawImage(atlas,pose.frame*256,row*256,256,256,point.x+(pose.dx||0)-size/2,point.y-240*scale,size,size);
   return true;
 }
+// GPT walk sheets (scripts/prepare-walk-sheets.mjs): rows front, left, right, back; 4 walk frames each; feet on the cell's base line.
+const WALK={buri:{w:192,h:224,base:218,tall:204,stride:8},moa:{w:160,h:144,base:140,tall:128,stride:6}},WALK_ROWS=['front','left','right','back'];
+// Frames advance with distance walked, so feet keep pace with any speed; standing uses the first contact frame.
+function walkFrame(sheet,spec,direction,travelled,walking,reduced){
+  if(!sheet.complete||sheet.naturalWidth!==spec.w*4)return;
+  const col=walking&&!reduced?Math.floor(travelled/spec.stride)%4:0,row=WALK_ROWS.indexOf(direction);
+  return{x:col*spec.w,y:row*spec.h,w:spec.w,h:spec.base,index:row*4+col};
+}
 function explorer(c,image,x,y,t,walking,facing,reduced,height,outlined=false,frame,pose,atlas){
   if(!image.complete||!image.naturalWidth)return;
   if(paintMapReaction(c,atlas,{x,y},pose,height)){ellipse(c,x,y+2,height*.22,4,'#173d4b3b');return;}
@@ -90,8 +98,8 @@ function explorer(c,image,x,y,t,walking,facing,reduced,height,outlined=false,fra
   ellipse(c,x,y+2,height*.22,4,'#173d4b3b');
   c.save();c.translate(x+(pose?.dx??0),y+bob);if((pose?.direction??facing)<0)c.scale(-1,1);c.rotate(lean+(pose&&!reduced?(pose.kind==='hurt'?1:-1)*[0,.11,.065,0][pose.frame]:0));
   if(pose?.kind==='hurt')c.filter='sepia(.35) saturate(1.6)';else if(pose)c.filter='brightness(1.18)';
-  c.imageSmoothingEnabled=!frame;c.imageSmoothingQuality='high';
-  const art=outlined?outlineActor(image,height,frame,!!frame):null;
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  const art=outlined?outlineActor(image,height,frame):null;
   if(art){const p=art.padding;c.drawImage(art.canvas,-width/2-p,-height+3-p,width+p*2,height+p*2);}
   else if(frame)c.drawImage(image,frame.x,frame.y,frame.w,frame.h,-width/2,-height+3,width,height);
   else c.drawImage(image,-width/2,-height+3,width,height);
@@ -126,7 +134,10 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Transparent facility illustrations can replace the procedural fallback
   // independently, while the navigation and door coordinates stay unchanged.
-  const buriSprite=new Image(),moa=new Image();
+  const buriSprite=new Image(),moa=new Image(),walkSheets={buri:new Image(),moa:new Image()};
+  // Without a sheet the still pictures bob and lean as before.
+  for(const [name,image] of Object.entries(walkSheets)){image.decoding='async';image.src=`${import.meta.env?.BASE_URL??'/'}assets/map-walk/${name}-walk.webp`;}
+  let buriDirection='front',buriTravel=0,moaTravel=0;
   const artStatus=document.createElement('div');artStatus.className='hub-art-status';artStatus.setAttribute('role','status');
   artStatus.innerHTML='<p>탐사원과 만날 준비 중…</p><button type="button" hidden>다시 불러오기</button>';wrap.append(artStatus);
   const artReady=()=>buriSprite.complete&&buriSprite.naturalWidth>0&&moa.complete&&moa.naturalWidth>0;
@@ -257,7 +268,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     // Character art may still be loading: keep drawing the map, but hold movement.
     const dt=Math.min((t-previous)||16,40);previous=t;const blocked=paused();if(blocked){clearInput();wasMoving=false;glide=null;quietSteps();if(artReady()){encounters.update({hero:pos,ally:friend,project:worldToScreen,scale});return;}}
     // Keys wait while the party is on the gangway or at sea, so nobody is left standing on the water.
-    const vector=midVoyage(pos,path)?{x:0,y:0}:input.vector(pads);let moving=false;
+    const vector=midVoyage(pos,path)?{x:0,y:0}:input.vector(pads);let moving=false;const from=pos;
     if(!blocked&&target===null&&!midVoyage(pos,path)){if(tideGoal!==null){const step=dt/600;if(reduced||tideGoal-tidePhase<=step){tidePhase=tideGoal;tideGoal=null;}else tidePhase+=step;}else if(!reduced&&!labOpen())tidePhase+=dt/7000;}
     syncTide();syncLab();
     if(vector.x||vector.y||path.length)resumeFollow();
@@ -270,6 +281,8 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
         if(p.unboard){aboard=false;boat.dock=p.dock;friend={x:pos.x-facing*8,y:pos.y};footsteps.length=0;footsteps.push({...friend},{...pos});splashes.push({x:pos.x,y:pos.y,start:t});dipAt=t;cue?.('boat-splash');}}
       else{const dx=(p.x-pos.x)/distance,dy=(p.y-pos.y)/distance;pos=p.free?{x:pos.x+dx*step,y:pos.y+dy*step}:moveHubPoint(pos,{x:dx*step,y:dy*step});if(Math.abs(dx)>.05)facing=Math.sign(dx);}
       moving=true;if(!path.length&&target!==null){enter(target);if(entered)return;}}
+    // Keys turn Buri to the pressed direction, even against a wall or while the road slides him sideways; guided walks face the way they go.
+    {const key=vector.x||vector.y,dx=key?vector.x:pos.x-from.x,dy=key?vector.y:pos.y-from.y;if(moving)buriTravel+=hubDistance(pos,from);if(key||moving&&(dx||dy))buriDirection=Math.abs(dx)>Math.abs(dy)*.75?(dx<0?'left':'right'):(dy<0?'back':'front');}
     if(aboard){boat.x=pos.x;boat.y=pos.y;boat.facing=facing;boat.moving=moving;}
     else if(!blocked&&boat.route.length){const p=boat.route[0],d=hubDistance(boat,p),step=dt*SAIL_SPEED;if(d<=step){boat.x=p.x;boat.y=p.y;boat.route.shift();}else{if(Math.abs(p.x-boat.x)>.05)boat.facing=Math.sign(p.x-boat.x);boat.x+=(p.x-boat.x)/d*step;boat.y+=(p.y-boat.y)/d*step;}boat.moving=true;}
     else{boat.moving=false;if(!blocked&&boat.dock>=0&&docks[boat.dock].low){const home=berth(boat.dock);if(hubDistance(boat,home)>3)boat.route=[{x:boat.x,y:boat.y},...laneRoute(nearestLane(boat),nearestLane(home))];}}
@@ -282,7 +295,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     let remaining=27;
     for(let i=footsteps.length-1;i>0;i--){const a=footsteps[i],b=footsteps[i-1],distance=hubDistance(a,b);if(distance>=remaining){const ratio=remaining/(distance||1);friend={x:a.x+(b.x-a.x)*ratio,y:a.y+(b.y-a.y)*ratio};break;}remaining-=distance;if(i===1)friend={...b};}
     if(moving&&hubDistance(oldFriend,friend)>.025){
-      friendLastStep=t;
+      friendLastStep=t;moaTravel+=hubDistance(oldFriend,friend);
       const dx=friend.x-oldFriend.x,dy=friend.y-oldFriend.y;
       if(Math.abs(dx)>Math.abs(dy)*.75)friendDirection=dx<0?'left':'right';
       else friendDirection=dy<0?'back':'front';
@@ -316,7 +329,9 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
 
     }}));// On board, the boat picture already shows Buri and Moa.
     const dip=Math.max(0,1-(t-dipAt)/420);
-    if(!aboard)ordered.push({y:pos.y,draw:()=>explorer(c,buriSprite,pos.x,pos.y,t,moving,facing,reduced,66,true,undefined,reaction.hero,reactionAtlases.hero)},{y:friend.y,draw:()=>explorer(c,moa,friend.x,friend.y,t,friendMoving,friendDirection==='left'?-1:1,reduced,43,true,undefined,reaction.ally,reactionAtlases.ally)});
+    // Reaction poses keep the still picture; the sheet cell adds room under the feet, so the height grows to keep the body size.
+    const buriFrame=reaction.hero?undefined:walkFrame(walkSheets.buri,WALK.buri,buriDirection,buriTravel,moving,reduced),moaFrame=reaction.ally?undefined:walkFrame(walkSheets.moa,WALK.moa,friendDirection,moaTravel,friendMoving,reduced);
+    if(!aboard)ordered.push({y:pos.y,draw:()=>explorer(c,buriFrame?walkSheets.buri:buriSprite,pos.x,pos.y,t,moving,buriFrame?1:facing,reduced,buriFrame?Math.round(66*WALK.buri.base/WALK.buri.tall):66,true,buriFrame,reaction.hero,reactionAtlases.hero)},{y:friend.y,draw:()=>explorer(c,moaFrame?walkSheets.moa:moa,friend.x,friend.y,t,friendMoving,moaFrame?1:friendDirection==='left'?-1:1,reduced,moaFrame?Math.round(43*WALK.moa.base/WALK.moa.tall):43,true,moaFrame,reaction.ally,reactionAtlases.ally)});
     ordered.push({y:boat.y+10,draw:()=>drawBoat(c,{x:boat.x,y:boat.y,facing:boat.facing,moving:boat.moving,crew:aboard,festive,dip:reduced?0:dip*Math.sin((1-dip)*Math.PI)},t,reduced)},...residents.map(r=>({y:r.y,draw:()=>explorer(c,r.image,r.x,r.y+(reduced?0:Math.sin(t/520+r.x)*.7),t,false,r.facing,reduced,r.height)})));ordered.sort((a,b)=>a.y-b.y).forEach(item=>item.draw());
     if(!reduced)gulls(c,t);
     for(let i=splashes.length-1;i>=0;i--)if(!drawSplash(c,splashes[i],t,reduced))splashes.splice(i,1);

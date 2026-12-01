@@ -1,3 +1,17 @@
+# 2026-12-01 세부 활동 고도화(예상 → 가까이 보기 → 단계별 도움)
+
+지침 `_shared/ACTIVITY-POLISH-2NDSEM-20261201.md` 10번 줄. 지도 화면·저장 형식·스테이지 순서·영상은 그대로다. 점검표와 결과는 `docs/ACTIVITY-POLISH-20261201.md`.
+
+- 틀렸을 때 도움이 틀린 횟수에 따라 달라진다: 다시 볼 곳 → 단서 → 틀린 보기·카드에 「다시 보기」 표시. 도전·적용은 `challenge-data.js` `mistakeHint(task, 답, 횟수)`, 비교 단계·특징 고르기·증거 연결은 `activity-flow.js` `stageMistake`·`featureMistake`·`linkMistake`. 횟수는 이번 방문 동안만 세고 저장하지 않는다. 정답 글은 말하지 않는다(테스트로 고정).
+- 5장 관찰: 흔적 확대 그림(`illustrations/trace-*.webp`) → 누구일지 예상(`trace-guess`, `local.traceGuess`, 저장 안 함) → 생물 큰 그림 → 특징. 예상 뒤 0.45초 동안 특징 탭을 받지 않는다(연타 방지). 브라우저 테스트는 예상 뒤 0.5초 기다린다.
+- 4장 도전 1: 관찰 그림이 학생이 놓은 순서를 따라간다(`challenges.js` `visual(task,n,response)`). 넓은 화면에서는 사진이 위, 카드가 아래(`activity-polish.css`).
+- 1장: 비교 힌트·기록 창·적용 2(친구가 고른 세 곳 지도)를 칸 칠하기에 맞췄다. 비교에서 틀리면 정답을 보여 주고 넘어가는 11-30 흐름은 그대로(사용자 결정 대기).
+- 새 스타일은 `src/activity-polish.css` 한 파일(마지막에 불러옴). 효과음 7개(`paint`·`pickup`·`boil`·`reveal`·`water`·`page`·`ding`, 공통 CC0 라이브러리), 모아 음성 5줄 다시 녹음(화면 글과 `voice-ids.js` 글이 같아야 읽어 준다).
+- 검증: `npm test` 127, 빌드, 맞는 길·틀린 길 한 바퀴, 기존 저장 2종, 재진입·연타·모션 감소, 42화면 × 3크기 겹침 검사, `release-browser`·`final-review-browser` 통과. 검사 스크립트는 `.tmp/activity-polish-20261201/`(`walk.mjs`, `layout.mjs`, `saves.mjs`, Git 제외).
+- 운영: 커밋 `612feb7`, Version ID `546f5e8e-58aa-4279-abba-73abb446bacb`, index·번들·CSS·sw·새 에셋 MATCH.
+
+---
+
 # 2026-11-30 지도 고도화(조사선·물때·표본 앨범)
 
 지침 `_shared/MAP-UPGRADE-2NDSEM-20261130.md` 10번 줄, 조합 8+9+7. 부두 장소 문 앞에서 다른 부두 장소를 탭하면 부리·모아가 조사선을 타고 항로로 이동한 뒤 기존 `enter()`로 입장(`src/map-voyage.js`, `src/hub.js`). 화면 방향패드는 치움(키보드 유지), 지도 도구에 조사선 켜기/끄기. 위 가운데 물때 다이얼(`tideHeight` 모형, 연출만)과 갯벌 밀물·썰물 덮개. 카드 칸 → 표본 앨범 책, 다 모으면 완성 띠·조사선 금빛 깃발·잔교 축하 깃발. 저장 형식 변화 없음, 효과음 1개(`boat-splash.mp3`, CC0). 같은 날 2차 보강(지침 12절)으로 눈에 보이는 요소를 전부 GPT 그림(`public/assets/map-ui/` 30개, 가공 `scripts/prepare-map-ui.mjs`)으로 바꾸고, 도구를 왼쪽 아래 메달 줄로 모으고, 겹치면 약한 쪽이 비키게 했다(`hub.js` `yieldOverlays`). 물때에 따라 갯벌 부두의 배 자리와 걷는 길이 달라진다(썰물엔 돌길을 걸어 바다 끝 배까지, 서쪽 수로는 걸어서). 상세·검증: `docs/MAP-UPGRADE-20261130.md`.

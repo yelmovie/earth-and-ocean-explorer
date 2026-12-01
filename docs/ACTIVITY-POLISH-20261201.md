@@ -84,3 +84,12 @@
 
 - 1장 비교: 지금은 한 번 틀리면 정답을 보여 주고 넘어간다(막히지 않게 하려던 11-30 결정). 다른 활동처럼 「다시 볼 곳 → 단서 → 절반 풀이」 뒤 세 번째에만 보여 주게 바꿀지.
 - 음성이 붙은 단서 줄(20줄 안팎)을 더 쉬운 말로 바꾸고 다시 녹음할지(줄당 60자쯤).
+
+## 8. 운영 반영
+
+- 커밋 `866ee24`·`0d492b0`·`16171d7`·`7a9ba0a`·`612feb7`(브랜치 `activity-polish-20261201` → `main` 빨리감기, 푸시). `deploy.sh 10 "10 earthsea" worker-cfg earth-and-ocean-explorer`로 두 번 배포(두 번째는 5장 흔적·생물 그림 미리 불러오기 추가).
+- 운영 주소 https://earth-and-ocean-explorer.yelsam.workers.dev/ · 마지막 Version ID `546f5e8e-58aa-4279-abba-73abb446bacb` · 배포 커밋 `612feb7`.
+- 대조(`_scratch/deploy-20261118/cmp.sh`): `index.html`·주 번들 `assets/index-l5jkaSnh.js`·CSS `assets/index-DPMQLANa.css`·`sw.js`·새 그림(`trace-crab.webp`)·새 효과음(`reveal.mp3`)·새 음성(`el-hint-5a.mp3`) 모두 빌드와 SHA-256 일치, 개념 영상 Range 206.
+- 운영에서 새 저장으로 세 번 틀리는 길 한 바퀴(234장, 인증서까지): 콘솔 오류 0, 4xx 0. 심각도 상이던 1장 비교 힌트·기록 창·4장 시간순·5장 관찰을 캡처로 확인(`.tmp/activity-polish-20261201/prod2/`).
+- 배포 대상은 `_shared/reward-cards/INTEGRATION.md` 표와 이전 배포 기록으로 대조했다. 운영 시트는 드라이브 연결 인증이 되지 않아 직접 열지 못했다.
+

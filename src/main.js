@@ -216,6 +216,7 @@ async function render(){
       if(next){const start=document.createElement('button');start.className='btn primary';start.textContent=next.id===1?'첫 관찰 시작':'다음 관찰 시작';start.onclick=()=>navigate(`s${next.id}a`);status.append(start);}
     }finally{clearTimeout(timeout);}
   }
+  if(r==='s5a')for(const c of creatures)for(const name of [`trace-${c.id}`,c.id])new Image().src=asset(`illustrations/${name}`);
   if(r==='s1a'){
     const el=app.querySelector('#globe'),stage=el.parentElement;
     const mode=stage.querySelector('#globe-mode');

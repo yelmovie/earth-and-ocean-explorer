@@ -35,3 +35,8 @@
   body.print-summary #print-summary table { font-size: 12pt; }
   body.print-summary #print-summary .achv-level svg { display: none; }
 }
+
+/* 폰 가로(높이 520px 이하): 성취 기록이 더해진 엔딩에서 아래 버튼이 화면 밖으로 밀리지 않게 장식 캐릭터를 숨긴다. */
+@media (max-height: 520px) {
+  #app .ending-page:has(.achv-panel) .ending-friends { display: none; }
+}

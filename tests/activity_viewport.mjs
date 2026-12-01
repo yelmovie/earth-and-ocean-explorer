@@ -154,6 +154,7 @@ try {
     await page.locator('[data-action="observe-feature"]').first().click();
     await checkState('creature-recorded');
     await seed('s1b',{samples:['asia','pacific','africa'],atmosphere:true});assert.equal(await page.locator('[data-autoplay]').count(),0);
+    await page.locator('[data-action="predict"][data-value="sea"]').click();
     await page.locator('[data-action="area-cell"][data-value="2"]').click();assert.deepEqual((await saved()).drafts[1].cells,['2']);
     await page.locator('.moa-hint > summary').click();await page.locator('[data-note]').click();assert.equal(await page.locator('dialog[open]').count(),1);await page.locator('dialog[open] button').click();
     console.log('Autoplay: condition setup, answer boundary, pause/resume, speed, navigation cancellation, all observation stages and manual controls passed');

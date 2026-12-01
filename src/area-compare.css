@@ -45,7 +45,7 @@
 #app #main .learning .activity .area-count .area-tally > figcaption { margin: 0; font-size: var(--label-size); line-height: 1.35; }
 #app .area-tally :is(.area-key-sea, .area-key-land) { display: inline-block; padding: 0 10px; border-radius: 999px; color: var(--white); font-weight: 800; white-space: nowrap; }
 #app .area-tally .area-key-sea { background: #1f6f8b; }
-#app .area-tally .area-key-land { background: #5f8a3a; }
+#app .area-tally .area-key-land { background: #527a31; } /* 흰 글자 대비 4.05 → 5.02 (120점 고도화, C9) */
 
 #app #main .learning .activity .area-count .area-clue { flex: none; margin: 0; padding: 6px 12px; border-radius: 10px; background: #fff1c9; font-size: var(--label-size); line-height: 1.35; }
 #app #main .learning .activity .area-count .question-step > summary { display: flex; align-items: center; gap: 8px; }

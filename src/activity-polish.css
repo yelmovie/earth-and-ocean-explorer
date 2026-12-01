@@ -67,7 +67,7 @@ body .photo-pin img { display: block; width: 100%; height: 100%; object-fit: con
    높이 620px 이하 화면은 예전 크기 그대로. */
 @media (min-height: 621px) {
   #app #main .learning .challenge-observation .challenge-creatures figure > div { height: clamp(120px, 38vh, 380px); aspect-ratio: auto; }
-  #app .challenge-page .lab-model-glass { height: clamp(150px, 34vh, 330px); }
+  #app #main .learning.challenge-page .lab-model-glass { height: clamp(150px, 34vh, 330px); }
 }
 
 /* 해 보기 전에 예상 고르기(120점 L1, 2026-12-01): 1·3·4장 첫 조작 전 카드. 고르기 전까지 활동은 흐리게 두고 누르지 않게 한다. 자동재생 중에는 숨긴다. */

@@ -141,7 +141,7 @@
 
 - 그림 `illustrations/trace-crab.webp`·`trace-skipper.webp`·`trace-reed.webp`(5장 관찰에서 가까이 본 흔적 3장, 800×800): 2026-12-01 ChatGPT 앱의 Codex 내장 이미지 도구(GPT 이미지)로 이 프로젝트를 위해 생성했다. 기존 `illustrations/challenge-mudflat-life.webp`를 참고 그림으로 붙여 그림체를 맞췄고, 글자는 넣지 않았다. 원본 PNG는 `assets/generated/20261201/`(Git 제외), 프롬프트는 `docs/ACTIVITY-POLISH-20261201.md`에 있다.
 - 1장 적용 2의 「친구가 고른 세 곳」 지도는 새 그림 없이 기존 `illustrations/area-world-map.webp`와 `map-ui/badge-pin.webp`를 겹쳐 쓴다. 3장 사진 핀도 `map-ui/badge-pin.webp`다.
-- 목소리 5줄(`audio/voices/el-hint-1a`·`el-hint-1b`·`el-hint-3a`·`el-hint-5a`·`el-clue-tide-safety`): 화면 글이 바뀌어 같은 모아 목소리(ElevenLabs Taek, `eleven_v4`)로 2026-12-01 다시 녹음했다. 줄별 글·요청 번호·받아쓰기·해시는 `docs/VOICE-FILL-20261118.json`에 있다. AI 생성 음성이다.
+- 목소리 13줄(`audio/voices/el-hint-1a`·`el-hint-1b`·`el-hint-3a`·`el-hint-5a`·`el-clue-tide-safety`·`el-clue-sample-new`·`el-clue-residue-look`·`el-clue-coast-claim`·`el-clue-water-scenes`·`el-clue-outgoing-proof`·`el-clue-life-match`·`el-clue-new-friend`·`el-clue-poster-build`): 화면 글이 바뀌어 같은 모아 목소리(ElevenLabs 목소리 ID `rCm09Tf1yMYbOyCRLDyB` Taek, `eleven_v4`, 연기 지시 `[warm]` — 기존 모아 줄과 같은 값)로 2026-12-01 다시 녹음했다. 줄별 글·요청 번호·받아쓰기·해시는 `docs/VOICE-FILL-20261118.json`에 있다. AI 생성 음성이다.
 - 효과음 7개: 과학34 공통 효과음 라이브러리(`_shared/sfx-library-20261117/`)의 CC0 파일을 이름만 바꿔 복사했다(가공 없음).
 
 | 파일 | 쓰임 | 원본(과학34 공통 효과음 라이브러리) | 제목 · 제작자 | 라이선스 | 출처 |

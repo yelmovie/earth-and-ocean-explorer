@@ -90,6 +90,8 @@ try {
       await page.setViewportSize({width,height});
       for(let n=1;n<=5;n++)for(const step of 'abcd'){
         const route=`s${n}${step}`;if(process.env.QA_DEBUG)console.log(route);await page.goto(`${base}/#${route}`);await page.evaluate(()=>document.fonts.ready);
+        // 1·3·4장 첫 화면의 예상 카드(120점 L1)는 활동을 일부러 덮으므로, 하나 고른 뒤 활동 화면을 잰다.
+        await page.locator('[data-action="predict"]').first().click({timeout:1500}).catch(()=>{});
         for(const task of ['c','d'].includes(step)?[0,1]:[null]){
           if(task!==null)await page.locator(`[data-action="challenge-task"][data-value="${task}"]`).click();
           const issues=await page.evaluate(audit);checks.push({size:[width,height],route,task,issues});

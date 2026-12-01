@@ -31,3 +31,56 @@
 | 15 | 3장 비교의 사진 핀 | 핀이 글자 기호 ● | F | 하 | 핀 그림으로 바꾼다 |
 
 통과(그대로 둠): 1장 관찰의 지구 돌리기·관찰 카드·대기 띠, 1장 비교의 50칸 칠하기와 1-2-3 단계(11-30 작업, 지금 화면이 기준을 통과한다. 다만 아래 「사용자가 정할 것」 참고), 2장 관찰·비교의 조건 맞추기 → 예상 → 가열 → 전후 비교, 3장 관찰의 촬영, 4장 관찰·비교의 시각 저장과 비교선, 4장 적용 2의 3D 탐사길 걷기(예상 → 걷기), 5장 비교, 배지 창, 엔딩, 인증서.
+
+## 3. 고친 결과 (판정표 줄마다)
+
+| 번호 | 결과 | 어떻게 |
+|---|---|---|
+| 1 | 고침 | 1장 비교 힌트를 「지도에서 땅이 절반보다 많은 칸을 눌러 칠해 봐. 다 칠하면 칠한 칸과 남은 칸을 세어 견줘 봐.」로 바꾸고 같은 모아 목소리로 다시 녹음(`src/companion.js`, `src/voice-ids.js`) |
+| 2 | 고침 | 기록 창에 「넓이가 같은 칸 50개 가운데 육지는 N칸, 바다는 M칸이었어. 바다가 육지보다 넓어.」를 적는다. 칸 칠하기 이전 기록은 칸 수 없이 보여 준다(`src/screens.js`) |
+| 3 | 고침 | 기록 사진 석 장을 섞어 두고, 카드를 놓는 순서대로 사진이 번호와 함께 늘어선다. 다 맞히면 낮음 → 높음 → 낮음이 한 줄로 보이고 「시간 순서대로 놓으니 물이 낮았다가 높아지고 다시 낮아진 것이 보여요」로 되짚는다. 넓은 화면에서는 사진이 화면 폭을 쓴다(1280×800에서 장당 약 330×216, 전에는 200×130) |
+| 4 | 고침 | 돋보기 표시를 누르면 흔적 확대 그림(새 그림 3장, 렌즈 모양 지름 약 270px) → 「누구일까?」 예상(게·짱뚱어·갈대, 틀려도 그대로 진행) → 생물 큰 그림과 「내 예상은 ○○였어. 더 가까이 보니 △△였어!」 → 특징 고르기. 예상은 저장하지 않는다(저장 형식 변화 없음). 예상 버튼 연타가 특징 보기를 누르지 않게 0.45초 막았다 |
+| 5 | 고침 | `mistakeHint(task, 답, 틀린 횟수)`: 1번째 다시 볼 곳 → 2번째 그 문제의 단서 → 3번째부터 틀린 보기·카드에 「다시 보기」 표시(순서 문제는 맨 앞 카드만 알려 줌). 정답 글은 말하지 않는다(테스트로 고정) |
+| 6 | 고침 | `stageMistake`·`featureMistake`·`linkMistake`(`src/activity-flow.js`): 아직 틀린 물음에 맞춰 3단계. 증거 연결은 2번째에 기록·이유 중 어느 쪽인지, 3번째에 이어지는 장소 이름을 알려 준다 |
+| 7 | 고침 | 도전·적용 화면의 안내는 비어 있어도 안내 칸에 쓴다. 토스트가 뜨지 않는다 |
+| 8 | 고침(시간순 문제) · 그대로 둠(두 장 비교) | 두 장 비교 그림은 1280×800에서 장당 약 300×190이고 같은 높이로 나란히 있어야 물 높이를 견주기 쉬워 그대로 뒀다 |
+| 9 | 고침 | 넓이가 같은 세계 지도에 친구가 고른 세 곳(1장 관찰 지점의 경도·위도)을 핀으로 표시. 제목 「친구의 생각을 살펴봐요」, 보기 「바다도 살펴보고 지구 전체 넓이로 견줘 봐요」 |
+| 10 | 고침(음성 없는 글) · 일부 그대로 둠 | 지표 → 땅과 바다·육지, 스캔 → 살펴본, 면적 자료 → 넓이, 상태 비교·과정 → 「물 높이가 어떻게 됐어?」「이 변화의 이름은?」, 공식 물때 → 「그날 그곳의 물때와 안내」. 음성이 붙은 단서 가운데 어른 말투가 남은 줄(예: 「주변 지형이 그대로일 때…」, 「서로 다른 관찰 자료를 비교해요」)은 이번에 다시 녹음하지 않아 그대로다 |
+| 11 | 고침 | 보기 「둘 다 구멍 너머로 바다가 보여 / 동굴은 안쪽이 어둡고, 구멍 난 바위는 바다가 보여」, 3장 적용 1 지시문 「처음 보는 바닷가 사진이에요. 생김새를 보고 지형 이름을 골라요.」 |
+| 12 | 고침 | 1장 관찰 힌트 세 줄을 그대로 읽는 음성으로 다시 녹음. 3장 관찰·5장 관찰 힌트도 화면 글과 같은 음성으로 다시 녹음했고, 3장 비교·5장 비교 힌트는 화면 글을 기존 음성 문장에 맞췄다(전에는 글과 달라 소리가 나지 않았다) |
+| 13 | 고침 | 설명 줄이 제 높이를 지키고 그림이 줄어든다 |
+| 14 | 고침 | 효과음 7개 추가(아래 4절). 가열은 유리 소리 대신 보글보글, 가열이 끝나 흰 물질이 드러날 때와 흔적의 주인이 나타날 때 반짝 소리 |
+| 15 | 고침 | 사진 핀을 `map-ui/badge-pin.webp` 그림으로 |
+
+## 4. 새 에셋과 출처
+
+- 그림 3장(GPT 이미지, `gpt-image` 잠금으로 한 장씩, 참고 그림 `illustrations/challenge-mudflat-life.webp`): `public/assets/illustrations/trace-crab.webp`·`trace-skipper.webp`·`trace-reed.webp`. 원본 `assets/generated/20261201/`(Git 제외). 받은 그림을 열어 내용을 확인했다(구멍·진흙 경단·옆으로 난 발자국 / 물가의 물결과 미끄러진 자국·지느러미 자국 / 진흙에서 솟은 갈대 잎과 마디 줄기, 동물·글자 없음). 내장 원본은 화면 확인 뒤 `gpt-image.sh -c`로 지웠다.
+  - 공통 꼬리말: Children's science picture-book illustration, same soft painterly style, colors and lighting as the reference image (bright daytime Korean tidal mudflat). Square 1:1 close-up looking down at the wet mud at a slight angle. Scientifically plausible. Absolutely no animals, no people, no text, no letters, no labels, no border.
+  - trace-crab: A close-up of tidal mudflat mud with three or four small round burrow holes, little balls of mud piled beside each hole, and clear rows of tiny pointed footprints running sideways away from one hole across the smooth wet mud. The holes are empty and dark; the animal that made them is not visible.
+  - trace-skipper: A close-up of the water's edge on a tidal mudflat: a shallow puddle of water with round spreading ripples and a few splash droplets in the air, and next to it a short wiggly slide mark in the wet mud with small paired fan-shaped fin prints on both sides, as if a small fish just hopped into the water. The animal itself is not visible.
+  - trace-reed: A close-up of the muddy ground at the edge of a tidal mudflat where a clump of thin, long, pointed green grass-like leaves and slender jointed stems rises straight out of the wet mud, a few roots showing at the mud surface. Only the lower leaves and stems are shown, cropped before any flower heads.
+- 효과음 7개: 공통 CC0 라이브러리에 맞는 소리가 있어 ElevenLabs·Suno 효과음 생성은 쓰지 않았다(지침 7절 1번). `paint`(칸 칠하기)·`pickup`(카드 집기)·`boil`(가열)·`reveal`(결과 드러남)·`water`(물 높이 저장)·`page`(기록·더 알아보기)·`ding`(관찰·비교 마침). 제목·제작자·주소는 `assets/CREDITS.md`.
+- 다시 만든 음성 5줄(ElevenLabs 공식 API, `eleven_v4`, 모아 목소리 Taek, 구독 조회 tier creator): `hint-1a`·`hint-1b`·`hint-3a`·`hint-5a`·`clue-tide-safety`. 받아쓰기 일치 0.976~1.0, 요청 번호와 해시는 `docs/VOICE-FILL-20261118.json`.
+- 권리 기록: `docs/RIGHTS-LEDGER-20261121.md` 끝의 「세부 활동 고도화 추가 · 2026-12-01」.
+
+## 5. 검증 (헤드리스 Chrome, 소리 끔, 빌드 미리보기)
+
+- `npm test` 127개 통과(새 테스트 2개: 단계별 도움, 비교·특징·증거 연결 도움), `npm run build` 통과.
+- 새 저장으로 처음부터 인증서까지: 바로 맞히는 길(142장) · 세 번 틀리는 길(234장) 모두 막힘 없음, 콘솔 오류 0, 4xx 0, 요청 출처는 자기 주소 하나(`after/right`, `after/wrong`).
+- 기존 저장: 고치기 전 코드가 만든 전부 완료 저장 → 보고서·기록 5개·증거 연결·인증서·다시 들어간 활동 정상, `evidence` 그대로. 고치기 전 코드의 중간 저장(1·2장 완료) → 지도·3장 비교 정상, 잠금 규칙 그대로(`after/saves`).
+- 나갔다 다시 들어오기: 5장 관찰(고른 흔적 유지, 예상은 다시), 4장 시간순(놓던 순서 유지). 연타(예상·특징), 키보드로 고르고 터치로 놓기, 모션 감소 설정(4장 적용은 걷기 대신 고르기)에서 막히지 않음.
+- 겹침·잘림·찌그러짐 자동 검사 42화면 × 1280×800·1024×768·915×412: 활동 화면 겹침 0. 남은 표시는 기록 창(스크롤되는 창이라 오탐)과 증거 연결 915×412의 안내 칸 상자 겹침(글자끼리는 겹치지 않음, 예전부터).
+- 기존 브라우저 테스트: `tests/release-browser.mjs`(영상 끝까지·인쇄 1쪽·PNG) 통과, `tests/final-review-browser.mjs` 통과. `tests/activity_viewport.mjs`는 270개 가운데 4개가 1장 비교의 칸 크기(915×412에서 45px, 더 좁은 세로 화면에서 34~44px)로 걸린다 — 11-30 칸 칠하기 때부터 있던 것으로 이번 변경과 무관.
+- 고치기 전·후 캡처를 나란히 열어 확인(`.tmp/activity-polish-20261201/sheets/`).
+
+## 6. 그대로 둔 것 · 확인하지 못한 것
+
+- 1장 비교에서 틀리게 내면 정답을 반짝여 보여 주고 넘어가는 흐름(11-30 결정)은 그대로다. 지침의 「틀려도 정답을 말하지 않는다」와 어긋나므로 아래 7절에 적었다.
+- 음성이 붙은 단서 가운데 어른 말투가 남은 줄, 915×412에서 1장 비교 칸 45px, 1024×768에서 5장 관찰의 생물 그림이 보기 줄바꿈 때문에 100px쯤으로 줄어드는 것.
+- 브라우저 확인은 어사이드 대신 헤드리스 Playwright로 했다(세 화면 크기 자동 검사와 소리 끔이 필요하고, 여러 세션이 한 브라우저를 같이 쓰게 되어서). `tests/tide-walk-browser.mjs`(3D 탐사길, 이번에 고치지 않음)는 돌리지 않았다.
+- 실제 태블릿·전자칠판의 터치감과 소리 크기, 새 효과음을 귀로 듣는 확인(작업 중 소리 끔 규칙), `edu-final-check`·`game-final-check` 스킬의 별도 성적표.
+
+## 7. 사용자가 정할 것
+
+- 1장 비교: 지금은 한 번 틀리면 정답을 보여 주고 넘어간다(막히지 않게 하려던 11-30 결정). 다른 활동처럼 「다시 볼 곳 → 단서 → 절반 풀이」 뒤 세 번째에만 보여 주게 바꿀지.
+- 음성이 붙은 단서 줄(20줄 안팎)을 더 쉬운 말로 바꾸고 다시 녹음할지(줄당 60자쯤).

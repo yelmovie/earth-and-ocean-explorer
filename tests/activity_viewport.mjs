@@ -149,7 +149,7 @@ try {
     await page.waitForFunction(()=>document.querySelector('[data-autoplay]')?.getAttribute('aria-pressed')==='false');
     assert.deepEqual([...(await saved()).drafts[4].markers].sort(),['pole','rock']);assert.equal((await saved()).drafts[4].concept,'');
     await page.locator('[data-field="direction"][data-value="up"]').click();await checkState('tide-concept');
-    await seed('s5a');await speed(3);await play();await page.locator('[data-action="trace-guess"]').first().click();await page.waitForFunction(()=>document.querySelector('[data-action="observe-feature"]'));
+    await seed('s5a');await speed(3);await play();await page.locator('[data-action="trace-guess"]').first().click();await page.waitForTimeout(500);await page.waitForFunction(()=>document.querySelector('[data-action="observe-feature"]'));
     assert.equal(await page.locator('[data-autoplay]').getAttribute('aria-pressed'),'false');assert.deepEqual((await saved()).drafts[5].features,{});
     await page.locator('[data-action="observe-feature"]').first().click();
     await checkState('creature-recorded');

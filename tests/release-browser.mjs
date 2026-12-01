@@ -195,6 +195,8 @@ try {
   for (const creature of creatures) {
     await click('creature', creature.id);
     await click('trace-guess', creature.id);
+    // 예상 버튼 연타가 특징 보기를 고르지 않게 0.45초 동안 받지 않는다. 학습자가 보기를 읽는 시간만큼 기다린다.
+    await page.waitForTimeout(500);
     await page.locator(`[data-action="observe-feature"][data-creature="${creature.id}"][data-value="${creature.feature}"]`).click();
   }
   await click('next');

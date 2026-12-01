@@ -9,7 +9,7 @@
 - 모아 음성을 다시 만들 때는 `docs/VOICE-FILL-20261118.json`의 줄별 `voiceId`·`model`·`prompt` 태그(`rCm09Tf1yMYbOyCRLDyB`, `eleven_v4`, `[warm]`)를 그대로 쓰고, 기존 모아 음성과 음높이(163~185Hz)·음색 수치를 견준다. 12-01에 13줄을 이렇게 다시 녹음했다.
 - 새 스타일은 `src/activity-polish.css` 한 파일(마지막에 불러옴). 효과음 7개(`paint`·`pickup`·`boil`·`reveal`·`water`·`page`·`ding`, 공통 CC0 라이브러리), 모아 음성 5줄 다시 녹음(화면 글과 `voice-ids.js` 글이 같아야 읽어 준다).
 - 검증: `npm test` 127, 빌드, 맞는 길·틀린 길 한 바퀴, 기존 저장 2종, 재진입·연타·모션 감소, 42화면 × 3크기 겹침 검사, `release-browser`·`final-review-browser` 통과. 검사 스크립트는 `.tmp/activity-polish-20261201/`(`walk.mjs`, `layout.mjs`, `saves.mjs`, Git 제외).
-- 운영: 커밋 `612feb7`, Version ID `546f5e8e-58aa-4279-abba-73abb446bacb`, index·번들·CSS·sw·새 에셋 MATCH.
+- 운영: 앱 코드 커밋 `eac5e69`, 마지막 배포 커밋 `9f40df5`(출처 문구만 추가), Version ID `4fbb3862-a822-4fab-9e3c-db3675bffca9`, index·번들 `index-DvkZrtuS.js`·CSS·sw·새 에셋·CREDITS MATCH. 운영에서 세 번 틀리는 길 한 바퀴 236장 오류 0.
 
 ---
 

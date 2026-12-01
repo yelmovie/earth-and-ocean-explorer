@@ -85,3 +85,13 @@
 | `public/assets/certificate-frame-20261122.webp` | Codex 기본 imagegen(GPT 이미지), 부리·파도·조개·갯벌 게·등대·지구본 수채 테두리, 글자 없음. 1회 생성, 1800×1273, 207,582 bytes | 2026-11-22. 원본 `assets/source-png/certificate-20261122.png`, 프롬프트 `assets/source-png/PROMPT-10.txt` | 도구 생성·파일 직접 확인. 기존 Codex 사용자 확인(2026-11-21), 요금제 증빙 대기는 유지 |
 
 - 요약: 전체31줄, 확인됨30줄, 근거 약함1줄(기존 Meshy), 출처 미확인0줄.
+
+## 세부 활동 고도화 추가 · 2026-12-01
+
+| 파일 | 제작 도구·소재 | 원본·기록 | 상태 |
+|---|---|---|---|
+| `public/assets/illustrations/trace-crab.webp`·`trace-skipper.webp`·`trace-reed.webp` | Codex 내장 이미지 도구(GPT 이미지, ChatGPT 로그인), 갯벌 흔적 확대 그림 3장(게 구멍과 발자국, 물가의 물결과 미끄러진 자국, 진흙에서 솟은 갈대 잎). 글자·동물 없음. 각 1회 생성 1254×1254 → 800×800 webp | 2026-12-01. 원본 `assets/generated/20261201/trace-*.png`, 프롬프트 `docs/ACTIVITY-POLISH-20261201.md`. sha256 앞 16자: `trace-crab.webp` c344f21c61c2131e · `trace-skipper.webp` ab898d07835cbffb · `trace-reed.webp` e18f0b8fd9435f5c | 도구 생성·파일 직접 확인(내용이 과학적으로 맞는지 눈으로 확인). 요금제는 기존 Codex 줄과 같음 |
+| `public/assets/audio/paint`·`pickup`·`boil`·`reveal`·`water`·`page`·`ding`.mp3 | 과학34 공통 효과음 라이브러리의 CC0 파일(Freesound 제작자 7명, `assets/CREDITS.md` 표에 제목·주소) | 2026-12-01 복사(가공 없음). sha256 앞 16자: `paint.mp3` e05abc891948889b · `pickup.mp3` 7c6fa70aee7b6886 · `boil.mp3` d7f08fb20cc44f41 · `reveal.mp3` 1990f3839a7807aa · `water.mp3` c5e7bd7741ae0475 · `page.mp3` ce598fe372a55a8c · `ding.mp3` e3544ce079cf0cfb | CC0 1.0, 라이브러리에서 2026-11-17 원본 페이지 재확인 |
+| `public/assets/audio/voices/el-hint-1a`·`el-hint-1b`·`el-hint-3a`·`el-hint-5a`·`el-clue-tide-safety`.mp3 | ElevenLabs 공식 API(`eleven_v4`, 목소리 Taek, 구독 조회 결과 tier creator·active), 모아 힌트 5줄을 바뀐 화면 글로 다시 녹음 | 2026-12-01. 줄별 요청 번호·받아쓰기 일치율·해시는 `docs/VOICE-FILL-20261118.json`(`retakeDate` 2026-12-01) | 받아쓰기 검수 통과(일치 0.976~1.0). AI 생성 음성 |
+
+- 요약: 전체34줄, 확인됨33줄, 근거 약함1줄(기존 Meshy), 출처 미확인0줄.

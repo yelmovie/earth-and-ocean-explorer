@@ -1,0 +1,61 @@
+/* 2026-12-01 세부 활동 고도화(docs/ACTIVITY-POLISH-20261201.md). 마지막에 불러와 앞선 규칙 위에 얹는다. */
+
+/* 고르기 문제에서 세 번째부터 가려 준 보기·특징 */
+#app #main .learning .choice.recheck { outline: 3px dashed #b25a1f; outline-offset: 2px; }
+#app #main .learning .choice .option-recheck { margin-left: auto; padding-left: 8px; color: #8a4214; font-size: .82em; font-weight: 800; white-space: nowrap; }
+
+/* 3장 비교와 기록 창: 사진 위 핀을 글자 기호 대신 핀 그림으로 */
+body .photo-pin, #app #main .activity[data-chapter="3"] .photo-pin { display: block; width: 30px; height: 43px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; transform: translate(-50%, -92%); filter: drop-shadow(0 2px 2px #0006); pointer-events: none; }
+body .photo-pin img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* 1장 적용 2: 친구가 고른 세 곳을 세계 지도에 핀으로 */
+#app #main .learning .challenge-observation .friend-map { display: flex; align-items: center; justify-content: center; margin: 0; min-height: 0; }
+#app #main .learning .friend-map-inner { position: relative; width: 100%; max-height: 100%; aspect-ratio: 2 / 1; border: 3px solid #bc8a45; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 0 #0a3b4a22; }
+#app #main .learning .friend-map-inner > img:first-child { display: block; width: 100%; height: 100%; object-fit: cover; }
+#app #main .learning .friend-pin { position: absolute; width: clamp(26px, 5.4%, 44px); aspect-ratio: 90 / 128; transform: translate(-50%, -92%); filter: drop-shadow(0 3px 2px #0007); }
+
+/* 4장 도전 1: 기록 사진이 내가 놓은 순서대로 늘어선다. 놓지 않은 사진은 흐리게. */
+#app #main .learning .challenge-tide-pair.three-records figure { transition: opacity .2s ease; }
+#app #main .learning .challenge-tide-pair.three-records figure.unplaced { opacity: .58; }
+#app #main .learning .challenge-tide-pair.three-records figcaption { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 800; }
+#app #main .learning .challenge-tide-pair.three-records figcaption b { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: #0c6a66; color: #fff; font-size: .9em; }
+/* 넓은 화면에서는 사진 석 장을 화면 폭으로 크게 보여 주고 카드는 그 아래에 둔다(관찰 대상이 주인공). */
+@media (min-width: 900px) and (min-height: 700px) {
+  #app #main .learning .challenge-layout:has(.three-records) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  #app #main .learning .challenge-layout:has(.three-records) .challenge-observation { justify-content: flex-start; gap: 6px; }
+  #app #main .learning .challenge-layout:has(.three-records) .challenge-tide-pair { flex: none; align-items: flex-start; justify-content: center; gap: 14px; }
+  #app #main .learning .challenge-layout:has(.three-records) .challenge-tide-pair figure { flex: 0 1 auto; }
+  #app #main .learning .challenge-layout:has(.three-records) .challenge-tide-pair svg { display: block; width: auto; max-width: 100%; height: clamp(150px, 27dvh, 240px); max-height: none; aspect-ratio: 260 / 170; border-radius: 12px; }
+  #app #main .learning .challenge-layout:has(.three-records) .challenge-board { align-self: start; }
+  #app #main .learning .challenge-layout:has(.three-records) :is(.challenge-items, .challenge-sequence) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* 다 맞힌 뒤에는 쓸 일이 없는 카드 줄과 되돌리기를 접어 핵심 개념 카드가 아래 안내 줄과 겹치지 않게 한다. */
+  #app #main .learning .challenge-layout:has(.three-records) .challenge-board:has(.challenge-why-card) :is(.challenge-items, [data-action="challenge-undo"]) { display: none; }
+}
+
+/* 그림 설명 줄이 아래 안내 줄에 가려 잘리지 않게: 관찰 카드 안에서 그림이 줄어들고 설명은 제 높이를 지킨다. */
+#app #main .learning .challenge-observation > .visual-caption { flex: none; }
+#app #main .learning .challenge-observation > :is(.challenge-creatures, .friend-map) { flex: 1 1 0; min-height: 0; }
+
+/* 5장 관찰: 가까이 본 흔적은 돋보기 렌즈 모양으로, 생물 그림은 크게(관찰 대상이 주인공). 좁거나 낮은 화면은 예전 크기를 그대로 쓴다. */
+#app #main .learning .creature-header .specimen.trace-zoom { justify-content: center; overflow: visible; }
+#app #main .learning .creature-header .specimen.trace-zoom .specimen-image { width: auto; height: 100%; max-width: 100%; aspect-ratio: 1; object-fit: cover; border: 5px solid #f3dfb0; border-radius: 50%; box-shadow: 0 0 0 2px #b88a45, 0 6px 12px #0a3b4a33; }
+#app #main .learning .creature-header .guess-recall { margin: 4px 0 0; color: #0c5a56; font-size: var(--label-size); font-weight: 700; line-height: 1.35; }
+#app #main .learning .trace-guesses .choice { justify-content: flex-start; }
+#app #main .learning .creature-features .choice .option-recheck { padding-left: 6px; }
+@media (min-width: 900px) and (min-height: 700px) {
+  /* 공책은 활동 칸 높이를 넘지 않고, 남는 높이만큼 그림이 커진다. */
+  #app #main .learning .creature-notebook { display: flex; flex-direction: column; align-self: stretch; height: 100%; max-height: 100%; min-height: 0; }
+  #app #main .learning .creature-notebook .creature-header { display: flex; flex: 1 1 auto; flex-direction: column; align-items: stretch; gap: 8px; min-height: 0; }
+  #app #main .learning .creature-notebook .creature-header .specimen { flex: 1 1 0; width: 100%; height: auto; min-height: 120px; max-height: 290px; margin: 0; }
+  #app #main .learning .creature-notebook :is(.creature-features, .mini-progress) { flex: none; }
+}
+/* 낮거나 좁은 화면: 예상 단계에서는 흔적 그림이 보여야 하므로 그림 칸을 넓힌다. */
+@media (max-height: 699px), (max-width: 899px) {
+  #app #main .learning .creature-notebook.is-guessing { grid-template-columns: minmax(118px, 40%) minmax(0, 1fr); }
+  #app #main .learning .creature-notebook.is-guessing .creature-header h2 { font-size: 15px; line-height: 1.3; text-align: center; }
+  #app #main .learning .creature-notebook.is-guessing .creature-header .specimen { width: min(100%, 104px); height: 104px; }
+}
+/* 낮은 화면에서는 흔적 이름표끼리 겹치므로 고른 흔적의 이름표만 보여 준다. */
+@media (max-height: 560px) {
+  #app #main .learning .mudflat-view .trace:not(.selected) small { display: none; }
+}

@@ -83,7 +83,7 @@ try{
  await choose('compare','through');await denseLayout('03-classified');await click('complete');await page.locator('#app.route-s3c').waitFor();note('3장 본 사례/정확한 분류 분리·오답 기록 제외·제자리 다시 고르기·복귀');
  for(const [a,b,direction,concept]of [[0,3,'up','in'],[3,6,'down','out']]){
   const s=earned(3);s.drafts[4]=freshState().drafts[4];await seed(s,'s4a');await slider('time',a);await click('tide-save','a');await slider('time',b);await click('tide-save','b');await click('next');
-  assert.match(await page.locator('.question-step').first().innerText(),/상태 비교/);assert.match(await page.locator('.question-step').last().innerText(),/움직이는 과정/);assert.equal(await page.locator('[data-tide-state]').count(),2);
+  assert.match(await page.locator('.question-step').first().innerText(),/물 높이가 어떻게 됐어/);assert.match(await page.locator('.question-step').last().innerText(),/이 변화의 이름/);assert.equal(await page.locator('[data-tide-state]').count(),2);
   await click('marker','pole');await click('marker','rock');await choose('direction',direction);await choose('concept',concept);await shot(`04-${concept}`);await click('complete');await page.locator('#app.route-s4c').waitFor();note(`4장 ${concept} 두 시각 비교·과정/상태·대체 입력 통과`);
  }
  const final=earned(5);await seed(final,'link');await click('link-stage',1);await page.locator('.case-tabs [data-value="1"]').tap();await choose('linkReason',0);await page.locator('.case-tabs [data-value="0"]').tap();

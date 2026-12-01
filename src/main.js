@@ -20,6 +20,7 @@ import './earth-observation.css';
 import './learning-scene.css';
 import './final-journey.css';
 import './area-compare.css';
+import './activity-polish.css';
 // 저사양 기기(메모리 4GB 이하 또는 코어 4개 이하)는 넓은 면의 흐림(backdrop-filter)을 끄고 불투명 면을 쓴다(glass-ui.css `.lite-glass`).
 if((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4))document.documentElement.classList.add('lite-glass');
 const loadConcepts = () => import('./concepts.js');
@@ -36,7 +37,7 @@ import { VOICE_TEXT } from './voice-ids.js';
 let copy;
 const loadSettings = async () => copy ??= (await import('./settingsContent.js')).settingsContent;
 import { handleChallenge, mountChallenges, judgeWalk, walkPlanLabel } from './challenges.js';
-import { mountActivityFlow, startActivityHeating, stageGuide } from './activity-flow.js';
+import { mountActivityFlow, startActivityHeating, stageGuide, stageMistake, featureMistake, linkMistake } from './activity-flow.js';
 let cleanupActivityFlow;
 // 4장 적용 문제의 3D 탐사길 걷기 창. 필요할 때만 불러오고, 열 수 없으면 기존 고르기 화면으로 바꾼다.
 let closeWalk=null;
@@ -154,7 +155,7 @@ function runLinkCheck(index){
   if(state.finalDraft.stage===null||state.finalDraft.reason===null){syncLinkGuidance();return;}
   const result=linkEvidence(state,index,state.finalDraft.stage,state.finalDraft.reason);
   if(result==='already-saved'){syncLinkGuidance();return;}
-  if(result==='wrong'){state.revised++;save();feedback('상황 속 관찰과 기록의 내용을 비교해 봐. 증거와 설명이 둘 다 맞아야 연결돼.');return;}
+  if(result==='wrong'){state.revised++;save();const tries=(local.linkFails?.[index]??0)+1;local.linkFails={...local.linkFails,[index]:tries};feedback(linkMistake(index,state.finalDraft.stage,state.finalDraft.reason,tries));return;}
   if(result==='practice'){feedback('연습 연결은 맞았어! 해당 장을 조사하면 내 증거로 실제 연결할 수 있어.',true);return;}
   save();render();tone(660);if(allLinked(state)){sound('reward');return;}
   const next=finalCases.findIndex((_,i)=>!state.links[i]);
@@ -175,7 +176,7 @@ async function render(){
   cleanupInteractions?.();cleanupInteractions=null;cleanupChallenges?.();cleanupChallenges=null;controller?.dispose();controller=null;const ticket=++epoch;const r=state.route,m=/^s([1-5])([abcd])$/.exec(r);
   if(r==='link')restoreLinkDraft();
   audioPlayer.music(r==='ending'||r==='certificate'?'final':'main');
-  let content=r==='home'?home(state):r==='hub'?hub(state):m?learning(state,+m[1],m[2],{areaReveal:local.areaReveal}):r==='report'?report(state):r==='link'?link(state,{caseIndex:state.finalDraft.caseIndex,linkStage:state.finalDraft.stage,linkReason:state.finalDraft.reason}):r==='ending'?ending(state):certificate(state);
+  let content=r==='home'?home(state):r==='hub'?hub(state):m?learning(state,+m[1],m[2],{areaReveal:local.areaReveal,traceGuess:local.traceGuess,featureMissed:local.featureMissed}):r==='report'?report(state):r==='link'?link(state,{caseIndex:state.finalDraft.caseIndex,linkStage:state.finalDraft.stage,linkReason:state.finalDraft.reason}):r==='ending'?ending(state):certificate(state);
   const bg=r==='home'?'home':m?chapters[+m[1]-1].asset:r==='ending'?'ending':'terrace';
   document.body.classList.toggle('title-font',r==='home');
   app.className=`app route-${r}`;app.style.setProperty('--scene',`url("${asset(bg)}")`);
@@ -507,9 +508,9 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
   audioPlayer.start();
   const note=e.target.closest('[data-note]');
-  if(note){const dialog=document.createElement('dialog');dialog.className='settings-modal activity-note';dialog.setAttribute('aria-label','더 알아보기');dialog.innerHTML=`<div class="modal-head"><h2>더 알아보기</h2><button class="icon-button" aria-label="닫기">${icon('close')}</button></div><div class="settings-body"><p>${esc(note.dataset.note)}</p></div>`;dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{dialog.remove();note.focus();},{once:true});document.body.append(dialog);dialog.showModal();return;}
+  if(note){sound('page');const dialog=document.createElement('dialog');dialog.className='settings-modal activity-note';dialog.setAttribute('aria-label','더 알아보기');dialog.innerHTML=`<div class="modal-head"><h2>더 알아보기</h2><button class="icon-button" aria-label="닫기">${icon('close')}</button></div><div class="settings-body"><p>${esc(note.dataset.note)}</p></div>`;dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{dialog.remove();note.focus();},{once:true});document.body.append(dialog);dialog.showModal();return;}
   const button=e.target.closest('[data-action]');if(!button||button.disabled)return;const action=button.dataset.action,value=button.dataset.value;const match=/^s([1-5])/.exec(state.route),n=match?+match[1]:0,d=state.drafts[n];
-  if(['challenge-pick','challenge-task','case','tide-save','marker','link-stage'].includes(action))sound(action==='tide-save'?'scan':'click');
+  if(['challenge-pick','challenge-task','case','tide-save','marker','link-stage'].includes(action))sound(action==='tide-save'?'water':action==='challenge-pick'?'pickup':'click');
   if(action==='go'||action==='home'){tone();const story=action==='go'?storyBefore(button,value):null;if(story&&playStory(story,{onDone:()=>navigate(value)}))return;navigate(action==='home'?'home':value);return;}
   if(action==='story-video'){const back=button.closest('.settings-panel')?'[data-action="settings"]':`[data-action="story-video"][data-value="${value}"]`;closeSettings();playStory(value,{closeLabel:'닫기',focus:back});return;}
   if(action==='back'){previous();return;}
@@ -517,7 +518,7 @@ document.addEventListener('click',async e=>{
   if(action==='settings'){await openOptional(loadSettings,settings,()=>button.isConnected);return;}
   if(action==='toggle-setting'){if(!['bgmEnabled','sfxEnabled','voiceEnabled'].includes(value))return;state.settings[value]=state.settings[value]===false;if(value==='voiceEnabled'&&state.settings.voiceEnabled===false)voice.stop();state.settings.muted=false;save();syncSettingControls();return;}
   if(action==='toggle-unlock'){if(studentState){state=studentState;studentState=null;}else{studentState=state;state=previewState(studentState);}save();button.setAttribute('aria-pressed',String(state.settings.unlockAll));button.innerHTML=`${icon(state.settings.unlockAll?'unlock':'lock')}<span>${esc(state.settings.unlockAll?copy.unlocked:copy.unlock)}</span>`;if(!canAccess(state,state.route)){state.route='hub';state.resume='hub';save();window.history.replaceState({route:'hub'},'','#hub');}window.history.replaceState({route:state.route},'','#'+state.route);audioPlayer.sync();return;}
-  if(action==='view-record'){const dialog=document.createElement('dialog');dialog.className='settings-modal record-modal';dialog.setAttribute('aria-label',chapters[+value-1].evidence);dialog.innerHTML=`<div class="modal-head"><h2>${chapters[+value-1].evidence}</h2><button data-action="close-record" class="icon-button" aria-label="기록 닫기">${icon('close')}</button></div><div class="settings-body">${recordDetail(state,+value)}</div>`;document.body.append(dialog);dialog.showModal();dialog.querySelector('button').setAttribute('aria-label','기록 닫기');dialog.addEventListener('close',()=>{dialog.remove();button.focus();});return;}
+  if(action==='view-record'){sound('page');const dialog=document.createElement('dialog');dialog.className='settings-modal record-modal';dialog.setAttribute('aria-label',chapters[+value-1].evidence);dialog.innerHTML=`<div class="modal-head"><h2>${chapters[+value-1].evidence}</h2><button data-action="close-record" class="icon-button" aria-label="기록 닫기">${icon('close')}</button></div><div class="settings-body">${recordDetail(state,+value)}</div>`;document.body.append(dialog);dialog.showModal();dialog.querySelector('button').setAttribute('aria-label','기록 닫기');dialog.addEventListener('close',()=>{dialog.remove();button.focus();});return;}
   if(action==='close-record'){document.querySelector('.record-modal')?.close();return;}
   if(action==='close-settings'){closeSettings();return;}
   if(action==='replay-story'){closeSettings();showStory();return;}
@@ -538,7 +539,7 @@ document.addEventListener('click',async e=>{
   if(action==='travel'){controller?.travel?.(+value-1);return;}
   if(action==='enter'){navigate(`s${value}a`);return;}
   if(action==='choose'){updateField(button.dataset.field,value);tone();return;}
-  if(action==='area-cell'){const cells=state.drafts[1].cells,i=cells.indexOf(value);if(i<0)cells.push(value);else cells.splice(i,1);save();render();tone();return;}
+  if(action==='area-cell'){const cells=state.drafts[1].cells,i=cells.indexOf(value);if(i<0)cells.push(value);else cells.splice(i,1);save();render();sound('paint');return;}
   if(action==='site'){observeSite(value,e.isTrusted&&e.detail===0);return;}
   if(action==='earth-close'){closeEarthCard(true);return;}
   if(action==='earth-reset'){closeEarthCard();controller?.home();return;}
@@ -554,7 +555,7 @@ document.addEventListener('click',async e=>{
   }
   if(action==='next'){
     if(n===2)d.prepared=d.fresh===d.sea&&d.heatFresh===d.heatSea&&Boolean(d.prediction);
-    if(!aReady(state,n)){const hints=['세 곳 이상에서 육지·바다를 모두 스캔하고 대기를 관찰해 줘.','물의 양과 가열 세기를 각각 같게 맞추고 예상을 골라 줘.','네 가지 지형을 모두 촬영해 줘.','A보다 나중 시각을 B에 저장해. 물 높이가 서로 달라야 비교할 수 있어.','세 생물 모두 보이는 특징을 골라 도감에 기록해 줘.'];feedback(hints[n-1]);return;}save();navigate(`s${n}b`);return;
+    if(!aReady(state,n)){const hints=['세 곳 이상에서 육지·바다를 모두 스캔하고 대기를 관찰해 줘.','물의 양과 가열 세기를 각각 같게 맞추고 예상을 골라 줘.','네 가지 지형을 모두 촬영해 줘.','A보다 나중 시각을 B에 저장해. 물 높이가 서로 달라야 비교할 수 있어.','세 생물 모두 보이는 특징을 골라 도감에 기록해 줘.'];feedback(hints[n-1]);return;}save();sound('ding');navigate(`s${n}b`);return;
   }
   if(action==='heat'){startActivityHeating();return;}
   if(action==='experiment-view'){if(value==='before')d.seenBefore=true;else d.seenAfter=true;d.view=value;save();render();return;}
@@ -572,12 +573,14 @@ document.addEventListener('click',async e=>{
   }
   if(action==='marker'){const line=app.querySelector('[data-compare]');if(line)line.value=value==='pole'?68:34;if(!d.markers.includes(value))d.markers.push(value);save();render();return;}
   if(action==='creature'){sound('scan');d.selected=value;save();render();return;}
-  if(action==='observe-feature'){const creature=creatures.find(c=>c.id===button.dataset.creature);if(!creature||d.selected!==creature.id)return;const id=creature.id;if(d.features[id]===value&&(value!==creature.feature||d.found.includes(id)))return;d.features[id]=value;if(value!==creature.feature){d.found=d.found.filter(found=>found!==id);state.revised++;save();render();feedback('확대해서 본 생김새와 움직임을 다시 살펴봐. 알맞은 특징을 다시 골라 줘.');return;}if(!d.found.includes(id))d.found.push(id);save();render();feedback(d.found.length===3?stageGuide(state)[0]:`${creature.name} 기록 완료! 다른 흔적도 찾아봐.`,true);return;}
+  // 흔적을 보고 한 예상은 맞든 틀리든 받아 주고 생물을 보여 준다(저장하지 않음).
+  if(action==='trace-guess'){if(!creatures.some(c=>c.id===value)||!d.selected)return;local.traceGuess={...local.traceGuess,[d.selected]:value};render();sound('reveal');return;}
+  if(action==='observe-feature'){const creature=creatures.find(c=>c.id===button.dataset.creature);if(!creature||d.selected!==creature.id)return;const id=creature.id;if(d.features[id]===value&&(value!==creature.feature||d.found.includes(id)))return;d.features[id]=value;if(value!==creature.feature){d.found=d.found.filter(found=>found!==id);state.revised++;const missed=[...(local.featureMissed?.[id]??[]),value];local.featureMissed={...local.featureMissed,[id]:missed};save();render();feedback(featureMistake(id,missed.length));return;}if(!d.found.includes(id))d.found.push(id);save();render();feedback(d.found.length===3?`${creature.name}까지 세 생물을 모두 도감에 적었어!`:`${creature.name}: ${creature.feature}. 도감에 적었어! 다른 흔적도 찾아봐.`,true);return;}
   if(action==='complete'){
     if(!aReady(state,n)){feedback('연습 화면이야. 앞의 관찰을 완료해야 실제 증거로 저장할 수 있어.');return;}
     // 1장 비교는 틀려도 정답을 한 번 반짝여 보여 주고 도전으로 넘어간다.
     if(n===1&&!(baseStageValid(state,1)&&areaReasonOk(state,1))){if(local.areaReveal)return;state.revised++;local.areaReveal=revealArea(state.drafts[1]);save();render();feedback('정답을 보여 줄게. 반짝이는 칸과 질문이 고친 곳이야.');const route=state.route;setTimeout(()=>{if(state.route===route)navigate('s1c');},matchMedia('(prefers-reduced-motion: reduce)').matches?1500:3200);return;}
-    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;save();const hints=['','가열 전후를 확인해. 어느 쪽에 흔적이 더 남았고, 그 물질은 어디에서 왔을까?','사진 네 장에 핀과 알맞은 특징을 연결하고 두 바위의 차이를 비교해 줘.','기둥과 바위를 모두 비교해. A에서 B로 물 높이가 어떻게 변했는지 살펴봐.','직접 관찰한 생물의 집과 연결되는 가치·보호 행동을 골라 줘.'];feedback(hints[n-1]);openWrongStep(n);return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
+    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;save();local.stageFails=(local.stageFails??0)+1;feedback(stageMistake(state,n,local.stageFails));openWrongStep(n);return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
   }
   if(action==='case'){clearTimeout(linkTimer);if(selectFinalCase(state,+value)){save();render();}return;}
   if(action==='link-stage'){state.finalDraft.stage=+value;save();render();autoLink();return;}

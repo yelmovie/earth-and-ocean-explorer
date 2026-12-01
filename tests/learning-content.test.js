@@ -74,7 +74,7 @@ test('six generated observations match the published manifest and credit copies'
 
 test('the first observation shows surface spots and the air as separate goals from the start',()=>{
  const s=freshState();
- assert.match(learning(s,1,'a'),/지표 <b data-earth-sites>0\/3<\/b>.*지구를 둘러싼 공기 <b data-earth-air>0\/1<\/b>/);
+ assert.match(learning(s,1,'a'),/땅과 바다 <b data-earth-sites>0\/3<\/b>.*지구를 둘러싼 공기 <b data-earth-air>0\/1<\/b>/);
  s.drafts[1].samples=['asia','pacific','africa'];
  assert.match(learning(s,1,'a'),/data-earth-sites>3\/3<.*data-earth-air>0\/1</);
  s.drafts[1].atmosphere=true;

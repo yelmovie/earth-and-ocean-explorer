@@ -1,4 +1,4 @@
-import { sites, terrains, creatures, timeLabel } from './data.js';
+import { sites, terrains, creatures, chapters, finalCases, timeLabel, tideHeight } from './data.js';
 import { aReady, recordTideObservation, tideIntervalDirection } from './state.js';
 import { icon } from './icons.js';
 
@@ -85,15 +85,50 @@ export function stageGuide(state) {
     if(!d.concept)return ['관찰한 변화의 이름을 골라요.',choice('concept')];
   }
   if(route==='s5a') {
-    if(d.selected&&!d.found.includes(d.selected))return ['확대한 생물에서 보이는 특징을 직접 골라요.','[data-action="observe-feature"]'];
+    if(d.selected&&!d.found.includes(d.selected))return ['그림에서 보이는 특징을 직접 골라요.','[data-action="observe-feature"]'];
     const next=creatures.find(c=>!d.found.includes(c.id));
-    if(next)return ['남은 흔적을 눌러 확대해요.',`[data-action="creature"][data-value="${next.id}"]`];
+    if(next)return ['돋보기 표시를 눌러 흔적을 가까이 봐요.',`[data-action="creature"][data-value="${next.id}"]`];
   }
   if(route==='s5b') {
     if(!d.value)return ['도감을 보고 갯벌을 설명하는 보기를 골라요.',choice('value')];
     if(!d.action)return ['갯벌을 조사할 때 지킬 약속을 골라요.',choice('action')];
   }
   return ['관찰 자료를 살펴보고 아직 고르지 않은 곳을 채워요.','.activity'];
+}
+
+// 틀렸을 때의 도움(2026-12-01): 틀린 횟수에 따라 다시 볼 곳 → 견줄 단서 → 절반 함께 풀기. 정답은 말하지 않는다.
+const step3=(tries,lines)=>lines[Math.min(3,Math.max(1,tries))-1];
+// 비교 단계(2~5장)에서 틀린 설명을 냈을 때. 어느 물음이 어긋났는지 보고 그 물음에 맞는 말을 고른다.
+export function stageMistake(state,n,tries=1){
+  const d=state.drafts[n];
+  if(n===2)return d.residue!=='sea'
+    ?step3(tries,['「가열 후 보기」를 눌러 두 그릇의 바닥을 다시 봐요.','바닥에 흰 것이 뚜렷하게 보이는 그릇은 하나일까요, 둘일까요?','육지의 물 그릇 바닥은 거의 비어 있어요. 바닷물 그릇 바닥과 견줘 봐요.'])
+    :step3(tries,['「가열 전 보기」로 돌아가 봐요. 그때 바닷물 속에 흰 것이 보였나요?','가열 장치는 두 그릇에 똑같이 있었어요. 그런데 흰 물질은 한쪽에만 뚜렷해요.','물이 날아가기 전에는 안 보였고, 날아간 뒤에 보였어요. 흰 물질은 처음부터 어디에 있었을까요?']);
+  if(n===3)return terrains.some(t=>d.features[t.id]!==t.feature)
+    ?step3(tries,['「다시 확인」이 붙은 사진을 눌러 특징을 다시 골라요.','그 사진에서 가장 넓게 보이는 것이 모래인지, 높은 바위인지, 구멍인지 살펴봐요.','「다시 확인」이 붙은 사진만 고치면 돼요. 핀을 찍은 곳에 무엇이 보이나요?'])
+    :step3(tries,['동굴 사진과 구멍 난 바위 사진을 나란히 다시 봐요.','두 사진에서 구멍 안쪽 끝에 무엇이 보이는지 견줘 봐요.','한 사진은 구멍 안쪽이 어둡고, 다른 사진은 구멍 너머로 바다가 보여요. 두 사진이 정말 똑같나요?']);
+  if(n===4){
+    const rise=tideHeight(d.b)>tideHeight(d.a);
+    return d.direction!==(rise?'up':'down')
+      ?step3(tries,['비교선을 기둥 위로 옮겨 봐요. A와 B에서 물이 닿은 눈금을 살펴봐요.','물이 닿은 눈금이 더 위에 있는 쪽은 A일까요, B일까요?',`A ${timeLabel(d.a)}보다 B ${timeLabel(d.b)}에 바위가 더 많이 ${rise?'잠겼어요':'드러났어요'}. 물 높이는 어떻게 된 걸까요?`])
+      :step3(tries,['먼저 물 높이가 어떻게 변했는지 떠올려요.','바닷물이 들어오면 물 높이가 높아지고, 빠지면 낮아져요.',`이번에는 물 높이가 ${rise?'높아졌어요':'낮아졌어요'}. 바닷물이 들어온 걸까요, 빠진 걸까요?`]);
+  }
+  if(n===5)return d.value!=='habitat'
+    ?step3(tries,['내 생태 도감을 다시 봐요. 갯벌에서 생물을 몇 가지 찾았나요?','게, 짱뚱어, 갈대가 모두 갯벌에서 살고 있었어요.','생물이 셋이나 사는 곳을 비어 있는 땅이라고 할 수 있을까요?'])
+    :step3(tries,['게의 구멍과 갈대는 생물의 집이에요. 집이 그대로 남는 약속을 찾아요.','약속을 지킨 뒤에도 생물과 구멍이 갯벌에 남아 있을지 하나씩 따져 봐요.','모두 잡아 오거나 바닥을 덮으면 생물의 집이 없어져요. 집을 그대로 두는 약속은 어느 것일까요?']);
+  return '관찰한 것을 다시 살펴보고 골라요.';
+}
+// 5장 관찰에서 생물의 특징을 틀리게 골랐을 때.
+export function featureMistake(id,tries=1){
+  const look={crab:'몸 앞쪽에 무엇이 달려 있는지, 다리가 어느 쪽으로 뻗었는지 봐.',skipper:'눈이 어디에 붙어 있는지, 몸 옆에 무엇이 달렸는지 봐.',reed:'땅속으로 뻗은 부분과 위로 자란 부분을 봐.'}[id]??'그림의 생김새를 하나씩 봐.';
+  return step3(tries,['그림을 다시 봐. 지금 고른 특징이 이 그림에서 보이니?',look,'「다시 보기」가 붙은 특징은 이 생물의 것이 아니야. 남은 것에서 골라 줘.']);
+}
+// 증거 연결에서 기록이나 이유가 어긋났을 때. 2번째부터 어느 쪽을 다시 볼지, 3번째에는 이어지는 장소를 알려 준다.
+export function linkMistake(index,stage,reason,tries=1){
+  const c=finalCases[index],stageOk=c.stage===stage,reasonOk=c.answer===reason;
+  return step3(tries,['상황 글을 다시 읽어요. 어느 조사에서 본 것과 닮았나요?',
+    stageOk?'조사 기록은 잘 골랐어요. 이유를 다시 골라 봐요.':reasonOk?'이유는 좋아요. 그 이유를 보여 주는 조사 기록을 다시 골라 봐요.':'조사 기록부터 다시 골라요. 상황에 나온 것을 어느 조사에서 봤나요?',
+    stageOk?'조사 기록은 맞아요. 그 조사에서 내가 직접 본 것을 말하는 이유를 골라요.':`이 상황은 「${chapters[c.stage-1].title}」에서 한 조사와 이어져요. 그 기록을 골라요.`]);
 }
 
 export function mountActivityFlow(app,ctx) {
@@ -109,6 +144,7 @@ export function mountActivityFlow(app,ctx) {
     app.querySelectorAll('.next-target').forEach(el=>el.classList.remove('next-target'));
     const [text,target]=playback.heating
       ?[playback.playing?'물의 변화를 관찰해요. 가열이 끝나면 결과를 골라요.':'잠시 멈췄어요. 이어 보기를 눌러요.',playback.playing?'#experiment-visual':'[data-autoplay]']
+      :route==='s5a'&&app.querySelector('[data-action="trace-guess"]')?['가까이 본 흔적이에요. 누구일지 예상해요.','.trace-guesses']
       :stageGuide(state);
     const hint=app.querySelector('#hint');
     if(hint)hint.textContent=message||text;
@@ -156,14 +192,14 @@ export function mountActivityFlow(app,ctx) {
   function heat() {
     Object.assign(playback,{heating:true,progress:0,playing:true});
     Object.assign(d,{view:'before',heated:false,seenBefore:true});
-    sound('heat');save();render();
+    sound('boil');save();render();
   }
   function tick() {
     if(disposed||!playback.playing)return;
     if(document.hidden||document.querySelector('dialog[open]')){stop();return;}
     if(playback.heating) {
       const now=performance.now();playback.progress=Math.min(1,playback.progress+(now-last)*playback.speed/3200);last=now;sync();
-      if(playback.progress===1){Object.assign(playback,{heating:false,playing:false});Object.assign(d,{heated:true,seenBefore:true,seenAfter:true,view:'after'});save();render();return;}
+      if(playback.progress===1){Object.assign(playback,{heating:false,playing:false});Object.assign(d,{heated:true,seenBefore:true,seenAfter:true,view:'after'});save();render();sound('reveal');return;}
     } else if(route==='s1a') {
       const stage=app.querySelector('.earth-observation');
       if(stage.dataset.mode==='loading'){schedule();return;}
@@ -196,7 +232,7 @@ export function mountActivityFlow(app,ctx) {
     } else if(route==='s5a') {
       const next=creatures.find(c=>!d.found.includes(c.id));
       playback.playing=false;
-      if(next){click(`[data-action="creature"][data-value="${next.id}"]`);sync();guide('확대한 생물의 특징을 직접 골라요. 다음 생물도 자동재생으로 찾을 수 있어요.');}
+      if(next){click(`[data-action="creature"][data-value="${next.id}"]`);sync();guide('가까이 본 흔적이에요. 누구일지 직접 예상해요. 다음 흔적도 자동재생으로 찾을 수 있어요.');}
       else stop('생물 관찰을 마쳤어요. 다음 · 비교하기를 눌러요.');
       return;
     }

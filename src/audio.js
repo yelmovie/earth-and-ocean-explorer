@@ -10,6 +10,8 @@ export function createAudio(getSettings) {
   const effects=new Map(), music=new Map(), steps=new Map(), battle=new Set();
   const musicFiles={main:'main-theme.mp3',final:'final-theme.mp3'};
   const effectNames=['click','scan','camera','drop','hint','success','retry','reward','heat'];
+  // 활동 조작음(2026-12-01, 같은 CC0 라이브러리): 칸 칠하기, 카드 집기, 가열 보글보글, 결과 드러남, 물 높이 저장, 기록 넘김, 단계 완료.
+  effectNames.push('paint','pickup','boil','reveal','water','page','ding');
   // Map villain cues (CC0, _shared/sfx-library-20261117): 퐁 → 첨벙 → 풍덩, then the villain bubbles away.
   const mapVolumes={'map-swing':.2,'map-hit-1':.3,'map-hit-2':.36,'map-hit-3':.5,'map-exit':.26,'map-appear':.16,'map-bump':.24,'map-victory':.24};
   // Achievement card cues (map-reward-cards.js, same CC0 library): fly in, reveal (the two rarest cards use the longer jingle), land in the slot, full set.

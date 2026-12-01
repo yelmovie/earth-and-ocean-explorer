@@ -194,6 +194,7 @@ try {
 
   for (const creature of creatures) {
     await click('creature', creature.id);
+    await click('trace-guess', creature.id);
     await page.locator(`[data-action="observe-feature"][data-creature="${creature.id}"][data-value="${creature.feature}"]`).click();
   }
   await click('next');

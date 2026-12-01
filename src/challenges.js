@@ -46,14 +46,17 @@ function walkStart(s){
  const record=recorded?'내 관측 기록 · A '+timeLabel(d.a)+' → B '+timeLabel(d.b)+' · 물이 '+(tideHeight(d.b)>tideHeight(d.a)?'높아졌어요':'낮아졌어요'):'관찰에서 두 순간을 저장하면 내 관측 기록이 여기에 보여요.';
  return '<div class="walk-start"><p class="walk-record">'+icon('book')+'<span>'+esc(record)+'</span></p><div class="challenge-options">'+walkPlans.map(([id,time,note],i)=>'<button class="challenge-option '+(walk.plan===id?'selected':'')+'" data-action="challenge-walk-plan" data-value="'+id+'" aria-pressed="'+(walk.plan===id)+'"><span class="option-key">'+(i+1)+'</span><span>'+time+'<small> · '+note+'</small></span></button>').join('')+'</div>'+button('기존 방식으로 하기','challenge-walk-flat','','text-button walk-switch')+'</div>';
 }
-function visual(task,n){
+function visual(task,n,response){
  if(scenes[task.art])return '<figure class="challenge-scene"><img src="'+illustration('challenge-'+task.art)+'" alt="'+scenes[task.art]+'" width="1200" height="900" decoding="async"></figure>';
- if(task.art==='ratio')return '<div class="ratio-grid" role="img" aria-label="지구 전체 면적을 같은 크기의 칸으로 단순화한 비교 그림. 물결 무늬는 바다, 점 무늬는 육지예요.">'+Array.from({length:20},(_,i)=>'<i aria-hidden="true" class="'+(i<14?'sea':'land')+'"></i>').join('')+'<p><span class="legend-sea">바다 · 물결</span><span class="legend-land">육지 · 점</span></p></div><p class="visual-caption">같은 크기의 칸으로 전체 넓이를 비교한 모형이에요.</p>';
+ // 친구가 고른 육지 세 곳(아시아·아프리카·오스트레일리아 안쪽)을 넓이가 같은 세계 지도에 핀으로 보여 준다. 자리는 1장 관찰 지점의 경도·위도(원통 정적도법: x=경도, y=sin 위도).
+ if(task.art==='friend-pins')return '<figure class="friend-map"><div class="friend-map-inner"><img src="'+illustration('area-world-map')+'" alt="넓이가 같게 그린 세계 지도. 친구가 고른 육지 세 곳에 핀이 꽂혀 있고, 나머지는 대부분 바다예요." width="900" height="450" decoding="async">'+[[79.2,14.6],[55.6,41.3],[87.5,71.1]].map(([x,y])=>'<img class="friend-pin" src="'+asset('map-ui/badge-pin')+'" alt="" style="left:'+x+'%;top:'+y+'%" decoding="async">').join('')+'</div></figure><p class="visual-caption">친구가 고른 세 곳이에요. 지도의 나머지 부분도 살펴봐요.</p>';
  if(['incoming','outgoing','tide'].includes(task.art)){
   const outgoing=task.art==='outgoing',same=task.id==='same-level',three=task.id==='time-order';
-  const heights=three?[30,75,30]:same?[30,30]:outgoing?[75,30]:[30,75];
-  const labels=three?['06:00','12:00','18:00']:same?['A · 앞선 기록','B · 나중 기록']:outgoing?['A · 12:00','B · 18:00']:task.art==='incoming'?['A · 06:00','B · 12:00']:['A · 앞선 기록','B · 나중 기록'];
-  return '<div class="challenge-tide-pair '+(three?'three-records':'')+'">'+heights.map((h,i)=>'<figure><figcaption>'+labels[i]+'</figcaption><svg viewBox="0 0 260 170" role="img" aria-label="'+(h===75?'물이 높아 같은 기둥과 바위가 더 잠긴 모습':'물이 낮아 같은 기둥과 바위가 더 드러난 모습')+'"><image class="tide-foreshore" href="'+asset('tide-foreshore')+'" width="260" height="170" preserveAspectRatio="xMidYMid slice"/><image href="'+illustration('tide-rock')+'" x="22" y="88" width="148" height="68"/><image href="'+illustration('tide-pole')+'" x="180" y="30" width="16" height="132" preserveAspectRatio="none"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#2a3f3a" stroke-width="4.5" opacity=".55"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#fff7df" stroke-width="2.5"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'V170H0Z" fill="#3299ad" opacity=".83"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'" fill="none" stroke="#e2ffff" stroke-width="3"/><path d="M14 155h27m85-10h33m54 12h25" stroke="#a1dadc" stroke-width="2"/></svg></figure>').join('')+'</div><p class="visual-caption">같은 기둥의 눈금과 바위의 드러난 부분을 살펴봐요.</p>';
+  const record={dawn:[30,'06:00'],morning:[75,'12:00'],noon:[30,'18:00']},placed=three&&Array.isArray(response)?response.filter(id=>record[id]):[];
+  const sequence=three?[...placed,...task.items.map(item=>item.id).filter(id=>!placed.includes(id))]:[];
+  const heights=three?sequence.map(id=>record[id][0]):same?[30,30]:outgoing?[75,30]:[30,75];
+  const labels=three?sequence.map(id=>record[id][1]):same?['A · 앞선 기록','B · 나중 기록']:outgoing?['A · 12:00','B · 18:00']:task.art==='incoming'?['A · 06:00','B · 12:00']:['A · 앞선 기록','B · 나중 기록'];
+  return '<div class="challenge-tide-pair '+(three?'three-records':'')+'">'+heights.map((h,i)=>'<figure'+(three&&i>=placed.length?' class="unplaced"':'')+'><figcaption>'+(three&&i<placed.length?'<b>'+(i+1)+'</b>':'')+labels[i]+'</figcaption><svg viewBox="0 0 260 170" role="img" aria-label="'+(h===75?'물이 높아 같은 기둥과 바위가 더 잠긴 모습':'물이 낮아 같은 기둥과 바위가 더 드러난 모습')+'"><image class="tide-foreshore" href="'+asset('tide-foreshore')+'" width="260" height="170" preserveAspectRatio="xMidYMid slice"/><image href="'+illustration('tide-rock')+'" x="22" y="88" width="148" height="68"/><image href="'+illustration('tide-pole')+'" x="180" y="30" width="16" height="132" preserveAspectRatio="none"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#2a3f3a" stroke-width="4.5" opacity=".55"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#fff7df" stroke-width="2.5"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'V170H0Z" fill="#3299ad" opacity=".83"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'" fill="none" stroke="#e2ffff" stroke-width="3"/><path d="M14 155h27m85-10h33m54 12h25" stroke="#a1dadc" stroke-width="2"/></svg></figure>').join('')+'</div><p class="visual-caption">'+(three?(placed.length?'내가 놓은 순서예요. 물 높이가 어떻게 이어지나요?':'섞여 있는 기록 사진이에요. 시각과 물 높이를 살펴봐요.'):'같은 기둥의 눈금과 바위의 드러난 부분을 살펴봐요.')+'</p>';
  }
  if(['life','poster'].includes(task.art))return '<div class="challenge-creatures">'+[['crab','게'],['skipper','짱뚱어'],['reed','갈대']].map(([id,label])=>'<figure><div>'+specimen(id)+'</div><figcaption>'+label+'</figcaption></figure>').join('')+'</div><p class="visual-caption">생김새와 움직임을 함께 살펴본 관찰 표본이에요.</p>';
  if(task.art==='lab'){
@@ -144,7 +147,7 @@ export function challengeScreen(s,n,step){
    </div>
    ${practice?'<div class="practice-banner">연습 · 관찰과 비교를 마치면 내 기록으로 저장돼요.</div>':''}
    <div class="challenge-layout">
-     <aside class="challenge-card challenge-observation" aria-label="관찰 자료">${visual(task,n)}</aside>
+     <aside class="challenge-card challenge-observation" aria-label="관찰 자료">${visual(task,n,response)}</aside>
      <div class="challenge-board challenge-card">
        <div class="challenge-board-heading"><nav class="challenge-progress" aria-label="현재 활동의 문제">${problems}</nav></div>
        ${board}${walkSwitch}${explanation}
@@ -174,7 +177,7 @@ export function handleChallenge(ctx){
  const {action,value,state:s,save,render,feedback,navigate}=ctx;
  if(action!=='challenge-check')cancelAutoAdvance();
  const base=/^s([1-5])b$/.exec(s.route);
- if(action==='complete'&&base&&baseStageValid(s,+base[1])&&areaReasonOk(s,+base[1])){save();navigate('s'+base[1]+'c');return true;}
+ if(action==='complete'&&base&&baseStageValid(s,+base[1])&&areaReasonOk(s,+base[1])){save();ctx.sound?.('ding');navigate('s'+base[1]+'c');return true;}
  if(!action.startsWith('challenge-'))return false;
  const v=ids(s);if(!v)return true;
  const {n,step,r,tasks,task,key}=v;

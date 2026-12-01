@@ -68,15 +68,23 @@ export function correctResponse(task,response){
  }
  return response&&typeof response==='object'&&!Array.isArray(response)&&task.items.every(x=>response[x.id]===x.answer)&&Object.keys(response).length===task.items.length;
 }
-// Only the learner's draft is shown after a missed judgment.
-export function mistakeHint(task,response){
+// 틀린 횟수에 따라 도움을 늘린다(2026-12-01). 1번째는 다시 볼 곳, 2번째는 견줄 단서(task.clue),
+// 3번째부터는 절반을 함께 푼다: 틀린 보기·카드에 표시(wrong)를 붙이거나 첫 카드를 알려 준다. 정답 자체는 말하지 않는다.
+export function mistakeHint(task,response,tries=1){
  if(correctResponse(task,response))return null;
- if(['sort','match'].includes(task.type))return {wrong:[],text:'카드를 다시 눌러요. 카드의 특징을 내가 고른 칸의 기준과 비교해요.'};
- if(task.type==='multi'&&Array.isArray(response))return {wrong:[],text:'고른 보기마다 자료에서 관찰한 근거가 있는지 확인해요.'};
- if(task.type==='order'&&task.before?.length&&Array.isArray(response))return {wrong:[],text:'예상과 조건 맞추기가 모두 가열 전인지, 남은 물질은 가열이 끝난 뒤 비교했는지 살펴봐요.'};
- if(task.type==='order'&&Array.isArray(response))return {wrong:[],text:'관찰 자료에서 이웃한 두 장면을 찾아요. 두 카드 사이에서 무엇이 바뀌었는지 비교해요.'};
- if(task.type==='choice'&&response!==undefined)return {wrong:[],text:'고른 답이 관찰 자료와 맞는지 다시 살펴봐요.'};
- return null;
+ const cards=['sort','match'].includes(task.type);
+ if(!cards&&response===undefined)return null;
+ if(!cards&&task.type!=='choice'&&!Array.isArray(response))return null;
+ if(tries>=3){
+  if(cards)return {wrong:task.items.filter(item=>response?.[item.id]&&response[item.id]!==item.answer).map(item=>item.id),text:'「다시 보기」가 붙은 카드만 다른 칸으로 옮겨요.'};
+  if(task.type==='order')return {wrong:[],text:`첫 카드는 「${task.items.find(item=>item.id===task.answer[0]).label}」예요. 그다음 카드를 이어서 골라요.`};
+  return {wrong:task.type==='multi'?response.filter(id=>!task.answer.includes(id)):[response],text:'「다시 보기」가 붙은 보기는 아니에요. 남은 보기에서 골라요.'};
+ }
+ if(tries===2&&task.clue)return {wrong:[],text:task.clue};
+ if(cards)return {wrong:[],text:'카드에 적힌 말을 한 장씩 다시 읽어요. 어느 칸 이름과 어울리나요?'};
+ if(task.type==='order')return {wrong:[],text:task.before?.length?'카드를 처음부터 다시 봐요. 가열하기 전에 할 일과 가열한 뒤에 할 일을 나눠요.':'왼쪽 그림을 다시 봐요. 가장 먼저 올 카드는 무엇일까요?'};
+ if(task.type==='multi')return {wrong:[],text:'왼쪽 그림을 다시 봐요. 그림과 맞지 않는 보기가 섞여 있어요.'};
+ return {wrong:[],text:'왼쪽 그림을 다시 봐요. 고른 답이 그림과 맞나요?'};
 }
 // firstTry: 처음 낸 답이 맞은 문제, missed: 한 번이라도 틀린 문제(2026-11-21, 반복 선택과 첫 시도 정답을 구분). 옛 저장에는 없으면 빈 목록.
 export const freshResearch=()=>Object.fromEntries([1,2,3,4,5].map(n=>[n,{answers:{},solved:[],firstTry:[],missed:[],c:0,d:0}]));

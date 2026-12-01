@@ -64,16 +64,30 @@ test('content revisions preserve recorded character lines and final answer keys'
   assert.match(outgoing.prompt, /A 12:00보다 B 18:00/);
   assert.match(outgoing.why, /썰물/);
 });
-test('a wrong complete answer points at what to recheck without revealing the answer',async()=>{
+test('wrong answers get stepped help: where to look, a clue, then half solved, never the answer',async()=>{
   const { mistakeHint }=await import('../src/challenge-data.js');
   for(const tasks of Object.values(challenges))for(const t of tasks){
+    let wrong;
     if(['sort','match'].includes(t.type)){
-      const wrong=Object.fromEntries(t.items.map((x,i)=>[x.id,i===0?t.bins.find(b=>b.id!==x.answer).id:x.answer]));
-      const h=mistakeHint(t,wrong);assert.deepEqual(h.wrong,[],t.id);assert.match(h.text,/칸의 기준과 비교/);
-      for(const bin of t.bins)assert.ok(!h.text.includes(bin.label)||t.items[0].label.includes(bin.label),`${t.id} hint does not name the right bin`);
+      wrong=Object.fromEntries(t.items.map((x,i)=>[x.id,i===0?t.bins.find(b=>b.id!==x.answer).id:x.answer]));
+      assert.deepEqual(mistakeHint(t,wrong,3).wrong,[t.items[0].id],t.id);
       assert.equal(mistakeHint(t,Object.fromEntries(t.items.map(x=>[x.id,x.answer]))),null);
+    }else if(t.type==='multi'){
+      const bad=t.options.find(o=>!t.answer.includes(o.id)).id;wrong=[t.answer[0],bad];
+      assert.deepEqual(mistakeHint(t,wrong,3).wrong,[bad],t.id);
+    }else if(t.type==='order'){
+      wrong=[...t.answer];const i=t.before?.length?1:0;[wrong[i],wrong[i+1]]=[wrong[i+1],wrong[i]];
+      assert.ok(mistakeHint(t,wrong,3).text.includes(t.items.find(x=>x.id===t.answer[0]).label),t.id);
+    }else{
+      wrong=t.options.find(o=>o.id!==t.answer).id;
+      assert.deepEqual(mistakeHint(t,wrong,4).wrong,[wrong],t.id);
+      assert.ok(!mistakeHint(t,wrong,3).wrong.includes(t.answer));
     }
-    if(t.type==='multi'){const bad=t.options.find(o=>!t.answer.includes(o.id)).id;const h=mistakeHint(t,[t.answer[0],bad]);assert.deepEqual(h.wrong,[]);assert.match(h.text,/관찰한 근거/);}
-    if(t.type==='order'){const swapped=[...t.answer],i=t.before?.length?1:0;[swapped[i],swapped[i+1]]=[swapped[i+1],swapped[i]];assert.match(mistakeHint(t,swapped).text,t.before?.length?/가열 전/:/두 카드 사이/);}
+    const [first,second,third]=[1,2,3].map(n=>mistakeHint(t,wrong,n));
+    assert.deepEqual(first.wrong,[],t.id);assert.deepEqual(second.wrong,[],t.id);
+    assert.equal(second.text,t.clue,`${t.id} second help is the clue`);
+    assert.equal(new Set([first.text,second.text,third.text]).size,3,`${t.id} help changes each time`);
+    // 정답 보기의 글이나 정답 칸 이름을 힌트 글로 말하지 않는다.
+    if(t.options)for(const h of [first,third])for(const a of [].concat(t.answer))assert.ok(!h.text.includes(t.options.find(o=>o.id===a).label),t.id);
   }
 });

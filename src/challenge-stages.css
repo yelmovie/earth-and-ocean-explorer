@@ -487,6 +487,7 @@
   outline-offset: 3px;
 }
 #app .challenge-page .challenge-item.recheck small { color: #8a4214; font-weight: 800; }
+#app .challenge-page .challenge-option .option-recheck { margin-left: auto; padding-left: 8px; color: #8a4214; font-size: .82em; font-weight: 800; white-space: nowrap; }
 
 /* 4장 적용 문제의 출발 전 카드(3D 탐사길 걷기). */
 #app #main .learning .challenge-board .walk-start { display: grid; flex: 1; gap: 8px; min-height: 0; align-content: center; }

@@ -10,6 +10,10 @@ import { WALK_TASK, walkResponse, walkHint } from './tide-walk-rules.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button=(text,action,value='',cls='',disabled=false)=>'<button class="'+cls+'" data-action="'+action+'" data-value="'+esc(value)+'"'+(cls.includes('primary')?' aria-describedby="challenge-guidance"':'')+' '+(disabled?'disabled':'')+'>'+text+'</button>';
 const selected=new Map();const errors=new Set();
+// 문제마다 틀린 횟수(이번 방문 동안만). 힌트 단계(mistakeHint)를 고른다. 저장하지 않는다.
+const fails=new Map();
+// 세 번째부터 가려 준 보기(고르기 문제). 답을 바꿔도 표시가 남아야 남은 보기에서 고를 수 있다.
+const ruledOut=new Map();
 const ids=s=>{const m=/^s([1-5])([cd])$/.exec(s.route);if(!m)return null;const n=+m[1],step=m[2],r=s.research[n],tasks=pageChallenges(n,step),task=tasks[r[step]??0];return {n,step,r,tasks,task,key:n+'-'+task.id};};
 const needsTideReview=(s,n)=>n===4&&!s.completed.includes(n)&&s.drafts[n].a!==null&&s.drafts[n].b!==null&&!tideIntervalDirection(s.drafts[n].a,s.drafts[n].b);
 const scenes={
@@ -82,7 +86,7 @@ function progressText(task,response){
 function interaction(task,response,key,wrong=new Set()){
  if(task.type==='choice'||task.type==='multi')return '<div class="challenge-options" role="group" aria-label="보기">'+shuffled(task.options,'opt:'+key).map(o=>{
   const chosen=task.type==='multi'?(response??[]).includes(o.id):response===o.id;
-  return '<button class="challenge-option '+(chosen?'selected':'')+(wrong.has(o.id)?' recheck':'')+'" data-action="challenge-answer" data-value="'+esc(o.id)+'" aria-pressed="'+chosen+'">'+icon(chosen?'check':'circle')+'<span>'+esc(o.label)+'</span></button>';
+  return '<button class="challenge-option '+(chosen?'selected':'')+(wrong.has(o.id)?' recheck':'')+'" data-action="challenge-answer" data-value="'+esc(o.id)+'" aria-pressed="'+chosen+'">'+icon(chosen?'check':'circle')+'<span>'+esc(o.label)+'</span>'+(wrong.has(o.id)?'<small class="option-recheck">다시 보기</small>':'')+'</button>';
  }).join('')+'</div>';
  if(task.type==='order')return '<div class="challenge-sequence" aria-label="내가 만든 순서">'+(response??[]).map((id,i)=>'<div><b>'+(i+1)+'</b>'+esc(task.items.find(x=>x.id===id)?.label)+'</div>').join('')+'</div><div class="challenge-items">'+shuffled(task.items,'ord:'+key).map(item=>button(esc(item.label),'challenge-order',item.id,'challenge-item',(response??[]).includes(item.id))).join('')+'</div>'+button('마지막 카드 되돌리기','challenge-undo','','text-button',!(response??[]).length);
  const current=activeItem(task,response,key);
@@ -117,7 +121,7 @@ export function challengeScreen(s,n,step){
  const chapter=chapters[n-1],r=s.research[n],tasks=pageChallenges(n,step),index=r[step]??0,task=tasks[index],key=n+'-'+task.id;
  const response=r.answers[task.id],solved=r.solved.includes(task.id)&&correctResponse(task,response);
  const done=pageReady(s,n,step),practice=!baseStageValid(s,n),walkOn=walking(s,task,solved);
- const hint=!solved&&errors.has(key)?mistakeHint(task,response):null;
+ const hint=!solved&&errors.has(key)?mistakeHint(task,response,fails.get(key)??1):null;
  const status=walkOn?'':solved?icon('check')+' '+successGuide(s,n,step):hint?esc(hint.text):progressText(task,response);
  const prompt=walkOn?'06:00에 나가요. 언제쯤 데크로 돌아올까요?':task.prompt;
  const tabs=['a','b','c','d'].map((p,i)=>{
@@ -128,7 +132,7 @@ export function challengeScreen(s,n,step){
    (r.solved.includes(t.id)?icon('check'):'')+`<b>${i+1}<span class="sr-only">번 문제</span></b>`,
    'challenge-task',i,i===index?'active':''
  )).join('');
- const board=walkOn?walkStart(s):interaction(task,response,key,new Set(hint?.wrong??[]));
+ const board=walkOn?walkStart(s):interaction(task,response,key,new Set([...(hint?.wrong??[]),...(solved?[]:ruledOut.get(key)??[])]));
  const walkSwitch=!walkOn&&task.id===WALK_TASK&&walkAvailable(s)
    ?button(solved?'탐사길 다시 걷기':'탐사길 걷기로 하기','challenge-walk-3d','','text-button walk-switch'):'';
  const explanation=solved&&!walkOn&&task.why
@@ -209,10 +213,12 @@ export function handleChallenge(ctx){
   if(correctResponse(task,r.answers[task.id])){
    if(!r.solved.includes(task.id))r.solved.push(task.id);
    firstTryMark(r,task.id,true);
-   errors.delete(key);return true;
+   errors.delete(key);fails.delete(key);ruledOut.delete(key);return true;
   }
   firstTryMark(r,task.id,false);
-  errors.add(key);s.revised++;return false;
+  errors.add(key);fails.set(key,(fails.get(key)??0)+1);s.revised++;
+  if(['choice','multi'].includes(task.type))ruledOut.set(key,new Set([...(ruledOut.get(key)??[]),...(mistakeHint(task,r.answers[task.id],fails.get(key))?.wrong??[])]));
+  return false;
  }
  if(changed){
   if(previous===JSON.stringify(r.answers[task.id])){render();return true;}
@@ -220,7 +226,7 @@ export function handleChallenge(ctx){
   const ready=responseComplete(task,r.answers[task.id]),correct=ready?check():false;
   save();
   // Tone first, then render so the status keeps its key-idea markup.
-  if(ready)feedback(correct?successGuide(s,n,step):(mistakeHint(task,r.answers[task.id])?.text??'관찰 단서를 보고 고쳐 봐요.')+' 선택을 바꾸면 바로 확인돼요.',correct);
+  if(ready)feedback(correct?successGuide(s,n,step):mistakeHint(task,r.answers[task.id],fails.get(key)??1)?.text??'왼쪽 그림을 다시 봐요.',correct);
   render();
   if(ready&&correct&&(!pageReady(s,n,step)||step==='c'))scheduleAutoAdvance(ctx,n,step,s.route);
   else if(['challenge-bin','challenge-drop','challenge-order'].includes(action))ctx.sound?.('drop');
@@ -230,7 +236,7 @@ export function handleChallenge(ctx){
  if(action==='challenge-check'){
   if(!responseComplete(task,r.answers[task.id])){feedback('답을 모두 고르면 바로 확인돼요.');return true;}
   if(r.solved.includes(task.id)&&correctResponse(task,r.answers[task.id]))return true;
-  const correct=check();save();feedback(correct?successGuide(s,n,step):'관찰 단서를 보고 답을 고쳐 봐요.',correct);render();if(correct&&(!pageReady(s,n,step)||step==='c'))scheduleAutoAdvance(ctx,n,step,s.route);return true;
+  const correct=check();save();feedback(correct?successGuide(s,n,step):mistakeHint(task,r.answers[task.id],fails.get(key)??1)?.text??'왼쪽 그림을 다시 봐요.',correct);render();if(correct&&(!pageReady(s,n,step)||step==='c'))scheduleAutoAdvance(ctx,n,step,s.route);return true;
  }
  if(action==='challenge-next'){
   if(r.solved.includes(task.id)&&correctResponse(task,r.answers[task.id])){selected.delete(key);r[step]=Math.min(tasks.length-1,r[step]+1);save();render();}

@@ -138,8 +138,16 @@ try {
   assert.equal(await page.locator('[data-action="complete"]').isDisabled(),true);
   await choose('areaReason', 'same');
   assert.equal(await page.locator('[data-action="complete"]').isEnabled(),true);
+  // 틀리게 내면 두 번까지는 도움만 받는다: 1번째는 다시 볼 곳, 2번째는 다시 볼 칸에 테두리. 정답은 아직 보이지 않는다.
   await click('complete');
-  // A wrong answer is shown once with blinking corrections, then the learner moves on to the challenge.
+  assert.match(await page.locator('#hint').innerText(),/지도를 다시 봐요/);
+  assert.equal(await page.locator('.area-cell.reveal, .area-cell.recheck').count(),0);
+  await click('complete');
+  assert.match(await page.locator('#hint').innerText(),/테두리가 생긴 칸 1개/);
+  assert.equal(await page.locator('.area-cell.recheck').getAttribute('data-value'),String(landCells[0]));
+  assert.equal((await saved()).drafts[1].cells.includes(String(landCells[0])),false,'the outlined cell is left for the learner');
+  await click('complete');
+  // The third wrong answer is shown once with blinking corrections, then the learner moves on to the challenge.
   await page.locator('.area-cell.reveal').first().waitFor();
   assert.equal(await page.locator('.area-cell.reveal').count(),1,'only the missed land cell blinks');
   assert.equal(await page.locator('.question-step.reveal').count(),2);

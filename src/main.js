@@ -26,7 +26,7 @@ if((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcu
 const loadConcepts = () => import('./concepts.js');
 import { mountInteractions } from './interactions.js';
 import { chapters, sites, terrains, creatures, routes, asset, tideHeight, finalCases } from './data.js';
-import { freshState, loadState, saveState, selectFinalCase, recordPrediction, recordTideObservation, tideIntervalDirection, previewState, aReady, canAccess, completeStage, allLinked, linkEvidence, earthProgress, areaReasonOk, baseStageValid, revealArea } from './state.js';
+import { freshState, loadState, saveState, selectFinalCase, recordPrediction, recordTideObservation, tideIntervalDirection, previewState, aReady, canAccess, completeStage, allLinked, linkEvidence, earthProgress, areaReasonOk, baseStageValid, revealArea, areaCellsWrong } from './state.js';
 import { home, hub, learning, report, link, ending, certificate, recordDetail, tideScene, esc, character } from './screens.js';
 import { icon } from './icons.js';
 import { openStoryVideo } from './story-video.js';
@@ -176,7 +176,7 @@ async function render(){
   cleanupInteractions?.();cleanupInteractions=null;cleanupChallenges?.();cleanupChallenges=null;controller?.dispose();controller=null;const ticket=++epoch;const r=state.route,m=/^s([1-5])([abcd])$/.exec(r);
   if(r==='link')restoreLinkDraft();
   audioPlayer.music(r==='ending'||r==='certificate'?'final':'main');
-  let content=r==='home'?home(state):r==='hub'?hub(state):m?learning(state,+m[1],m[2],{areaReveal:local.areaReveal,traceGuess:local.traceGuess,featureMissed:local.featureMissed}):r==='report'?report(state):r==='link'?link(state,{caseIndex:state.finalDraft.caseIndex,linkStage:state.finalDraft.stage,linkReason:state.finalDraft.reason}):r==='ending'?ending(state):certificate(state);
+  let content=r==='home'?home(state):r==='hub'?hub(state):m?learning(state,+m[1],m[2],{areaReveal:local.areaReveal,areaCheck:local.areaCheck,traceGuess:local.traceGuess,featureMissed:local.featureMissed}):r==='report'?report(state):r==='link'?link(state,{caseIndex:state.finalDraft.caseIndex,linkStage:state.finalDraft.stage,linkReason:state.finalDraft.reason}):r==='ending'?ending(state):certificate(state);
   const bg=r==='home'?'home':m?chapters[+m[1]-1].asset:r==='ending'?'ending':'terrace';
   document.body.classList.toggle('title-font',r==='home');
   app.className=`app route-${r}`;app.style.setProperty('--scene',`url("${asset(bg)}")`);
@@ -540,7 +540,7 @@ document.addEventListener('click',async e=>{
   if(action==='travel'){controller?.travel?.(+value-1);return;}
   if(action==='enter'){navigate(`s${value}a`);return;}
   if(action==='choose'){updateField(button.dataset.field,value);tone();return;}
-  if(action==='area-cell'){const cells=state.drafts[1].cells,i=cells.indexOf(value);if(i<0)cells.push(value);else cells.splice(i,1);save();render();sound('paint');return;}
+  if(action==='area-cell'){const cells=state.drafts[1].cells,i=cells.indexOf(value);if(i<0)cells.push(value);else cells.splice(i,1);if(local.areaCheck)local.areaCheck=local.areaCheck.filter(cell=>String(cell)!==value);save();render();sound('paint');return;}
   if(action==='site'){observeSite(value,e.isTrusted&&e.detail===0);return;}
   if(action==='earth-close'){closeEarthCard(true);return;}
   if(action==='earth-reset'){closeEarthCard();controller?.home();return;}
@@ -580,7 +580,12 @@ document.addEventListener('click',async e=>{
   if(action==='complete'){
     if(!aReady(state,n)){feedback('연습 화면이야. 앞의 관찰을 완료해야 실제 증거로 저장할 수 있어.');return;}
     // 1장 비교는 틀려도 정답을 한 번 반짝여 보여 주고 도전으로 넘어간다.
-    if(n===1&&!(baseStageValid(state,1)&&areaReasonOk(state,1))){if(local.areaReveal)return;state.revised++;local.areaReveal=revealArea(state.drafts[1]);save();render();feedback('정답을 보여 줄게. 반짝이는 칸과 질문이 고친 곳이야.');const route=state.route;setTimeout(()=>{if(state.route===route)navigate('s1c');},matchMedia('(prefers-reduced-motion: reduce)').matches?1500:3200);return;}
+    // 1장 비교: 두 번까지는 다시 볼 곳과 단서만 준다(2번째에는 다시 볼 칸에 테두리). 세 번째에 정답을 한 번 반짝여 보여 주고 도전으로 넘어간다.
+    if(n===1&&!(baseStageValid(state,1)&&areaReasonOk(state,1))&&!local.areaReveal&&(local.areaFails??0)<2){
+      state.revised++;local.areaFails=(local.areaFails??0)+1;const wrong=areaCellsWrong(state.drafts[1]);
+      local.areaCheck=local.areaFails>=2?wrong:[];save();render();feedback(stageMistake(state,1,local.areaFails));if(!wrong.length)openWrongStep(1);return;
+    }
+    if(n===1&&!(baseStageValid(state,1)&&areaReasonOk(state,1))){if(local.areaReveal)return;state.revised++;local.areaCheck=[];local.areaReveal=revealArea(state.drafts[1]);save();render();feedback('정답을 보여 줄게. 반짝이는 칸과 질문이 고친 곳이야.');const route=state.route;setTimeout(()=>{if(state.route===route)navigate('s1c');},matchMedia('(prefers-reduced-motion: reduce)').matches?1500:3200);return;}
     if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;save();local.stageFails=(local.stageFails??0)+1;feedback(stageMistake(state,n,local.stageFails));openWrongStep(n);return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
   }
   if(action==='case'){clearTimeout(linkTimer);if(selectFinalCase(state,+value)){save();render();}return;}

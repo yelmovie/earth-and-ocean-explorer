@@ -100,6 +100,10 @@ test('the area comparison paints equal-area cells, counts them, then asks which 
  assert.doesNotMatch(html,/class="area-cell[^"]*reveal|area-clue|data-action="area-cell"[^>]*disabled/,'nothing is revealed before checking');
  s.drafts[1].conclusion='sea';
  assert.match(learning(s,1,'b'),/<details class="question-step" name="area-result" open><summary><span class="area-step" aria-hidden="true">3<\/span>/);
+ // 두 번째로 틀리면 다시 볼 칸에만 테두리가 생기고, 칸은 그대로 누를 수 있다.
+ html=learning(s,1,'b',{areaCheck:[+landCells[0]]});
+ assert.equal((html.match(/class="area-cell[^"]* recheck"/g)||[]).length,1);assert.match(html,/, 다시 볼 칸"/);
+ assert.doesNotMatch(html,/data-action="area-cell"[^>]*disabled|area-clue/);
  // After a wrong check the corrected cells and questions blink, everything is locked and both questions stay open.
  html=learning(s,1,'b',{areaReveal:{cells:[+landCells[0]],fields:['areaReason']}});
  assert.equal((html.match(/class="area-cell[^"]* reveal"/g)||[]).length,1);

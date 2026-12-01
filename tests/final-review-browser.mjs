@@ -56,7 +56,7 @@ try{
  await click('atmosphere');await click('next');
  const landCells=[...AREA_GRID.cells].flatMap((k,i)=>k==='L'?[i]:[]),seaCell=AREA_GRID.cells.indexOf('S');
  for(const i of [...landCells,seaCell])await page.locator(`[data-action="area-cell"][data-value="${i}"]`).tap();
- await choose('conclusion','sea');await choose('areaReason','twice');await denseLayout('01-painted');await click('complete');
+ await choose('conclusion','sea');await choose('areaReason','twice');await denseLayout('01-painted');await click('complete');assert.equal(await page.locator('.area-cell.reveal').count(),0);await click('complete');assert.equal(await page.locator('.area-cell.recheck').getAttribute('data-value'),String(seaCell));await denseLayout('01-recheck');await click('complete');
  assert.equal(await page.locator('.area-cell.reveal').count(),1);assert.equal(await page.locator('.area-cell.reveal').getAttribute('data-value'),String(seaCell));assert.equal(await page.locator('[data-action="area-cell"]:not([disabled])').count(),0);await shot('01-reveal');
  await page.locator('#app.route-s1c').waitFor();assert.equal((await saved()).drafts[1].cells.includes(String(seaCell)),false);note('1장 2D·대기 미완 표시·틀린 칸만 반짝여 정답 보여 주고 도전으로 이동');
  // Automatic WebGL-unavailable fallback, independent of the settings switch.

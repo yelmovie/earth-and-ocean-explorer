@@ -148,8 +148,8 @@ function earthObservation(d) {
 function areaCompare(d,review) {
   const total=AREA_GRID.cells.length,land=d.cells.length,sea=total-land;
   // 틀리게 냈을 때만 있다: 고친 칸과 고친 질문을 반짝인 뒤 main.js가 도전으로 넘긴다. 두 질문을 함께 펼치려고 그동안 name(하나만 펼침)을 뗀다.
-  const reveal=review.areaReveal,fixed=new Set(reveal?.cells||[]),fixedField=new Set(reveal?.fields||[]);
-  const cells=Array.from({length:total},(_,i)=>{const on=d.cells.includes(String(i));return `<button type="button" class="area-cell${on?' land':''}${fixed.has(i)?' reveal':''}" data-action="area-cell" data-value="${i}" aria-pressed="${on}" aria-label="${Math.floor(i/AREA_GRID.cols)+1}째 줄 ${i%AREA_GRID.cols+1}째 칸${on?', 육지로 칠함':''}"${reveal?' disabled':''}></button>`;}).join('');
+  const reveal=review.areaReveal,fixed=new Set(reveal?.cells||[]),fixedField=new Set(reveal?.fields||[]),check=new Set(review.areaCheck||[]);
+  const cells=Array.from({length:total},(_,i)=>{const on=d.cells.includes(String(i));return `<button type="button" class="area-cell${on?' land':''}${fixed.has(i)?' reveal':''}${check.has(i)?' recheck':''}" data-action="area-cell" data-value="${i}" aria-pressed="${on}" aria-label="${Math.floor(i/AREA_GRID.cols)+1}째 줄 ${i%AREA_GRID.cols+1}째 칸${on?', 육지로 칠함':''}${check.has(i)?', 다시 볼 칸':''}"${reveal?' disabled':''}></button>`;}).join('');
   const tiles=Array.from({length:total},(_,i)=>`<i class="${i<sea?'area-sea':'area-land'}"></i>`).join('');
   const step=(n,field,title,options)=>`<details class="question-step${fixedField.has(field)?' reveal':''}"${reveal?'':' name="area-result"'} ${reveal||(field==='conclusion'?!d.conclusion:d.conclusion)?'open':''}><summary><span class="area-step" aria-hidden="true">${n}</span>${title} ${d[field]?'✓':''}</summary>${choose(field,options,d[field])}</details>`;
   return `<div class="work-panel area-paint${reveal?' revealing':''}">

@@ -180,6 +180,16 @@ test('base-stage, feature and link mistakes get three different steps of help', 
   assert.match(stageMistake(s, 4, 3), /A 06:00보다 B 12:00에 바위가 더 많이 잠겼어요/);
   s.drafts[4].direction = 'up';
   assert.doesNotMatch(stageMistake(s, 4, 3), /밀물|썰물/, 'the concept name is left for the learner');
+  // 1장 비교: 칸 → 어느 쪽이 넓은지 → 몇 배인지 순서로, 아직 틀린 곳에 맞춰 말한다. 정답 보기의 글은 말하지 않는다.
+  const { AREA_GRID } = await import('../src/data.js');
+  const land = [...AREA_GRID.cells].flatMap((k, i) => k === 'L' ? [String(i)] : []);
+  Object.assign(s.drafts[1], { cells: land.slice(1), conclusion: 'land', areaReason: 'same' });
+  assert.match(stageMistake(s, 1, 1), /지도를 다시 봐요/); assert.match(stageMistake(s, 1, 2), /테두리가 생긴 칸 1개/);
+  s.drafts[1].cells = land;
+  assert.match(stageMistake(s, 1, 1), /어느 쪽이 더 많나요/); assert.match(stageMistake(s, 1, 2), /바다는 40칸, 육지는 10칸/);
+  s.drafts[1].conclusion = 'sea';
+  assert.match(stageMistake(s, 1, 2), /육지 10칸을 두 번 더하면 20칸/);
+  for (const tries of [1, 2]) assert.doesNotMatch(stageMistake(s, 1, tries), /두 배보다 많아|바다가 육지보다 넓어/);
   for (const id of ['crab', 'skipper', 'reed']) assert.equal(new Set([1, 2, 3].map(t => featureMistake(id, t))).size, 3);
   const c = finalCases[0];
   assert.match(linkMistake(0, c.stage, (c.answer + 1) % 3, 2), /조사 기록은 잘 골랐어요/);

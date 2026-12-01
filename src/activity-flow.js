@@ -1,5 +1,5 @@
-import { sites, terrains, creatures, chapters, finalCases, timeLabel, tideHeight } from './data.js';
-import { aReady, recordTideObservation, tideIntervalDirection } from './state.js';
+import { sites, terrains, creatures, chapters, finalCases, timeLabel, tideHeight, AREA_GRID } from './data.js';
+import { aReady, recordTideObservation, tideIntervalDirection, areaCellsWrong } from './state.js';
 import { icon } from './icons.js';
 
 const playable = new Set(['s1a', 's2a', 's2b', 's3a', 's4a', 's4b', 's5a']);
@@ -101,6 +101,13 @@ const step3=(tries,lines)=>lines[Math.min(3,Math.max(1,tries))-1];
 // 비교 단계(2~5장)에서 틀린 설명을 냈을 때. 어느 물음이 어긋났는지 보고 그 물음에 맞는 말을 고른다.
 export function stageMistake(state,n,tries=1){
   const d=state.drafts[n];
+  // 1장 비교(2026-12-01): 두 번까지는 도움만 주고, 세 번째에 main.js가 정답을 보여 주고 넘긴다. 2번째에는 다시 볼 칸에 테두리가 생긴다.
+  if(n===1){
+    const wrong=areaCellsWrong(d).length,land=d.cells.length,sea=AREA_GRID.cells.length-land;
+    if(wrong)return step3(tries,['지도를 다시 봐요. 땅이 절반보다 많은 칸만 칠했나요?',`테두리가 생긴 칸 ${wrong}개를 다시 봐요. 칠할지 지울지 지도를 보고 정해요.`,`테두리가 생긴 칸 ${wrong}개를 다시 봐요. 칠할지 지울지 지도를 보고 정해요.`]);
+    if(d.conclusion!=='sea')return step3(tries,['위쪽 칸 그림을 봐요. 바다 칸과 육지 칸 가운데 어느 쪽이 더 많나요?',`바다는 ${sea}칸, 육지는 ${land}칸이에요. 칸이 많은 쪽이 더 넓어요.`,`바다는 ${sea}칸, 육지는 ${land}칸이에요. 칸이 많은 쪽이 더 넓어요.`]);
+    return step3(tries,['바다 칸 수와 육지 칸 수를 세어 견줘 봐요.',`육지 ${land}칸을 두 번 더하면 ${land*2}칸이에요. 바다 ${sea}칸은 그보다 많나요?`,`육지 ${land}칸을 두 번 더하면 ${land*2}칸이에요. 바다 ${sea}칸은 그보다 많나요?`]);
+  }
   if(n===2)return d.residue!=='sea'
     ?step3(tries,['「가열 후 보기」를 눌러 두 그릇의 바닥을 다시 봐요.','바닥에 흰 것이 뚜렷하게 보이는 그릇은 하나일까요, 둘일까요?','육지의 물 그릇 바닥은 거의 비어 있어요. 바닷물 그릇 바닥과 견줘 봐요.'])
     :step3(tries,['「가열 전 보기」로 돌아가 봐요. 그때 바닷물 속에 흰 것이 보였나요?','가열 장치는 두 그릇에 똑같이 있었어요. 그런데 흰 물질은 한쪽에만 뚜렷해요.','물이 날아가기 전에는 안 보였고, 날아간 뒤에 보였어요. 흰 물질은 처음부터 어디에 있었을까요?']);

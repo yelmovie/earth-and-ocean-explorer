@@ -62,3 +62,29 @@ body .photo-pin img { display: block; width: 100%; height: 100%; object-fit: con
 
 /* 1장 비교: 두 번째로 틀리면 다시 볼 칸에 점선 테두리(정답은 알려 주지 않는다. 칠할지 지울지는 학생이 정한다). */
 #app #main .learning .area-grid .area-cell.recheck { outline: 4px dashed #b2401f; outline-offset: -5px; z-index: 1; }
+
+/* 120점 고도화(2026-12-01 밤): 5장 도전·적용의 세 생물 그림과 2장 도전·적용의 비커 모형이 관찰 카드의 빈 높이를 쓰게 키운다(주인공 대상을 크게).
+   높이 620px 이하 화면은 예전 크기 그대로. */
+@media (min-height: 621px) {
+  #app #main .learning .challenge-observation .challenge-creatures figure > div { height: clamp(120px, 38vh, 380px); aspect-ratio: auto; }
+  #app .challenge-page .lab-model-glass { height: clamp(150px, 34vh, 330px); }
+}
+
+/* 해 보기 전에 예상 고르기(120점 L1, 2026-12-01): 1·3·4장 첫 조작 전 카드. 고르기 전까지 활동은 흐리게 두고 누르지 않게 한다. 자동재생 중에는 숨긴다. */
+#app #main .learning .activity.predicting { position: relative; }
+#app #main .learning .activity.predicting > :not(.predict-card) { opacity: .35; pointer-events: none; filter: saturate(.6); }
+#app #main .learning .predict-card { position: absolute; z-index: 20; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 24px)); padding: 18px 20px; border: 3px solid var(--teal); border-radius: 18px; background: var(--paper); box-shadow: 0 10px 28px rgb(0 0 0 / .22); }
+#app #main .learning .predict-card p { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: clamp(18px, 1.8vw, 22px); font-weight: 800; line-height: 1.35; color: var(--ink); word-break: keep-all; }
+#app #main .learning .predict-card p svg { flex: none; width: 26px; height: 26px; }
+#app #main .learning .predict-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+#app #main .learning .predict-choices .choice { min-height: 56px; justify-content: center; font-size: clamp(17px, 1.6vw, 20px); }
+#app.activity-playing #main .learning .predict-card { display: none; }
+#app.activity-playing #main .learning .activity.predicting > * { opacity: 1; pointer-events: auto; filter: none; }
+@media (max-height: 520px) {
+  #app #main .learning .predict-card { padding: 10px 14px; }
+  #app #main .learning .predict-card p { margin-bottom: 8px; font-size: 17px; }
+  #app #main .learning .predict-choices .choice { min-height: 48px; font-size: 16px; }
+}
+
+/* 120점 고도화: 폰 가로(915×412)에서 4장 적용 2의 「탐사길 걷기로 하기」 아랫부분이 고정된 아래 줄(z-index 4)에 덮여 가운데를 눌러도 버튼이 안 눌렸다. 버튼을 그 위로 올린다. */
+#app #main .learning .challenge-board .walk-switch { position: relative; z-index: 5; }

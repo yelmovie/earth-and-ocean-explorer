@@ -10,7 +10,7 @@ export function freshState() {
     3: { photos: [], pins: {}, features: {}, compare: '', pan: 50, target: 'sand', photoVersion: 2 },
     4: { time: 0, a: null, b: null, markers: [], direction: '', concept: '' },
     5: { found: [], features: {}, selected: '', value: '', action: '' },
-  }, expeditions: {}, restoration: {}, mapHits: {}, completed: [], evidence: {}, links: {}, finalDrafts: {}, finalDraft: { caseIndex: 0, stage: null, reason: null }, issuedAt: null, revised: 0, mapPosition: null, storyVideos: { intro: false, finale: false } };
+  }, expeditions: {}, restoration: {}, mapHits: {}, completed: [], evidence: {}, links: {}, finalDrafts: {}, finalDraft: { caseIndex: 0, stage: null, reason: null }, achievement: { miss: {}, done: [] }, issuedAt: null, revised: 0, mapPosition: null, storyVideos: { intro: false, finale: false } };
 }
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 function sanitizedDraft(n,d) {
@@ -52,6 +52,7 @@ export function normalize(raw) {
     const legacy=raw.evidence?.[n]?.contentVersion!==3;
     if(baseStageValid(candidate,n)&&(legacy||researchReady({...base,research:normalizeResearch({[n]:raw.evidence?.[n]?.research})},n))){base.completed.push(n);base.evidence[n]=legacy?{title:chapters[n-1].evidence,data:structuredClone(candidate.drafts[n]),contentVersion:2}: {...evidenceFor(candidate,n),research:structuredClone(normalizeResearch({[n]:raw.evidence[n].research})[n])};}
   }
+  base.achievement=normalizeAchievement(raw.achievement,base.completed);
   base.mapHits=normalizeMapHits(raw.mapHits,base.completed.map(String));
   base.restoration = Object.fromEntries(base.completed.map(n=>[n,Array.isArray(raw.restoration?.[n])?[...new Set(raw.restoration[n].filter(i=>[0,1,2].includes(i)))]:[]]));
   for (let i = 0; i < finalCases.length; i++) if (object(raw.links?.[i])) {
@@ -206,6 +207,8 @@ export function completeStage(s, n) {
   if (n === 4 && !(s.completed.includes(4) && s.evidence[4]) && !tideIntervalDirection(s.drafts[4].a, s.drafts[4].b)) return false;
   if (!stageValid(s, n)) return false;
   if (!s.completed.includes(n)) s.completed.push(n);
+  s.achievement ??= { miss: {}, done: [] };
+  if (!s.achievement.done.includes(n)) s.achievement.done.push(n);
   if (!s.evidence[n]) s.evidence[n] = evidenceFor(s, n); return true;
 }
 export function allLinked(s) { return s.completed.length === 5 && finalCases.every((c,i) => s.links[i]?.stage === c.stage && s.links[i]?.reason === c.answer); }
@@ -217,4 +220,28 @@ export function linkEvidence(s, index, stage, reason) {
   s.links[index] = { stage, reason };
   if (allLinked(s) && !s.issuedAt) s.issuedAt = new Date().toISOString();
   return 'saved';
+}
+
+// 성취 기록(2026-12-01). miss: 활동(장+단계, 예: 1b·3c)마다 틀린 횟수와 받은 도움의 가장 높은 단계(1 다시 볼 곳, 2 단서, 3 절반 풀이).
+// done: 이 기록을 남기기 시작한 뒤에 끝낸 장. 그 전에 끝낸 장은 기록이 없으니 「끝냈어요」로만 보인다. 성취 단계는 저장하지 않고 계산한다.
+const ACTIVITY_KEY = /^[1-5][abcd]$/;
+export function noteMiss(s, key, help) {
+  if (!ACTIVITY_KEY.test(key)) return;
+  s.achievement ??= { miss: {}, done: [] };
+  const m = s.achievement.miss[key] ??= { wrong: 0, help: 0 };
+  m.wrong = Math.min(999, m.wrong + 1); m.help = Math.max(m.help, Math.max(1, Math.min(3, help | 0)));
+}
+function normalizeAchievement(raw, completed) {
+  const out = { miss: {}, done: [] };
+  for (const [key, v] of Object.entries(object(raw?.miss) ? raw.miss : {})) if (ACTIVITY_KEY.test(key) && object(v)) out.miss[key] = { wrong: Number.isInteger(v.wrong) ? Math.max(0, Math.min(999, v.wrong)) : 0, help: Number.isInteger(v.help) ? Math.max(0, Math.min(3, v.help)) : 0 };
+  if (Array.isArray(raw?.done)) out.done = [...new Set(raw.done.filter(n => completed.includes(n)))];
+  return out;
+}
+export const STANDARD_CHAPTERS = { '4과06-01': [1], '4과06-02': [2, 3], '4과06-03': [4, 5] };
+// solo 혼자 해냈어요 · helped 도움받아 해냈어요 · done 끝냈어요(기록 전) · trying 아직 도전 중
+export function achievementLevel(s, chaptersOf) {
+  if (!chaptersOf.every(n => s.completed.includes(n))) return 'trying';
+  if (!chaptersOf.every(n => s.achievement.done.includes(n))) return 'done';
+  const helped = Object.entries(s.achievement.miss).some(([key, m]) => chaptersOf.includes(+key[0]) && m.help > 2);
+  return helped ? 'helped' : 'solo';
 }

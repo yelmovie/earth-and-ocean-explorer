@@ -26,7 +26,7 @@ if((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcu
 const loadConcepts = () => import('./concepts.js');
 import { mountInteractions } from './interactions.js';
 import { chapters, sites, terrains, creatures, routes, asset, tideHeight, finalCases } from './data.js';
-import { freshState, loadState, saveState, selectFinalCase, recordPrediction, recordTideObservation, tideIntervalDirection, previewState, aReady, canAccess, completeStage, allLinked, linkEvidence, earthProgress, areaReasonOk, baseStageValid, revealArea, areaCellsWrong } from './state.js';
+import { freshState, loadState, saveState, selectFinalCase, recordPrediction, recordTideObservation, tideIntervalDirection, previewState, aReady, canAccess, completeStage, allLinked, linkEvidence, earthProgress, areaReasonOk, baseStageValid, revealArea, areaCellsWrong, noteMiss } from './state.js';
 import { home, hub, learning, report, link, ending, certificate, recordDetail, tideScene, esc, character } from './screens.js';
 import { icon } from './icons.js';
 import { openStoryVideo } from './story-video.js';
@@ -37,7 +37,9 @@ import { VOICE_TEXT } from './voice-ids.js';
 let copy;
 const loadSettings = async () => copy ??= (await import('./settingsContent.js')).settingsContent;
 import { handleChallenge, mountChallenges, judgeWalk, walkPlanLabel } from './challenges.js';
-import { mountActivityFlow, startActivityHeating, stageGuide, stageMistake, featureMistake, linkMistake } from './activity-flow.js';
+import { teacherSummary } from './achievement.js';
+import './achievement.css';
+import { mountActivityFlow, startActivityHeating, stageGuide, stageMistake, featureMistake, linkMistake, predictAsk, setPrediction } from './activity-flow.js';
 let cleanupActivityFlow;
 // 4장 적용 문제의 3D 탐사길 걷기 창. 필요할 때만 불러오고, 열 수 없으면 기존 고르기 화면으로 바꾼다.
 let closeWalk=null;
@@ -176,7 +178,7 @@ async function render(){
   cleanupInteractions?.();cleanupInteractions=null;cleanupChallenges?.();cleanupChallenges=null;controller?.dispose();controller=null;const ticket=++epoch;const r=state.route,m=/^s([1-5])([abcd])$/.exec(r);
   if(r==='link')restoreLinkDraft();
   audioPlayer.music(r==='ending'||r==='certificate'?'final':'main');
-  let content=r==='home'?home(state):r==='hub'?hub(state):m?learning(state,+m[1],m[2],{areaReveal:local.areaReveal,areaCheck:local.areaCheck,traceGuess:local.traceGuess,featureMissed:local.featureMissed}):r==='report'?report(state):r==='link'?link(state,{caseIndex:state.finalDraft.caseIndex,linkStage:state.finalDraft.stage,linkReason:state.finalDraft.reason}):r==='ending'?ending(state):certificate(state);
+  let content=r==='home'?home(state):r==='hub'?hub(state):m?learning(state,+m[1],m[2],{areaReveal:local.areaReveal,areaCheck:local.areaCheck,traceGuess:local.traceGuess,featureMissed:local.featureMissed,predict:predictAsk(state)}):r==='report'?report(state):r==='link'?link(state,{caseIndex:state.finalDraft.caseIndex,linkStage:state.finalDraft.stage,linkReason:state.finalDraft.reason}):r==='ending'?ending(state):certificate(state);
   const bg=r==='home'?'home':m?chapters[+m[1]-1].asset:r==='ending'?'ending':'terrace';
   document.body.classList.toggle('title-font',r==='home');
   app.className=`app route-${r}`;app.style.setProperty('--scene',`url("${asset(bg)}")`);
@@ -388,7 +390,7 @@ function settings(){
   const volumeSlider=(key,output,label,gate)=>`<label class="volume-label">${esc(label)}<output id="${output}">${Math.round(state.settings[key]*100)}%</output><input aria-label="${esc(label)}" type="range" min="0" max="100" step="5" value="${Math.round(state.settings[key]*100)}" data-setting="${key}" ${state.settings[gate]===false?'disabled':''}></label>`;
   const finalReady=allLinked(state);
   const appContent=copy.appLines.map(([label,text])=>`<p class="settings-app-line"><b>${esc(label)}</b><span>${esc(text)}</span></p>`).join('')+`<p class="settings-signature">${esc(copy.signature)}</p>`;
-  const teacherContent=paragraphs(copy.teacherLines)+details(copy.standardTitle,paragraphs([copy.standardIntro,...copy.standards]))+details(copy.toolsTitle,`<p>${esc(copy.toolsIntro)}</p><button class="admin-toggle" data-action="toggle-unlock" aria-pressed="${state.settings.unlockAll}">${icon(state.settings.unlockAll?'unlock':'lock')}<span>${esc(state.settings.unlockAll?copy.unlocked:copy.unlock)}</span></button><p>${esc(copy.toolsNote)}</p><label class="switch-row">${esc(copy.flatGlobe)}<input type="checkbox" data-setting="flatGlobe" ${state.settings.flatGlobe?'checked':''}></label>`);
+  const teacherContent=paragraphs(copy.teacherLines)+details(copy.standardTitle,paragraphs([copy.standardIntro,...copy.standards]))+details('학생 성취 요약',`${teacherSummary(studentState??state)}<button class="secondary achv-print" data-action="print-summary">${icon('book')}요약 인쇄 (한 장)</button>`)+details(copy.toolsTitle,`<p>${esc(copy.toolsIntro)}</p><button class="admin-toggle" data-action="toggle-unlock" aria-pressed="${state.settings.unlockAll}">${icon(state.settings.unlockAll?'unlock':'lock')}<span>${esc(state.settings.unlockAll?copy.unlocked:copy.unlock)}</span></button><p>${esc(copy.toolsNote)}</p><label class="switch-row">${esc(copy.flatGlobe)}<input type="checkbox" data-setting="flatGlobe" ${state.settings.flatGlobe?'checked':''}></label>`);
   const sources=`<p>${esc(copy.sourceIntro)}</p>`+copy.sources.map(([title,text])=>`<p class="settings-source"><b>${esc(title)}</b>${esc(text)}</p>`).join('');
   const credits=paragraphs(copy.creditLines)+details(copy.sourcesTitle,sources)+copy.legal.map(text=>`<p class="legal-copy">${esc(text)}</p>`).join('');
   overlay.innerHTML=`<div class="modal-head"><div><h2 id="settings-title">설정</h2></div></div><div class="settings-body science-settings-body"><section aria-label="소리" class="science-settings-audio">${audioSwitch('bgmEnabled',copy.sounds.bgm)}${volumeSlider('volume','music-volume-output',copy.sounds.volume,'bgmEnabled')}${audioSwitch('sfxEnabled',copy.sounds.sfx)}${volumeSlider('sfxVolume','sfx-volume-output',copy.sounds.sfxVolume,'sfxEnabled')}${audioSwitch('voiceEnabled',copy.sounds.voice)}</section><div class="settings-replays science-settings-actions"><button class="secondary" data-action="replay-story">${icon('play')}${esc(copy.replay)}</button><button class="secondary" data-action="story-video" data-value="intro">${icon('play')}인트로 영상 보기</button><button class="secondary" data-action="guide-voice">${icon('sound')}안내 목소리 듣기<small class="ai-voice-tag">AI 생성 음성</small></button>${finalReady?`<button class="secondary" data-action="story-video" data-value="finale">${icon('play')}파이널 영상 보기</button>`:''}${finalReady?`<button data-action="settings-go" data-value="ending">${icon('star')}${esc(copy.endingReplay)}</button>`:''}<button data-action="settings-go" data-value="certificate" ${!finalReady?'disabled':''}>${icon(finalReady?'award':'lock')}${esc(copy.certificate)}</button>${!finalReady?`<p class="settings-locked">${esc(copy.finalLocked)}</p>`:''}</div>${['hub','home'].includes(state.route)&&lastVoice?`<button class="secondary" data-action="voice-replay">${icon('play')}대사 다시 듣기</button>`:''}${state.resume!=='hub'&&state.route!=='hub'?`<button class="secondary settings-map" data-action="settings-map">${icon('map')}탐사 지도 보기</button>`:''}${details(copy.appTitle,appContent)}${details(copy.studentTitle,paragraphs([...copy.studentLines,'탐사지도에서 교란 부표 악당에게 다가가면 원형 공격 버튼이나 스페이스바로 공격해요.']))}${details(copy.teacherTitle,teacherContent)}${details(copy.copyrightTitle,credits)}<section id="reset-confirm" hidden aria-labelledby="reset-title"><h3 id="reset-title">${esc(copy.resetTitle)}</h3><p>${esc(copy.resetDescription)}</p><div class="reset-actions"><button data-action="reset-cancel">${esc(copy.resetCancel)}</button><button data-action="reset-confirm" class="danger">${esc(copy.resetConfirm)}</button></div></section></div><footer class="modal-footer science-settings-footer"><button class="text-button" data-action="reset-ask">${icon('reset')}${esc(copy.reset)}</button><span class="settings-record-count">복구한 기록 ${state.completed.length} / 5</span><button class="primary" data-action="close-settings">${esc(copy.close)}</button></footer>`;
@@ -396,6 +398,8 @@ function settings(){
   overlay.querySelector('[data-action="close-settings"]').focus();
   overlay.addEventListener('close',()=>{overlay.remove();render();if(!document.querySelector('dialog[open]'))(focusBeforeModal?.isConnected?focusBeforeModal:document.querySelector('[data-action="settings"]'))?.focus();},{once:true});
 }
+// 학생 성취 요약 인쇄(2026-12-01): 요약만 담은 종이를 잠깐 붙여 인쇄하고, 인쇄 창이 닫히면 뗀다.
+function printSummary(){document.querySelector('#print-summary')?.remove();const sheet=document.createElement('section');sheet.id='print-summary';sheet.innerHTML=`<h2>푸른행성 조사본부 · 학생 성취 요약</h2>${teacherSummary(studentState??state)}<p class="achv-date">${new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})}</p>`;document.body.append(sheet);document.body.classList.add('print-summary');addEventListener('afterprint',()=>{sheet.remove();document.body.classList.remove('print-summary');},{once:true});window.print();}
 function closeSettings(){document.querySelector('.settings-panel')?.close();}
 // 저장 기록이 없는 첫 「탐사 시작하기」는 인트로, 다섯 기록을 처음 다 연결하고 엔딩으로 넘어가는 순간은 파이널 영상을 먼저 보여 준다(2026-11-21).
 function storyBefore(button,value){
@@ -575,22 +579,24 @@ document.addEventListener('click',async e=>{
   if(action==='marker'){const line=app.querySelector('[data-compare]');if(line)line.value=value==='pole'?68:34;if(!d.markers.includes(value))d.markers.push(value);save();render();return;}
   if(action==='creature'){sound('scan');d.selected=value;save();render();return;}
   // 흔적을 보고 한 예상은 맞든 틀리든 받아 주고 생물을 보여 준다(저장하지 않음).
+  if(action==='predict'){if(setPrediction(state,value)){sound('reveal');render();}return;}
   if(action==='trace-guess'){if(!creatures.some(c=>c.id===value)||!d.selected)return;local.traceGuess={...local.traceGuess,[d.selected]:value};local.guessAt=performance.now();render();sound('reveal');return;}
-  if(action==='observe-feature'){const creature=creatures.find(c=>c.id===button.dataset.creature);if(!creature||d.selected!==creature.id)return;if(performance.now()-(local.guessAt??-1e9)<450)return;const id=creature.id;if(d.features[id]===value&&(value!==creature.feature||d.found.includes(id)))return;d.features[id]=value;if(value!==creature.feature){d.found=d.found.filter(found=>found!==id);state.revised++;const missed=[...(local.featureMissed?.[id]??[]),value];local.featureMissed={...local.featureMissed,[id]:missed};save();render();feedback(featureMistake(id,missed.length));return;}if(!d.found.includes(id))d.found.push(id);save();render();feedback(d.found.length===3?`${creature.name}까지 세 생물을 모두 도감에 적었어!`:`${creature.name}: ${creature.feature}. 도감에 적었어! 다른 흔적도 찾아봐.`,true);return;}
+  if(action==='observe-feature'){const creature=creatures.find(c=>c.id===button.dataset.creature);if(!creature||d.selected!==creature.id)return;if(performance.now()-(local.guessAt??-1e9)<450)return;const id=creature.id;if(d.features[id]===value&&(value!==creature.feature||d.found.includes(id)))return;d.features[id]=value;if(value!==creature.feature){d.found=d.found.filter(found=>found!==id);state.revised++;const missed=[...(local.featureMissed?.[id]??[]),value];local.featureMissed={...local.featureMissed,[id]:missed};noteMiss(state,'5a',missed.length);save();render();feedback(featureMistake(id,missed.length));return;}if(!d.found.includes(id))d.found.push(id);save();render();feedback(d.found.length===3?`${creature.name}까지 세 생물을 모두 도감에 적었어!`:`${creature.name}: ${creature.feature}. 도감에 적고 다른 흔적도 찾아봐.`,true);return;}
   if(action==='complete'){
     if(!aReady(state,n)){feedback('연습 화면이야. 앞의 관찰을 완료해야 실제 증거로 저장할 수 있어.');return;}
     // 1장 비교는 틀려도 정답을 한 번 반짝여 보여 주고 도전으로 넘어간다.
     // 1장 비교: 두 번까지는 다시 볼 곳과 단서만 준다(2번째에는 다시 볼 칸에 테두리). 세 번째에 정답을 한 번 반짝여 보여 주고 도전으로 넘어간다.
     if(n===1&&!(baseStageValid(state,1)&&areaReasonOk(state,1))&&!local.areaReveal&&(local.areaFails??0)<2){
-      state.revised++;local.areaFails=(local.areaFails??0)+1;const wrong=areaCellsWrong(state.drafts[1]);
+      state.revised++;local.areaFails=(local.areaFails??0)+1;const wrong=areaCellsWrong(state.drafts[1]);noteMiss(state,'1b',local.areaFails);
       local.areaCheck=local.areaFails>=2?wrong:[];save();render();feedback(stageMistake(state,1,local.areaFails));if(!wrong.length)openWrongStep(1);return;
     }
-    if(n===1&&!(baseStageValid(state,1)&&areaReasonOk(state,1))){if(local.areaReveal)return;state.revised++;local.areaCheck=[];local.areaReveal=revealArea(state.drafts[1]);save();render();feedback('정답을 보여 줄게. 반짝이는 칸과 질문이 고친 곳이야.');const route=state.route;setTimeout(()=>{if(state.route===route)navigate('s1c');},matchMedia('(prefers-reduced-motion: reduce)').matches?1500:3200);return;}
-    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;save();local.stageFails=(local.stageFails??0)+1;feedback(stageMistake(state,n,local.stageFails));openWrongStep(n);return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
+    if(n===1&&!(baseStageValid(state,1)&&areaReasonOk(state,1))){if(local.areaReveal)return;state.revised++;local.areaCheck=[];noteMiss(state,'1b',3);local.areaReveal=revealArea(state.drafts[1]);save();render();feedback('정답을 보여 줄게. 반짝이는 칸과 질문이 고친 곳이야.');const route=state.route;setTimeout(()=>{if(state.route===route)navigate('s1c');},matchMedia('(prefers-reduced-motion: reduce)').matches?1500:3200);return;}
+    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;local.stageFails=(local.stageFails??0)+1;noteMiss(state,n+state.route.at(-1),local.stageFails);save();feedback(stageMistake(state,n,local.stageFails));openWrongStep(n);return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
   }
   if(action==='case'){clearTimeout(linkTimer);if(selectFinalCase(state,+value)){save();render();}return;}
   if(action==='link-stage'){state.finalDraft.stage=+value;save();render();autoLink();return;}
   if(action==='check-link'){runLinkCheck(+value);return;}
+  if(action==='print-summary'){printSummary();return;}
   if(action==='print'){if(!studentState&&allLinked(state))window.print();return;}
   if(action==='cert-png'){
     if(studentState||!allLinked(state)||!state.issuedAt)return;

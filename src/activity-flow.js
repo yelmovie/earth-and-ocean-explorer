@@ -43,7 +43,7 @@ export function stageGuide(state) {
   if(route==='s1a') {
     const kinds=observedKinds(d);
     if(d.samples.length===0)return ['지구 위 +를 눌러 세 곳을 관찰해요.','[data-action="site"][data-value="asia"]'];
-    if(d.samples.length<3)return ['지구를 돌려 다른 +를 눌러요. 육지와 바다를 모두 찾아요. 그다음 대기도 관찰해요.','.earth-markers'];
+    if(d.samples.length<3)return ['지구를 돌려 다른 +를 눌러요. 육지와 바다를 모두 찾은 뒤 대기도 관찰해요.','.earth-markers'];
     if(kinds.size<2)return [kinds.has('육지')?'지구를 돌려 바다의 +도 눌러요.':'지구를 돌려 육지의 +도 눌러요.','.earth-markers'];
     return ['대기 관찰을 눌러 지구를 둘러싼 공기를 살펴봐요.','[data-action="atmosphere"]'];
   }
@@ -97,6 +97,28 @@ export function stageGuide(state) {
 }
 
 // 틀렸을 때의 도움(2026-12-01): 틀린 횟수에 따라 다시 볼 곳 → 견줄 단서 → 절반 함께 풀기. 정답은 말하지 않는다.
+// 비교를 맞게 마치고 도전으로 넘어갈 때, 방금 본 증거를 한 문장으로 되짚는다(2026-12-01).
+export function stageRecap(state,n){
+  const d=state.drafts[n],mine=predicted[n]?`내 예상은 「${predicted[n]}」였어. `:'';
+  return mine+recapLine(state,d,n);
+}
+// 해 보기 전에 예상 고르기(120점 L1, 2026-12-01): 1·3·4장 첫 조작 전에 한 번 묻고, 비교를 마칠 때 위 되짚기에 붙인다.
+// 5장 흔적 예상처럼 이번 방문 동안만 쓰고 저장하지 않는다(저장 형식 그대로). 무엇을 골라도 그대로 진행한다.
+const PREDICT={
+  s1b:[1,'칠하기 전에 예상해 봐. 지구에서 더 넓은 쪽은?',[['sea','바다'],['land','육지'],['same','비슷해']],d=>!d.cells.length&&!d.conclusion],
+  s3a:[3,'사진을 찍기 전에 예상해 봐. 바닷가 지형은 어떤 모습일까?',[['differ','곳마다 생김새가 달라'],['alike','모두 비슷해']],d=>!d.photos.length],
+  s4a:[4,'시간을 움직이기 전에 예상해 봐. 바닷가의 물 높이는?',[['change','높아졌다 낮아졌다 해'],['same','늘 같아']],d=>d.a===null&&d.b===null&&!d.time],
+};
+const predicted={};
+export function predictAsk(state){const p=PREDICT[state.route];return p&&!predicted[p[0]]&&p[3](state.drafts[p[0]])?p:null;}
+export function setPrediction(state,value){const p=PREDICT[state.route],o=p?.[2].find(([id])=>id===value);if(!o)return false;predicted[p[0]]=o[1];return true;}
+function recapLine(state,d,n){
+  if(n===1){const land=d.cells.length,sea=AREA_GRID.cells.length-land;return `칠해 보니 바다 ${sea}칸, 육지 ${land}칸이었지. 바다가 육지보다 넓어.`;}
+  if(n===2)return '가열하고 나니 바닷물 쪽에만 흰 물질이 뚜렷하게 남았지. 바닷물에는 물질이 녹아 있어.';
+  if(n===3)return '사진을 견줘 보니 동굴은 안쪽이 어둡고, 구멍 난 바위는 구멍 너머로 바다가 보였지.';
+  if(n===4){const rise=tideHeight(d.b)>tideHeight(d.a);return `A ${timeLabel(d.a)}보다 B ${timeLabel(d.b)}에 물이 ${rise?'더 높았지. 바닷물이 들어오는 밀물이야.':'더 낮았지. 바닷물이 빠지는 썰물이야.'}`;}
+  return '도감에 게, 짱뚱어, 갈대를 적었지. 갯벌은 여러 생물이 사는 곳이야.';
+}
 const step3=(tries,lines)=>lines[Math.min(3,Math.max(1,tries))-1];
 // 비교 단계(2~5장)에서 틀린 설명을 냈을 때. 어느 물음이 어긋났는지 보고 그 물음에 맞는 말을 고른다.
 export function stageMistake(state,n,tries=1){
@@ -152,6 +174,7 @@ export function mountActivityFlow(app,ctx) {
     const [text,target]=playback.heating
       ?[playback.playing?'물의 변화를 관찰해요. 가열이 끝나면 결과를 골라요.':'잠시 멈췄어요. 이어 보기를 눌러요.',playback.playing?'#experiment-visual':'[data-autoplay]']
       :route==='s5a'&&app.querySelector('[data-action="trace-guess"]')?['가까이 본 흔적이에요. 누구일지 예상해요.','.trace-guesses']
+      :app.querySelector('[data-action="predict"]')?['먼저 예상을 골라요. 틀려도 괜찮아요.','.predict-choices']
       :stageGuide(state);
     const hint=app.querySelector('#hint');
     if(hint)hint.textContent=message||text;
@@ -239,7 +262,7 @@ export function mountActivityFlow(app,ctx) {
     } else if(route==='s5a') {
       const next=creatures.find(c=>!d.found.includes(c.id));
       playback.playing=false;
-      if(next){click(`[data-action="creature"][data-value="${next.id}"]`);sync();guide('가까이 본 흔적이에요. 누구일지 직접 예상해요. 다음 흔적도 자동재생으로 찾을 수 있어요.');}
+      if(next){click(`[data-action="creature"][data-value="${next.id}"]`);sync();guide('가까이 본 흔적이에요. 누구일지 직접 예상하고, 다음 흔적도 자동재생으로 찾아요.');}
       else stop('생물 관찰을 마쳤어요. 다음 · 비교하기를 눌러요.');
       return;
     }

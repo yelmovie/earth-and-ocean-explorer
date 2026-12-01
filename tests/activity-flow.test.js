@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activityReady, stageGuide } from '../src/activity-flow.js';
+import { activityReady, stageGuide, predictAsk, setPrediction, stageRecap } from '../src/activity-flow.js';
 import { freshState } from '../src/state.js';
 import { sites, terrains, creatures, AREA_GRID } from '../src/data.js';
 
@@ -196,4 +196,19 @@ test('base-stage, feature and link mistakes get three different steps of help', 
   assert.match(linkMistake(0, c.stage % 5 + 1, c.answer, 2), /이유는 좋아요/);
   assert.ok(linkMistake(0, c.stage % 5 + 1, c.answer, 3).includes(chapters[c.stage - 1].title));
   for (const tries of [1, 2, 3]) assert.ok(!linkMistake(0, c.stage, (c.answer + 1) % 3, tries).includes(c.reasons[c.answer]));
+});
+
+test('prediction is asked once before the first action in chapters 1, 3, 4 and echoed in the recap', () => {
+  const state = freshState();
+  state.route = 's1b';
+  assert.ok(predictAsk(state), 'asked before painting');
+  assert.equal(setPrediction(state, 'nope'), false);
+  assert.ok(setPrediction(state, 'land'));
+  assert.equal(predictAsk(state), null, 'asked only once');
+  state.drafts[1].cells = [...AREA_GRID.cells].flatMap((k, i) => k === 'L' ? [String(i)] : []);
+  assert.match(stageRecap(state, 1), /^내 예상은 「육지」였어\. 칠해 보니 바다 \d+칸/);
+  state.route = 's3a'; state.drafts[3].photos = ['sand'];
+  assert.equal(predictAsk(state), null, 'not asked once the learner has started');
+  state.route = 's2a';
+  assert.equal(predictAsk(state), null, 'chapter 2 keeps its own prediction');
 });

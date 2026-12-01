@@ -8,6 +8,7 @@ import { shuffled } from './shuffle.js';
 import { challenges, CHAPTER_TASKS } from './challenge-data.js';
 import { chapters, sites, terrains, creatures, finalCases, asset, tideHeight, timeLabel, AREA_GRID } from './data.js';
 import { aReady, canAccess, allLinked, tideIntervalDirection, earthProgress } from './state.js';
+import { achievementPanel } from './achievement.js';
 import { specimen } from './specimens.js';
 import { illustration } from './illustrations.js';
 import { hubResidents } from './hub-world.js';
@@ -92,7 +93,7 @@ export function hub(s) {
 export function learning(s,n,step,review={}) {
   if(step==='c'||step==='d')return challengeScreen(s,n,step);
   const c=chapters[n-1],practice=step==='b'&&!aReady(s,n);
-  return `<section class="learning"><div class="page-heading"><div><p class="stage-location">${c.title}</p><h1>${c.steps[step==='a'?0:1]}</h1></div><nav class="step-tabs" aria-label="탐사 단계">${['a','b','c','d'].map((p,i)=>btn(`${canAccess(s,`s${n}${p}`)?'':icon('lock','tab-lock')}${i+1}. ${['관찰','비교','도전','적용'][i]}`,'go',`s${n}${p}`,step===p?'active':'',!canAccess(s,`s${n}${p}`))).join('')}</nav></div>${practice?'<div class="practice-banner">연습 · 관찰을 마치면 내 기록으로 저장돼.</div>':''}<div class="activity" data-chapter="${n}">${stageScreen(s,n,step,practice,review)}</div><footer class="mission-footer">${companion(s,n,step)}<p id="hint" class="activity-guide" role="status"></p>${activityControls(`s${n}${step}`)}${step==='a'?btn('다음 · 비교하기 →','next',n,'primary'):btn('다음 · 도전하기 →','complete',n,'primary')}</footer></section>`;
+  return `<section class="learning"><div class="page-heading"><div><p class="stage-location">${c.title}</p><h1>${c.steps[step==='a'?0:1]}</h1></div><nav class="step-tabs" aria-label="탐사 단계">${['a','b','c','d'].map((p,i)=>btn(`${canAccess(s,`s${n}${p}`)?'':icon('lock','tab-lock')}${i+1}. ${['관찰','비교','도전','적용'][i]}`,'go',`s${n}${p}`,step===p?'active':'',!canAccess(s,`s${n}${p}`))).join('')}</nav></div>${practice?'<div class="practice-banner">연습 · 관찰을 마치면 내 기록으로 저장돼.</div>':''}<div class="activity${review.predict?' predicting':''}" data-chapter="${n}">${review.predict?`<div class="predict-card" role="group" aria-labelledby="predict-q"><p id="predict-q">${icon('compass')}${esc(review.predict[1])}</p><div class="choices predict-choices">${review.predict[2].map(([id,label])=>btn(esc(label),'predict',id,'choice')).join('')}</div></div>`:''}${stageScreen(s,n,step,practice,review)}</div><footer class="mission-footer">${companion(s,n,step)}<p id="hint" class="activity-guide" role="status"></p>${activityControls(`s${n}${step}`)}${step==='a'?btn('다음 · 비교하기 →','next',n,'primary'):btn('다음 · 도전하기 →','complete',n,'primary')}</footer></section>`;
 }
 function stageScreen(s,n,step,practice,review) {
   const d=s.drafts[n];
@@ -260,6 +261,7 @@ export function ending(s) {
     <div class="ending-message">
       <h1>${actual?'푸른행성이 다시 연결됐어!':'우리가 지킬 푸른행성'}</h1>
       <p>${actual?'관찰한 생물과 보호할 까닭을 친구에게 설명해 줘.':'다섯 상황에 증거를 연결하면 조사원 인증서를 받을 수 있어.'}</p>
+      ${achievementPanel(s)}
     </div>
     <div class="ending-friends" aria-hidden="true">${character('buri')}${character('jjang')}</div>
     <footer class="ending-actions">

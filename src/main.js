@@ -547,7 +547,7 @@ document.addEventListener('click',async e=>{
   if(action==='area-cell'){const cells=state.drafts[1].cells,i=cells.indexOf(value);if(i<0)cells.push(value);else cells.splice(i,1);if(local.areaCheck)local.areaCheck=local.areaCheck.filter(cell=>String(cell)!==value);save();render();sound('paint');return;}
   if(action==='site'){observeSite(value,e.isTrusted&&e.detail===0);return;}
   if(action==='earth-close'){closeEarthCard(true);return;}
-  if(action==='earth-reset'){closeEarthCard();controller?.home();return;}
+  if(action==='earth-reset'){sound('click');closeEarthCard();controller?.home();return;}
   if(action==='atmosphere'){
     if(!d.atmosphere){
       d.atmosphere=true;save();controller?.setAtmosphere();
@@ -563,7 +563,7 @@ document.addEventListener('click',async e=>{
     if(!aReady(state,n)){const hints=['세 곳 이상에서 육지·바다를 모두 스캔하고 대기를 관찰해 줘.','물의 양과 가열 세기를 각각 같게 맞추고 예상을 골라 줘.','네 가지 지형을 모두 촬영해 줘.','A보다 나중 시각을 B에 저장해. 물 높이가 서로 달라야 비교할 수 있어.','세 생물 모두 보이는 특징을 골라 도감에 기록해 줘.'];feedback(hints[n-1]);return;}save();sound('ding');navigate(`s${n}b`);return;
   }
   if(action==='heat'){startActivityHeating();return;}
-  if(action==='experiment-view'){if(value==='before')d.seenBefore=true;else d.seenAfter=true;d.view=value;save();render();return;}
+  if(action==='experiment-view'){sound('click');if(value==='before')d.seenBefore=true;else d.seenAfter=true;d.view=value;save();render();return;}
   if(action==='target'){const terrain=terrains.find(t=>t.id===value);if(!terrain)return;d.target=value;const fresh=!d.photos.includes(value);if(fresh)d.photos.push(value);save();render();if(fresh){feedback(d.photos.length===4?stageGuide(state)[0]:`${terrain.name} 촬영 완료 · ${d.photos.length} / 4`,true);sound('camera');document.querySelector('.coast-view')?.classList.add('photo-captured');}return;}
   if(action==='pin'){sound('drop');const r=button.getBoundingClientRect();d.pins[value]={x:e.detail===0?50:Math.min(95,Math.max(5,(e.clientX-r.left)/r.width*100)),y:e.detail===0?50:Math.min(95,Math.max(5,(e.clientY-r.top)/r.height*100))};save();render();return;}
   if(action==='tide-save'){

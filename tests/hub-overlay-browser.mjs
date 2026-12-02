@@ -55,7 +55,8 @@ async function measure() {
 }
 
 async function check(width, height, state, open) {
-  await page.waitForTimeout(250);
+  // Labels re-check every 110 ms and fade over 0.16 s (map-voyage.css); measure after both.
+  await page.waitForTimeout(450);
   const result = { width, height, state, open, ...await measure() };
   report.checks.push(result);
   await page.screenshot({ path: path.join(out, `${width}-${state}-${open ? 'open' : 'closed'}.png`) });

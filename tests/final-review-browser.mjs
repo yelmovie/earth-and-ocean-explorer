@@ -20,6 +20,8 @@ const note=name=>{report.checks.push(name);console.log('ok '+name);};
 const saved=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),SAVE_KEY);
 const click=(action,value)=>page.locator(`[data-action="${action}"]${value===undefined?'':`[data-value="${value}"]`}`).first().tap();
 const choose=(field,value)=>page.locator(`[data-action="choose"][data-field="${field}"][data-value="${value}"]`).tap();
+// 1장 비교·3장 관찰·4장 관찰의 예상 카드(2026-12-02): 있으면 하나 고른다.
+const predict=async()=>{const p=page.locator('[data-action="predict"]');if(await p.count())await p.first().tap();};
 const shot=name=>page.screenshot({path:path.join(out,`${name}.png`),fullPage:true});
 function earned(limit){
  const s=freshState();s.settings.muted=true;
@@ -53,7 +55,7 @@ try{
  assert.match(await page.locator('#hint').innerText(),/대기 관찰을 눌러/);
  assert.equal(await page.locator('[data-action="atmosphere"].next-target').isVisible(),true);
  assert.equal(await page.locator('[data-action="next"]').isDisabled(),true);await denseLayout('01-atmosphere-remaining');
- await click('atmosphere');await click('next');
+ await click('atmosphere');await click('next');await page.locator('#app.route-s1b').waitFor();await predict();
  const landCells=[...AREA_GRID.cells].flatMap((k,i)=>k==='L'?[i]:[]),seaCell=AREA_GRID.cells.indexOf('S');
  for(const i of [...landCells,seaCell])await page.locator(`[data-action="area-cell"][data-value="${i}"]`).tap();
  await choose('conclusion','sea');await choose('areaReason','twice');await denseLayout('01-painted');await click('complete');assert.equal(await page.locator('.area-cell.reveal').count(),0);await click('complete');assert.equal(await page.locator('.area-cell.recheck').getAttribute('data-value'),String(seaCell));await denseLayout('01-recheck');await click('complete');
@@ -82,7 +84,7 @@ try{
  for(const t of terrains.filter(t=>t.id!=='sand')){await click('pin',t.id);await choose(`features.${t.id}`,t.feature);}
  await choose('compare','through');await denseLayout('03-classified');await click('complete');await page.locator('#app.route-s3c').waitFor();note('3장 본 사례/정확한 분류 분리·오답 기록 제외·제자리 다시 고르기·복귀');
  for(const [a,b,direction,concept]of [[0,3,'up','in'],[3,6,'down','out']]){
-  const s=earned(3);s.drafts[4]=freshState().drafts[4];await seed(s,'s4a');await slider('time',a);await click('tide-save','a');await slider('time',b);await click('tide-save','b');await click('next');
+  const s=earned(3);s.drafts[4]=freshState().drafts[4];await seed(s,'s4a');await predict();await slider('time',a);await click('tide-save','a');await slider('time',b);await click('tide-save','b');await click('next');
   assert.match(await page.locator('.question-step').first().innerText(),/물 높이가 어떻게 됐어/);assert.match(await page.locator('.question-step').last().innerText(),/이 변화의 이름/);assert.equal(await page.locator('[data-tide-state]').count(),2);
   await click('marker','pole');await click('marker','rock');await choose('direction',direction);await choose('concept',concept);await shot(`04-${concept}`);await click('complete');await page.locator('#app.route-s4c').waitFor();note(`4장 ${concept} 두 시각 비교·과정/상태·대체 입력 통과`);
  }

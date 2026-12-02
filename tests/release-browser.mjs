@@ -45,6 +45,8 @@ try {
     assert.equal((await saved()).storyVideos[kind],true);
     report.story??={};report.story[kind]={...video,naturalEnd:true};
   }
+  // 1장 비교·3장 관찰·4장 관찰은 첫 조작 전에 예상 카드를 하나 고른다(2026-12-02, 무엇을 골라도 진행).
+  const predict = async () => { const p = page.locator('[data-action="predict"]'); await p.first().waitFor(); await p.first().click(); };
   async function slider(field, value) {
     const input = page.locator(`[data-field="${field}"]`);
     const config = await input.evaluate(el => ({ min: Number(el.min), step: Number(el.step) || 1 }));
@@ -130,6 +132,7 @@ try {
   report.guidance.threeGlobeSamples=true;
   await click('next');
   await route('s1b');
+  await predict();
   const landCells=[...AREA_GRID.cells].flatMap((kind,i)=>kind==='L'?[i]:[]);
   assert.equal(await page.locator('[data-action="complete"]').isDisabled(),true);
   for (const i of landCells.slice(1)) await page.locator(`[data-action="area-cell"][data-value="${i}"]`).click();
@@ -176,6 +179,7 @@ try {
   await click('complete');
   await extensions(2);
 
+  await predict();
   for (const terrain of terrains) await click('target', terrain.id);
   await click('next');
   await route('s3b');
@@ -187,6 +191,7 @@ try {
   await click('complete');
   await extensions(3);
 
+  await predict();
   await slider('time', 0);
   await click('tide-save', 'a');
   await slider('time', 3);

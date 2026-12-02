@@ -84,6 +84,12 @@ test('wrong answers get stepped help: where to look, a clue, then half solved, n
       assert.ok(!mistakeHint(t,wrong,3).wrong.includes(t.answer));
     }
     const [first,second,third]=[1,2,3].map(n=>mistakeHint(t,wrong,n));
+    // 고르기 문제는 오답 보기마다 그 보기에 맞춘 첫 도움이 있다(120점 L3).
+    if(t.options)for(const o of t.options.filter(o=>![].concat(t.answer).includes(o.id))){
+      assert.ok(t.wrongWhy?.[o.id],`${t.id} option ${o.id} has its own first help`);
+      const own=mistakeHint(t,t.type==='multi'?[t.answer[0],o.id]:o.id,1).text;assert.equal(own,t.wrongWhy[o.id]);
+      for(const a of [].concat(t.answer))assert.ok(!own.includes(t.options.find(x=>x.id===a).label),`${t.id} help hides the answer`);
+    }
     assert.deepEqual(first.wrong,[],t.id);assert.deepEqual(second.wrong,[],t.id);
     assert.equal(second.text,t.clue,`${t.id} second help is the clue`);
     assert.equal(new Set([first.text,second.text,third.text]).size,3,`${t.id} help changes each time`);

@@ -50,7 +50,8 @@
 .tide-walk .tw-gauge.is-warned .tw-gauge-bar { border-color: #c2410c; }
 .tide-walk .tw-gauge-labels { position: relative; display: grid; align-content: space-between; min-width: 84px; font-weight: 700; color: var(--muted); }
 .tide-walk .tw-gauge-labels small { font-size: 18px; line-height: 1.1; }
-.tide-walk .tw-gauge-labels .warn { position: absolute; left: 0; bottom: calc(var(--tw-warn) - 8px); color: #b4460b; }
+/* 경고 눈금 줄 바로 아래에 두되, 줄이 위쪽 끝에 가까워도 맨 위 「탐사길」과 겹치지 않게 그 아래로 내린다(2026-12-02, 전에는 1280·1024·915 모두 겹침). */
+.tide-walk .tw-gauge-labels .warn { position: absolute; left: 0; top: max(calc(100% - var(--tw-warn) - 6px), 1.2em); color: #b4460b; }
 
 .tide-walk .tw-guide { justify-self: center; display: grid; gap: 8px; max-width: 640px; padding: 10px 16px; text-align: center; }
 .tide-walk .tw-guide p { margin: 0; font-size: clamp(18px, 2.3vmin, 21px); font-weight: 700; line-height: 1.35; word-break: keep-all; }

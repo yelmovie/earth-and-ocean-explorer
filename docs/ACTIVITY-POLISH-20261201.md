@@ -128,3 +128,5 @@
 - 4장 두 장 비교 그림 크기(I3), 다시 고르기로 통과하는 길(F4, 11-21 결정), 끝낸 장 다시 하기 보상(F5): 사용자 결정·설계 필요.
 - 실기기(40분 수업, 저사양 태블릿, iPad 인쇄), 음성·효과음을 귀로 듣는 확인, 교사 검수.
 
+운영 반영(2026-12-02): 커밋 `80e0445`(`activity-finish-20261202` → `main` 빨리감기, 푸시), Version ID `83f3ae20-e9d4-4ed1-a6ce-4570cf213046`. `index.html`·주 번들 `assets/index-DtpwIAOu.js`·CSS `assets/index-BvWQELvF.css`·`sw.js`·새 음성 `el-clue-island-new.mp3` 해시 일치, 개념 영상 Range 206. 운영에서 새 저장으로 세 번 틀리는 길 한 바퀴 239장 콘솔 오류·4xx 0(1장 비교 테두리, 오답 보기별 첫 도움, 새 섬 단서 확인).
+

@@ -267,8 +267,9 @@ export function handleChallenge(ctx){
   if(complete)feedback(correct?successGuide(s,n,step):mistakeHint(task,r.answers[task.id],fails.get(key)??1)?.text??'왼쪽 그림을 다시 봐요.',correct);
   render();
   if(complete&&correct&&(!ready(s,n,step)||step==='c'))scheduleAutoAdvance(ctx,n,step,s.route);
-  else if(['challenge-bin','challenge-drop','challenge-order'].includes(action))ctx.sound?.('drop');
-  else if(action==='challenge-answer')ctx.sound?.('click');
+  // 답이 완성되면 정답음·오답음만 낸다(같은 UI 갈래라 조작음이 뒤따르면 오답음을 바로 끊었다, 2026-12-06).
+  else if(!complete&&['challenge-bin','challenge-drop','challenge-order'].includes(action))ctx.sound?.('drop');
+  else if(!complete&&action==='challenge-answer')ctx.sound?.('click');
   return true;
  }
  if(action==='challenge-check'){

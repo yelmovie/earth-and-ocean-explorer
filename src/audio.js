@@ -4,6 +4,8 @@
 // Effects come in three lanes: UI (one at a time), battle·reward (up to four at once, never cut by UI or steps)
 // and footsteps (their own single player). The settings' effect volume (sfxVolume, 0–1, default 1) scales every lane,
 // so the default sounds exactly as before.
+import { audioContext, setLevel, getLevel } from './media-gain.js';
+// 크기는 setLevel로 바꾼다: 첫 터치 뒤 같은 출처 소리는 GainNode(iPad 사파리도 적용), 안 되면 el.volume.
 export function createAudio(getSettings) {
   let context, started = false, videoQuiet = false, videoOn = false, voiceDuck = false, uiEffect, stepPlayer, stepTurn = 0;
   let routeTrack = 'main', mapFinale = false, finalDone = false, finalHold = 0, fadeFrom = 0, holdTimer = 0, fadeTimer = 0;
@@ -24,7 +26,8 @@ export function createAudio(getSettings) {
   effectNames.push(...Object.keys(mapVolumes));
   // 활동 효과음 크기(2026-12-05 earshot 검사): 파일마다 가장 큰 0.4초 크기(momentary max)에 맞춰 들리는 크기를 고르게(-34.5, 성공·보상 -32.5).
   // click·paint는 0.1초 안 짧은 딸깍이라 그 측정이 맞지 않아 그대로 0.26.
-  const uiVolumes={'scan':0.14,'camera':0.28,'drop':0.22,'hint':0.19,'success':0.21,'retry':0.3,'reward':0.28,'heat':0.2,'pickup':0.17,'boil':0.11,'reveal':0.16,'water':0.42,'page':0.29,'ding':0.16};
+  // 오답음 retry는 정답음과 ±2 LU 안(2026-12-06 기준: 정답 -32.3, 오답 -33.9).
+  const uiVolumes={'scan':0.14,'camera':0.28,'drop':0.22,'hint':0.19,'success':0.21,'retry':0.32,'reward':0.28,'heat':0.2,'pickup':0.17,'boil':0.11,'reveal':0.16,'water':0.42,'page':0.29,'ding':0.16};
   // Footsteps (same CC0 library): alternate two files, a little slower on the sandy tidal flat.
   // 배경음 기본값을 0.35 → 0.6(+4.7 dB)로 올리면서(2026-12-05) 효과음·발소리도 같은 만큼 올려 배경음에 묻히지 않게 한다.
   const MIX=0.6/0.35;
@@ -51,7 +54,7 @@ export function createAudio(getSettings) {
     if(lane==='ui')stopUi();
     if(!effectsOn())return;
     const player=load(effects,name,name);
-    player.baseVolume=Math.min(1,(mapVolumes[name]??uiVolumes[name]??.26)*MIX);player.volume=player.baseVolume*sfxVolume();player.currentTime=0;
+    player.baseVolume=Math.min(1,(mapVolumes[name]??uiVolumes[name]??.26)*MIX);setLevel(player,player.baseVolume*sfxVolume());player.currentTime=0;
     if(lane==='ui')uiEffect=player;
     else{
       battle.delete(player);
@@ -68,7 +71,7 @@ export function createAudio(getSettings) {
     const file=`step-${stepTurn++%2+1}`,player=load(steps,file,file);
     if(stepPlayer&&stepPlayer!==player)halt(stepPlayer);
     player.preservesPitch=false;player.playbackRate=(stepRates[kind]??1)*(1+(Math.random()*2-1)*.03);
-    player.volume=stepVolume();player.currentTime=0;stepPlayer=player;player.play().catch(()=>{});
+    setLevel(player,stepVolume());player.currentTime=0;stepPlayer=player;player.play().catch(()=>{});
   }
   function track(name){
     let player=music.get(name);
@@ -82,16 +85,16 @@ export function createAudio(getSettings) {
   }
   function stepVolume(){return STEP_VOLUME*(voiceDuck?.5:1)*sfxVolume();}
   // The effect volume slider moves sounds that are already playing too.
-  function syncEffectVolume(){for(const player of [uiEffect,...battle])if(player&&player.baseVolume!=null)player.volume=player.baseVolume*sfxVolume();if(stepPlayer)stepPlayer.volume=stepVolume();}
+  function syncEffectVolume(){for(const player of [uiEffect,...battle])if(player&&player.baseVolume!=null)setLevel(player,player.baseVolume*sfxVolume());if(stepPlayer)setLevel(stepPlayer,stepVolume());}
   const battlePlaying=()=>[...battle].some(player=>!player.paused&&!player.ended);
   // 9~16번 통일 기준(_shared/AUDIO-MIX-STANDARD-20261205.md, earshot): 대사 -13.7 LUFS에 대해 배경음은 평소 7.6 LU, 대사 중 9.0 LU 작게.
   // 파이널 곡 파일이 메인보다 0.9 LU 작아 x1.1로 맞춘다. 크기는 0.25초에 걸쳐 바꾸고, 영상 중에는 멈췄다가 닫으면 다시 올린다.
   const TRACK_GAIN={main:1,final:1.1},DUCK=.85,GLIDE_MS=250;
   function glide(player,target,ms=GLIDE_MS){
     clearInterval(player.glideTimer);player.glideTimer=0;
-    if(ms<=0||Math.abs(player.volume-target)<.003){player.volume=target;if(player.stopAfter){player.stopAfter=false;player.pause();}return;}
-    const from=player.volume,t0=performance.now();
-    player.glideTimer=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/ms);player.volume=from+(target-from)*k;
+    if(ms<=0||Math.abs(getLevel(player)-target)<.003){setLevel(player,target);if(player.stopAfter){player.stopAfter=false;player.pause();}return;}
+    const from=getLevel(player),t0=performance.now();
+    player.glideTimer=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/ms);setLevel(player,from+(target-from)*k);
       if(k>=1){clearInterval(player.glideTimer);player.glideTimer=0;if(player.stopAfter){player.stopAfter=false;player.pause();}}},25);
   }
   function fadeOut(player){if(player.paused||player.stopAfter)return;player.stopAfter=true;glide(player,0);}
@@ -112,18 +115,11 @@ export function createAudio(getSettings) {
     // 대사·대화 창 동안은 x0.85로 줄인다(멈추지 않음).
     const target=Math.min(1,volume()*.8*TRACK_GAIN[name]*level*fade*(videoQuiet||voiceDuck?DUCK:1));
     player.stopAfter=false;
-    if(player.paused){player.volume=fadeFrom?target:0;player.play().catch(()=>{});}
+    if(player.paused){setLevel(player,fadeFrom?target:0);player.play().catch(()=>{});}
     glide(player,target,fadeFrom?0:GLIDE_MS);
   }
   function restartFinal(){finalDone=false;const player=music.get('final');if(player){player.pause();player.currentTime=0;}}
-  function prepare() {
-    try {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if (!Audio) return false;
-      if (!context) context = new Audio();
-      return true;
-    } catch { return false; }
-  }
+  function prepare() { context ||= audioContext(); return !!context; }
   function sync() {
     if(document.hidden||settings().muted||settings().sfxEnabled===false||sfxVolume()<=0)stopEffect();else syncEffectVolume();
     syncMusic();
@@ -156,5 +152,5 @@ export function createAudio(getSettings) {
     // 엔딩·인증서는 파이널 곡, 나머지 화면은 메인 테마.
     music(name){name=name==='final'?'final':'main';if(name===routeTrack)return;routeTrack=name;if(name==='final')restartFinal();sync();},
     // 캐릭터 대사가 나오는 동안 배경음만 줄인다(효과음은 그대로, 발자국은 ×0.5).
-    duck(value){voiceDuck=!!value;if(stepPlayer)stepPlayer.volume=stepVolume();sync();} };
+    duck(value){voiceDuck=!!value;if(stepPlayer)setLevel(stepPlayer,stepVolume());sync();} };
 }

@@ -4,7 +4,7 @@ import { freshResearch, normalizeResearch, researchReady, pageReady } from './ch
 import { chapters, sites, terrains, creatures, routes, tideHeight, finalCases, AREA_GRID } from './data.js';
 export const SAVE_KEY = 'blue-planet-hq:v2';
 export function freshState() {
-  return { version: 2, contentVersion: 3, research: freshResearch(), route: 'home', resume: 'hub', history: [], settings: { muted: false, bgmEnabled: true, sfxEnabled: true, voiceEnabled: true, volume: 0.6, sfxVolume: 1, unlockAll: false, flatGlobe: false }, drafts: {
+  return { version: 2, contentVersion: 3, research: freshResearch(), route: 'home', resume: 'hub', history: [], settings: { muted: false, bgmEnabled: true, sfxEnabled: true, voiceEnabled: true, volume: 0.6, volumeMigrated: true, sfxVolume: 1, unlockAll: false, flatGlobe: false }, drafts: {
     1: { samples: [], atmosphere: false, classifications: {}, cells: [], conclusion: '', areaReason: '' },
     2: { fresh: 40, sea: 60, heatFresh: 1, heatSea: 2, prediction: '', firstPrediction: '', prepared: false, heated: false, seenBefore: false, seenAfter: false, view: 'before', residue: '', reason: '' },
     3: { photos: [], pins: {}, features: {}, compare: '', pan: 50, target: 'sand', photoVersion: 2 },
@@ -46,6 +46,8 @@ export function normalize(raw) {
   base.research = normalizeResearch(raw.research);
   base.expeditions=normalizeExpeditions(raw.expeditions);
   if (Number.isFinite(raw.settings?.volume)) base.settings.volume = Math.max(0, Math.min(1, raw.settings.volume));
+  // 배경음 기본값 0.35 → 0.6(2026-12-05): 옛 기본값 그대로인 저장은 학생이 손대지 않은 값으로 보고 한 번만 옮긴다. 바꾼 값은 그대로 둔다.
+  if (raw.settings?.volumeMigrated !== true && raw.settings?.volume === 0.35) base.settings.volume = 0.6;
   for(let n=1;n<=5;n++)base.drafts[n]=sanitizedDraft(n,raw.drafts?.[n]);
   for(let n=1;n<=5;n++)if(Array.isArray(raw.completed)&&raw.completed.includes(n)){
     const candidate={...base,drafts:{...base.drafts,[n]:sanitizedDraft(n,raw.evidence?.[n]?.data)}};

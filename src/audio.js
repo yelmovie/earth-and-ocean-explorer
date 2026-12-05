@@ -5,7 +5,7 @@
 // and footsteps (their own single player). The settings' effect volume (sfxVolume, 0–1, default 1) scales every lane,
 // so the default sounds exactly as before.
 export function createAudio(getSettings) {
-  let context, started = false, videoQuiet = false, voiceDuck = false, uiEffect, stepPlayer, stepTurn = 0;
+  let context, started = false, videoQuiet = false, videoOn = false, voiceDuck = false, uiEffect, stepPlayer, stepTurn = 0;
   let routeTrack = 'main', mapFinale = false, finalDone = false, finalHold = 0, fadeFrom = 0, holdTimer = 0, fadeTimer = 0;
   const effects=new Map(), music=new Map(), steps=new Map(), battle=new Set();
   const musicFiles={main:'main-theme.mp3',final:'final-theme.mp3'};
@@ -33,7 +33,7 @@ export function createAudio(getSettings) {
   const volume = () => Math.max(0, Math.min(1, Number(settings().volume) || 0));
   const sfxVolume = () => { const v = Number(settings().sfxVolume); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; };
   const canPlayMusic = () => started && !document.hidden && !settings().muted && settings().bgmEnabled !== false && volume() > 0;
-  const effectsOn = () => !videoQuiet && !!context && context.state === 'running' && !document.hidden && !settings().muted && settings().sfxEnabled !== false && sfxVolume() > 0;
+  const effectsOn = () => !videoQuiet && !videoOn && !!context && context.state === 'running' && !document.hidden && !settings().muted && settings().sfxEnabled !== false && sfxVolume() > 0;
   const halt = player => { player.pause(); player.currentTime = 0; };
   function stopUi(){if(uiEffect){halt(uiEffect);uiEffect=null;}}
   function stopBattle(){for(const player of battle)halt(player);battle.clear();}
@@ -84,22 +84,36 @@ export function createAudio(getSettings) {
   // The effect volume slider moves sounds that are already playing too.
   function syncEffectVolume(){for(const player of [uiEffect,...battle])if(player&&player.baseVolume!=null)player.volume=player.baseVolume*sfxVolume();if(stepPlayer)stepPlayer.volume=stepVolume();}
   const battlePlaying=()=>[...battle].some(player=>!player.paused&&!player.ended);
+  // 9~16번 통일 기준(_shared/AUDIO-MIX-STANDARD-20261205.md, earshot): 대사 -13.7 LUFS에 대해 배경음은 평소 7.6 LU, 대사 중 9.0 LU 작게.
+  // 파이널 곡 파일이 메인보다 0.9 LU 작아 x1.1로 맞춘다. 크기는 0.25초에 걸쳐 바꾸고, 영상 중에는 멈췄다가 닫으면 다시 올린다.
+  const TRACK_GAIN={main:1,final:1.1},DUCK=.85,GLIDE_MS=250;
+  function glide(player,target,ms=GLIDE_MS){
+    clearInterval(player.glideTimer);player.glideTimer=0;
+    if(ms<=0||Math.abs(player.volume-target)<.003){player.volume=target;if(player.stopAfter){player.stopAfter=false;player.pause();}return;}
+    const from=player.volume,t0=performance.now();
+    player.glideTimer=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/ms);player.volume=from+(target-from)*k;
+      if(k>=1){clearInterval(player.glideTimer);player.glideTimer=0;if(player.stopAfter){player.stopAfter=false;player.pause();}}},25);
+  }
+  function fadeOut(player){if(player.paused||player.stopAfter)return;player.stopAfter=true;glide(player,0);}
   function syncMusic(){
     let name=mapFinale?'final':routeTrack,level=1;
-    // After the final theme the main theme carries on quietly while the finale, ending or certificate stays open.
-    if(name==='final'&&finalDone){name='main';level=.45;}
+    // After the final theme the main theme carries on while the finale, ending or certificate stays open.
+    if(name==='final'&&finalDone)name='main';
     const now=performance.now();
     // The map finale waits for the card set jingle to finish (at most 3 s), then fades the final theme in.
     if(finalHold&&(now>=finalHold||!battlePlaying()||name!=='final')){finalHold=0;clearTimeout(holdTimer);if(name==='final')fadeFrom=now;}
-    const silent=!canPlayMusic()||finalHold>0;
-    for(const [key,player] of music)if(silent||key!==name)player.pause();
+    // 이야기·개념 영상 중에는 배경음을 멈춘다. 지도 피날레 영상은 무음이라 파이널 곡이 그 영상의 소리다.
+    const silent=!canPlayMusic()||finalHold>0||videoOn&&!mapFinale;
+    for(const [key,player] of music)if(silent||key!==name)(document.hidden?player.pause():fadeOut(player));
     if(silent)return;
     const player=track(name);
     const fade=fadeFrom?Math.min(1,(now-fadeFrom)/900):1;
     if(fade>=1)fadeFrom=0;else{clearTimeout(fadeTimer);fadeTimer=setTimeout(syncMusic,60);}
-    // Ducked under character voices and concept clips instead of stopping: ×0.75(−2.5 dB)이면 기본값에서 대사가 배경음보다 약 10 LU 위(2026-12-05 earshot).
-    player.volume=Math.min(1,volume()*.8)*level*fade*(videoQuiet||voiceDuck?.75:1);
-    if(player.paused)player.play().catch(()=>{});
+    // 대사·대화 창 동안은 x0.85로 줄인다(멈추지 않음).
+    const target=Math.min(1,volume()*.8*TRACK_GAIN[name]*level*fade*(videoQuiet||voiceDuck?DUCK:1));
+    player.stopAfter=false;
+    if(player.paused){player.volume=fadeFrom?target:0;player.play().catch(()=>{});}
+    glide(player,target,fadeFrom?0:GLIDE_MS);
   }
   function restartFinal(){finalDone=false;const player=music.get('final');if(player){player.pause();player.currentTime=0;}}
   function prepare() {
@@ -135,6 +149,8 @@ export function createAudio(getSettings) {
   });
   window.addEventListener('pagehide',()=>{stopEffect();for(const player of music.values())player.pause();context?.suspend().catch(()=>{});});
   return { start, sync, tone, effect, step, stopStep, effectsAllowed:()=>!settings().muted&&settings().sfxEnabled!==false,effectVolume:sfxVolume, quiet(value){videoQuiet=value;if(value)stopEffect();sync();},
+    // 이야기·개념 영상이 열려 있는 동안: 배경음을 멈추고 효과음도 끈다. 닫으면 0.25초에 걸쳐 다시 올린다.
+    video(value){videoOn=!!value;if(value)stopEffect();sync();},
     // 지도에 새 장소가 열릴 때: 잠금 풀림 + 0.12초 뒤 반짝(전투·보상 갈래라 UI 소리에 끊기지 않는다).
     opened(){effect('map-open');setTimeout(()=>effect('map-open-shine'),120);},
     // 엔딩·인증서는 파이널 곡, 나머지 화면은 메인 테마.

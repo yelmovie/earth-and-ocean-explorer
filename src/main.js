@@ -408,18 +408,18 @@ function storyBefore(button,value){
   if(value==='ending'&&state.route!=='ending'&&!state.settings.unlockAll&&allLinked(state)&&!state.storyVideos?.finale)return 'finale';
   return null;
 }
-// 영상 소리 트랙은 대사뿐이다: 목소리가 꺼져 있으면 음소거(자막은 영상 안에 남음). 배경 음악은 앱이 튼다(인트로 주제곡, 파이널 마무리 곡)
-// 배경 음악 스위치를 그대로 따르고, 대사가 들리는 구간에서만 낮춘다. 끝나면 그 화면의 곡으로 돌아간다.
+// 영상 소리 트랙은 대사뿐이다: 목소리가 꺼져 있으면 음소거(자막은 영상 안에 남음).
+// 영상이 열려 있는 동안 게임 배경음은 멈추고(2026-12-05 9~16번 통일 기준), 닫으면 그 화면의 곡을 0.25초에 걸쳐 다시 올린다.
 function playStory(kind,{closeLabel,onDone,focus}={}){
   const audible=voiceOn();
-  const opened=()=>{voice.stop();if(kind==='finale')audioPlayer.music('final');if(state.storyVideos&&!state.storyVideos[kind]){state.storyVideos[kind]=true;save();}};
+  const opened=()=>{voice.stop();audioPlayer.video(true);if(kind==='finale')audioPlayer.music('final');if(state.storyVideos&&!state.storyVideos[kind]){state.storyVideos[kind]=true;save();}};
   const closed=()=>{
-    audioPlayer.quiet(false);
+    audioPlayer.video(false);
     if(onDone){onDone();return;}
     audioPlayer.music(['ending','certificate'].includes(state.route)?'final':'main');
     if(!document.querySelector('dialog[open]'))document.querySelector(focus)?.focus();
   };
-  return openStoryVideo(kind,{muted:!audible,closeLabel,onOpen:opened,onSpeech:on=>audioPlayer.quiet(on&&audible),onDone:closed});
+  return openStoryVideo(kind,{muted:!audible,closeLabel,onOpen:opened,onDone:closed});
 }
 function showStory(){
   const dialog=document.createElement('dialog');dialog.className='settings-modal story-dialog';dialog.setAttribute('aria-labelledby','story-title');

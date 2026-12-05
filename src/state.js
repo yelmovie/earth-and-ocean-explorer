@@ -233,9 +233,32 @@ export function noteMiss(s, key, help) {
 }
 function normalizeAchievement(raw, completed) {
   const out = { miss: {}, done: [] };
-  for (const [key, v] of Object.entries(object(raw?.miss) ? raw.miss : {})) if (ACTIVITY_KEY.test(key) && object(v)) out.miss[key] = { wrong: Number.isInteger(v.wrong) ? Math.max(0, Math.min(999, v.wrong)) : 0, help: Number.isInteger(v.help) ? Math.max(0, Math.min(3, v.help)) : 0 };
+  for (const [key, v] of Object.entries(object(raw?.miss) ? raw.miss : {})) if (ACTIVITY_KEY.test(key) && object(v)) out.miss[key] = { wrong: Number.isInteger(v.wrong) ? Math.max(0, Math.min(999, v.wrong)) : 0, help: Number.isInteger(v.help) ? Math.max(0, Math.min(3, v.help)) : 0, ...(Number.isInteger(v.again) && v.again > 0 ? { again: Math.min(999, v.again) } : {}) };
   if (Array.isArray(raw?.done)) out.done = [...new Set(raw.done.filter(n => completed.includes(n)))];
+  const cases = list => Array.isArray(list) ? [...new Set(list.filter(i => Number.isInteger(i) && i >= 0 && i < finalCases.length))] : [];
+  const missed = cases(raw?.linkMissed), first = cases(raw?.linkFirst).filter(i => !missed.includes(i)); // 둘 다면 별을 지어내지 않는다
+  if (first.length || missed.length) Object.assign(out, { linkFirst: first, linkMissed: missed });
   return out;
+}
+// 다시 도전 기록(F5, 2026-12-05). 이번 판이 지난 기록보다 나으면(도움 단계가 낮거나, 같으면 덜 틀림) 이번 판으로 바꾼다. again은 다시 도전을 끝낸 횟수.
+// 기록이 없는데 이 장을 기록 시작 뒤에 끝냈다면 지난 판은 한 번에 맞힌 것(0·0)이다. 완료·배지·카드는 건드리지 않는다.
+export function recordReplay(s, key, run) {
+  if (!ACTIVITY_KEY.test(key)) return null;
+  s.achievement ??= { miss: {}, done: [] };
+  const old = s.achievement.miss[key] ?? (s.achievement.done.includes(+key[0]) ? { wrong: 0, help: 0 } : null);
+  const again = Math.min(999, (old?.again ?? 0) + 1);
+  const better = !old || run.help < old.help || run.help === old.help && run.wrong < old.wrong;
+  const keep = better ? run : old;
+  s.achievement.miss[key] = { wrong: keep.wrong, help: keep.help, again };
+  return !old ? 'first' : better ? 'better' : run.help === old.help && run.wrong === old.wrong ? 'same' : 'kept';
+}
+// 마무리 증거 연결 보너스 별(F4, 2026-12-05): 상황마다 처음 낸 연결이 맞으면 별. 틀려도 그대로 다시 골라 진행하고, 별만 없다.
+export function noteLinkTry(s, index, correct) {
+  if (!Number.isInteger(index) || index < 0 || index >= finalCases.length) return;
+  s.achievement ??= { miss: {}, done: [] };
+  const a = s.achievement; a.linkFirst ??= []; a.linkMissed ??= [];
+  if (a.linkFirst.includes(index) || a.linkMissed.includes(index)) return;
+  (correct ? a.linkFirst : a.linkMissed).push(index);
 }
 export const STANDARD_CHAPTERS = { '4과06-01': [1], '4과06-02': [2, 3], '4과06-03': [4, 5] };
 // solo 혼자 해냈어요 · helped 도움받아 해냈어요 · done 끝냈어요(기록 전) · trying 아직 도전 중

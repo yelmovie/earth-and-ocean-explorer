@@ -1,5 +1,6 @@
 import { asset, chapters } from './data.js';
 import { pageChallenges } from './challenge-data.js';
+import { taskIndex } from './challenges.js';
 // 화면 글은 src/voice-ids.js의 hint-* 음성 글과 같아야 읽어 준다(1장 관찰은 세 줄을 이어 hint-1a 하나로 읽는다).
 const hints=[
  [null,'지도에서 땅이 절반보다 많은 칸을 눌러 칠해 봐. 다 칠하면 칠한 칸과 남은 칸을 세어 견줘 봐.'],
@@ -11,7 +12,7 @@ const hints=[
 const useObservationHint = new Set(['earth-words', 'lab-order', 'coast-safety', 'protect-sort']);
 export function companion(s,n,step){
  const earth=n===1&&step==='a';
- const task=['c','d'].includes(step)?pageChallenges(n,step)[s.research[n][step]??0]:null;
+ const task=['c','d'].includes(step)?pageChallenges(n,step)[taskIndex(s,n,step)]:null;
  const clue=task?.clue&&!useObservationHint.has(task.id)?task.clue
    :task?.type==='order'?'앞뒤 카드 사이에 무엇이 바뀌는지 살펴봐요.'
    :task?.type==='sort'||task?.type==='match'?'자료 카드의 특징을 놓을 칸의 이름과 비교해요.'

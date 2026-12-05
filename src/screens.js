@@ -219,6 +219,8 @@ export function link(s,local) {
   const i=local.caseIndex??0,c=finalCases[i];
   const remaining=finalCases.findIndex((_,k)=>!s.links[k]);
   const linked=allLinked(s);
+  // 처음 고른 답으로 맞힌 상황에 별(F4 보너스, 2026-12-05). 틀려도 진행은 그대로다.
+  const first=k=>s.links[k]&&s.achievement.linkFirst?.includes(k),stars=finalCases.filter((_,k)=>first(k)).length;
   const choices=chapters.map(x=>{
     const selected=local.linkStage===x.id;
     return `<button type="button" data-action="link-stage" data-value="${x.id}" aria-pressed="${selected}" class="${selected?'selected':''}">
@@ -229,8 +231,8 @@ export function link(s,local) {
   const status=s.links[i]?'연결 완료':local.linkStage!=null&&local.linkReason==null?'이유가 빠졌어요':local.linkStage==null&&local.linkReason!=null?'증거가 빠졌어요':'';
   return `<section class="link-page">
     <div class="page-heading">
-      <h1>증거 연결</h1>
-      <nav class="case-tabs" aria-label="상황 이동">${finalCases.map((_,k)=>`<button type="button" data-action="case" data-value="${k}" class="${i===k?'active':''}"${i===k?' aria-current="step"':''} aria-label="상황 ${k+1}${s.links[k]?', 연결 완료':''}">${s.links[k]?icon('check'):k+1}</button>`).join('')}</nav>
+      <div class="link-title"><h1>증거 연결</h1><p class="link-bonus">${icon('star')}처음 고른 답으로 맞히면 별 · ${stars}개</p></div>
+      <nav class="case-tabs" aria-label="상황 이동">${finalCases.map((_,k)=>`<button type="button" data-action="case" data-value="${k}" class="${i===k?'active':''}${first(k)?' starred':''}"${i===k?' aria-current="step"':''} aria-label="상황 ${k+1}${s.links[k]?', 연결 완료':''}${first(k)?', 별':''}">${s.links[k]?icon(first(k)?'star':'check'):k+1}</button>`).join('')}</nav>
     </div>
     ${s.completed.length<5?'<p class="practice-banner">연습 모드 · 내 조사 기록을 모으면 연결을 저장할 수 있어.</p>':''}
     <div class="link-layout">

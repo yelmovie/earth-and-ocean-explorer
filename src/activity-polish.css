@@ -92,3 +92,17 @@ body .photo-pin img { display: block; width: 100%; height: 100%; object-fit: con
 @media (min-width: 900px) and (max-width: 1100px) and (min-height: 621px) {
   #app.route-s5a #main .learning .activity { grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr); }
 }
+
+/* 4장 물 높이 두 장 비교(I3, 2026-12-05): 두 장을 나란히 둔 채 화면 높이 1/3 넘게. 그림 폭은 challenges.js viewBox에서 줄였다. */
+#app #main .learning .challenge-tide-pair:not(.three-records) svg { height: auto; aspect-ratio: 190 / 170; max-height: 52dvh; }
+
+/* 다시 도전(F5)·증거 연결 별(F4), 2026-12-05 */
+#app #main .learning .challenge-board .replay-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0 0; }
+#app #main .learning .challenge-board .replay-switch { min-height: 48px; padding: 4px 12px; display: inline-flex; align-items: center; gap: 6px; }
+#app #main .learning .challenge-board .replay-offer small { font-size: max(18px, var(--label-size)); color: #2f5559; font-weight: 700; }
+#app #main .learning .replay-banner { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+#app #main .learning .replay-banner button { min-height: 44px; }
+#app .link-page .link-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+#app .link-page .link-bonus { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 10px; border-radius: 10px; background: #fffdf3e8; font-size: max(18px, var(--label-size)); font-weight: 700; color: #6a4a08; }
+#app .link-page .link-bonus svg, #app .link-page .case-tabs .starred svg { color: #b07a00; }
+#app .achv-panel .is-stars svg { color: #b07a00; }

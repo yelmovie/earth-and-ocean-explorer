@@ -2,7 +2,8 @@ import { companion } from './companion.js';
 import { chapters, asset, tideHeight, timeLabel } from './data.js';
 import { pageChallenges, correctResponse, pageReady, researchReady, mistakeHint, PAGE_SIZE } from './challenge-data.js';
 import { stageRecap } from './activity-flow.js';
-import { aReady, areaReasonOk, baseStageValid, completeStage, tideIntervalDirection, noteMiss } from './state.js';
+import { aReady, areaReasonOk, baseStageValid, completeStage, tideIntervalDirection, noteMiss, recordReplay } from './state.js';
+import { activityRecord } from './achievement.js';
 import { icon } from './icons.js';
 import { shuffled } from './shuffle.js';
 import { specimen } from './specimens.js';
@@ -15,7 +16,17 @@ const selected=new Map();const errors=new Set();
 const fails=new Map();
 // 세 번째부터 가려 준 보기(고르기 문제). 답을 바꿔도 표시가 남아야 남은 보기에서 고를 수 있다.
 const ruledOut=new Map();
-const ids=s=>{const m=/^s([1-5])([cd])$/.exec(s.route);if(!m)return null;const n=+m[1],step=m[2],r=s.research[n],tasks=pageChallenges(n,step),task=tasks[r[step]??0];return {n,step,r,tasks,task,key:n+'-'+task.id};};
+// 다시 도전(F5, 2026-12-05): 끝낸 장의 도전·적용을 저장된 답과 따로 새 판(보기 순서도 새로)으로 푼다. 판은 저장하지 않는다.
+// 끝내면 더 나은 기록만 성취 기록에 남기고(state.js recordReplay), 배지·카드·완료는 다시 주지 않는다.
+let replay=null;
+const replayOn=(s,n,step)=>replay?.n===n&&replay.step===step&&s.route==='s'+n+step;
+const rec=(s,n,step)=>replayOn(s,n,step)?replay.r:s.research[n];
+const ready=(s,n,step)=>replayOn(s,n,step)?pageReady({research:{[n]:replay.r}},n,step):pageReady(s,n,step);
+const keyOf=(s,n,step,task)=>n+'-'+task.id+(replayOn(s,n,step)?'#'+replay.round:'');
+export const taskIndex=(s,n,step)=>rec(s,n,step)[step]??0;
+// 틀린 기록: 다시 도전 판은 그 판에만 센다.
+function miss(s,n,step,help){if(replayOn(s,n,step)){replay.wrong++;replay.help=Math.max(replay.help,Math.max(1,Math.min(3,help|0)));}else{s.revised++;noteMiss(s,n+step,help);}}
+const ids=s=>{const m=/^s([1-5])([cd])$/.exec(s.route);if(!m)return null;const n=+m[1],step=m[2],r=rec(s,n,step),tasks=pageChallenges(n,step),task=tasks[r[step]??0];return {n,step,r,tasks,task,key:keyOf(s,n,step,task)};};
 const needsTideReview=(s,n)=>n===4&&!s.completed.includes(n)&&s.drafts[n].a!==null&&s.drafts[n].b!==null&&!tideIntervalDirection(s.drafts[n].a,s.drafts[n].b);
 const scenes={
  'earth-layers':'산과 들이 있는 육지, 넓게 이어진 바다, 그 위를 감싸는 엷은 공기층이 함께 보이는 풍경',
@@ -57,7 +68,8 @@ function visual(task,n,response){
   const sequence=three?[...placed,...task.items.map(item=>item.id).filter(id=>!placed.includes(id))]:[];
   const heights=three?sequence.map(id=>record[id][0]):same?[30,30]:outgoing?[75,30]:[30,75];
   const labels=three?sequence.map(id=>record[id][1]):same?['A · 앞선 기록','B · 나중 기록']:outgoing?['A · 12:00','B · 18:00']:task.art==='incoming'?['A · 06:00','B · 12:00']:['A · 앞선 기록','B · 나중 기록'];
-  return '<div class="challenge-tide-pair '+(three?'three-records':'')+'">'+heights.map((h,i)=>'<figure'+(three&&i>=placed.length?' class="unplaced"':'')+'><figcaption>'+(three&&i<placed.length?'<b>'+(i+1)+'</b>':'')+labels[i]+'</figcaption><svg viewBox="0 0 260 170" role="img" aria-label="'+(h===75?'물이 높아 같은 기둥과 바위가 더 잠긴 모습':'물이 낮아 같은 기둥과 바위가 더 드러난 모습')+'"><image class="tide-foreshore" href="'+asset('tide-foreshore')+'" width="260" height="170" preserveAspectRatio="xMidYMid slice"/><image href="'+illustration('tide-rock')+'" x="22" y="88" width="148" height="68"/><image href="'+illustration('tide-pole')+'" x="180" y="30" width="16" height="132" preserveAspectRatio="none"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#2a3f3a" stroke-width="4.5" opacity=".55"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#fff7df" stroke-width="2.5"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'V170H0Z" fill="#3299ad" opacity=".83"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'" fill="none" stroke="#e2ffff" stroke-width="3"/><path d="M14 155h27m85-10h33m54 12h25" stroke="#a1dadc" stroke-width="2"/></svg></figure>').join('')+'</div><p class="visual-caption">'+(three?(placed.length?'내가 놓은 순서예요. 물 높이가 어떻게 이어지나요?':'섞여 있는 기록 사진이에요. 시각과 물 높이를 살펴봐요.'):'같은 기둥의 눈금과 바위의 드러난 부분을 살펴봐요.')+'</p>';
+  // 두 장 비교는 기둥(x 180~196)과 바위(x 22~170)를 남기고 양옆 바다만 잘라 그림을 세로로 키운다(I3, 2026-12-05).
+  return '<div class="challenge-tide-pair '+(three?'three-records':'')+'">'+heights.map((h,i)=>'<figure'+(three&&i>=placed.length?' class="unplaced"':'')+'><figcaption>'+(three&&i<placed.length?'<b>'+(i+1)+'</b>':'')+labels[i]+'</figcaption><svg viewBox="'+(three?'0 0 260 170':'14 0 190 170')+'" role="img" aria-label="'+(h===75?'물이 높아 같은 기둥과 바위가 더 잠긴 모습':'물이 낮아 같은 기둥과 바위가 더 드러난 모습')+'"><image class="tide-foreshore" href="'+asset('tide-foreshore')+'" width="260" height="170" preserveAspectRatio="xMidYMid slice"/><image href="'+illustration('tide-rock')+'" x="22" y="88" width="148" height="68"/><image href="'+illustration('tide-pole')+'" x="180" y="30" width="16" height="132" preserveAspectRatio="none"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#2a3f3a" stroke-width="4.5" opacity=".55"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#fff7df" stroke-width="2.5"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'V170H0Z" fill="#3299ad" opacity=".83"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'" fill="none" stroke="#e2ffff" stroke-width="3"/><path d="M14 155h27m85-10h33m54 12h25" stroke="#a1dadc" stroke-width="2"/></svg></figure>').join('')+'</div><p class="visual-caption">'+(three?(placed.length?'내가 놓은 순서예요. 물 높이가 어떻게 이어지나요?':'섞여 있는 기록 사진이에요. 시각과 물 높이를 살펴봐요.'):'같은 기둥의 눈금과 바위의 드러난 부분을 살펴봐요.')+'</p>';
  }
  if(['life','poster'].includes(task.art))return '<div class="challenge-creatures">'+[['crab','게'],['skipper','짱뚱어'],['reed','갈대']].map(([id,label])=>'<figure><div>'+specimen(id)+'</div><figcaption>'+label+'</figcaption></figure>').join('')+'</div><p class="visual-caption">생김새와 움직임을 함께 살펴본 관찰 표본이에요.</p>';
  if(task.art==='lab'){
@@ -99,8 +111,9 @@ function interaction(task,response,key,wrong=new Set(),cue=false){
  return '<div class="challenge-sort-area"><div class="challenge-items">'+task.items.map(item=>'<button class="challenge-item '+(current===item.id?'selected':'')+' '+(response?.[item.id]?'assigned':'')+(wrong.has(item.id)?' recheck':'')+'" draggable="true" data-challenge-item="'+item.id+'" data-action="challenge-pick" data-value="'+item.id+'" aria-pressed="'+(current===item.id)+'"><span>'+esc(item.label)+'</span><small>'+(wrong.has(item.id)?'다시 보기':esc(task.bins.find(b=>b.id===response?.[item.id])?.label??''))+'</small></button>').join('')+'</div><div class="challenge-bins'+t+'">'+task.bins.map(bin=>button('<strong>'+esc(bin.label)+'</strong><span>'+task.items.filter(x=>response?.[x.id]===bin.id).length+'개 연결</span>','challenge-bin',bin.id,'challenge-bin',!current)).join('')+'</div></div>';
 }
 function challengeAdvance(s,n,step,tasks,task,solved,done){
- const readyClass='primary is-ready next-target';
+ const readyClass='primary is-ready next-target',r=rec(s,n,step);
  if(walking(s,task,solved))return button('탐사길로 출발 →','challenge-walk-start','',walk.plan?readyClass:'primary',!walk.plan);
+ if(done&&replayOn(s,n,step))return button('다시 도전 마치기 →','challenge-replay-end','',readyClass);
  if(done){
   if(step==='c')return button('다음 · 적용하기 →','challenge-continue','',readyClass+' auto-advance');
   if(needsTideReview(s,n))return button('관찰 다시 하기 →','go','s4a',readyClass);
@@ -109,14 +122,15 @@ function challengeAdvance(s,n,step,tasks,task,solved,done){
  }
  if(!solved){
   // A saved answer from the previous version can still be confirmed once.
-  if(correctResponse(task,s.research[n].answers[task.id]))return button('내 생각 확인','challenge-check','',readyClass);
+  if(correctResponse(task,r.answers[task.id]))return button('내 생각 확인','challenge-check','',readyClass);
   return '';
  }
- if(s.research[n][step]<tasks.length-1)return button('다음 문제 →','challenge-next','',readyClass+' auto-advance');
+ if(r[step]<tasks.length-1)return button('다음 문제 →','challenge-next','',readyClass+' auto-advance');
  return button('남은 문제 풀기 →','challenge-task',tasks.findIndex(t=>!s.research[n].solved.includes(t.id)),readyClass);
 }
 function successGuide(s,n,step){
- if(!pageReady(s,n,step))return s.research[n][step]<PAGE_SIZE-1?'잘했어! 핵심 개념을 읽고 다음 문제로 가요.':'해결했어요! 남은 문제 풀기를 눌러요.';
+ if(!ready(s,n,step))return rec(s,n,step)[step]<PAGE_SIZE-1?'잘했어! 핵심 개념을 읽고 다음 문제로 가요.':'해결했어요! 남은 문제 풀기를 눌러요.';
+ if(replayOn(s,n,step))return '다시 도전 끝! 다시 도전 마치기를 눌러 기록을 남겨요.';
  if(step==='c')return '도전 완료! 핵심 개념을 읽고 새 상황에 적용해요.';
  if(needsTideReview(s,n))return '적용 완료! 관찰에서 두 순간을 다시 골라요.';
  if(!baseStageValid(s,n))return '적용 완료! 앞의 '+(aReady(s,n)?'비교':'관찰')+'를 이어 가요.';
@@ -124,9 +138,9 @@ function successGuide(s,n,step){
  return '적용 완료! 탐사 배지 받기를 눌러요.';
 }
 export function challengeScreen(s,n,step){
- const chapter=chapters[n-1],r=s.research[n],tasks=pageChallenges(n,step),index=r[step]??0,task=tasks[index],key=n+'-'+task.id;
+ const chapter=chapters[n-1],r=rec(s,n,step),tasks=pageChallenges(n,step),index=r[step]??0,task=tasks[index],key=keyOf(s,n,step,task),again=replayOn(s,n,step);
  const response=r.answers[task.id],solved=r.solved.includes(task.id)&&correctResponse(task,response);
- const done=pageReady(s,n,step),practice=!baseStageValid(s,n),walkOn=walking(s,task,solved);
+ const done=ready(s,n,step),practice=!baseStageValid(s,n),walkOn=walking(s,task,solved);
  const hint=!solved&&errors.has(key)?mistakeHint(task,response,fails.get(key)??1):null;
  const status=walkOn?'':solved?icon('check')+' '+successGuide(s,n,step):hint?esc(hint.text):progressText(task,response);
  const prompt=walkOn?'06:00에 나가요. 언제쯤 데크로 돌아올까요?':task.prompt;
@@ -141,6 +155,9 @@ export function challengeScreen(s,n,step){
  const board=walkOn?walkStart(s):interaction(task,response,key,new Set([...(hint?.wrong??[]),...(solved?[]:ruledOut.get(key)??[])]),!solved);
  const walkSwitch=!walkOn&&task.id===WALK_TASK&&walkAvailable(s)
    ?button(solved?'탐사길 다시 걷기':'탐사길 걷기로 하기','challenge-walk-3d','','text-button walk-switch'):'';
+ // 끝낸 장에서만, 이 단계 문제를 다 푼 화면에 보인다. 지난 기록을 함께 보여 줘 무엇이 달라질지 알게 한다.
+ const replayOffer=!again&&!walkOn&&s.completed.includes(n)&&done
+   ?'<p class="replay-offer">'+button(icon('reset')+'다시 도전하기','challenge-replay','','text-button replay-switch')+'<small>내 기록 · '+esc(activityRecord(s,n,step))+'</small></p>':'';
  const explanation=solved&&!walkOn&&task.why
    ?`<p class="challenge-why-card" role="note">${esc(task.why)}</p>`:'';
  return `<section class="learning challenge-page">
@@ -149,11 +166,12 @@ export function challengeScreen(s,n,step){
      <nav class="step-tabs" aria-label="탐사 단계">${tabs}</nav>
    </div>
    ${practice?'<div class="practice-banner">연습 · 관찰과 비교를 마치면 내 기록으로 저장돼요.</div>':''}
+   ${again?'<div class="practice-banner replay-banner">다시 도전 '+replay.round+'번째 · 배지와 카드는 이미 받았어요. 더 나은 기록만 남아요. '+button('그만하기','challenge-replay-stop','','text-button')+'</div>':''}
    <div class="challenge-layout">
      <aside class="challenge-card challenge-observation" aria-label="관찰 자료">${visual(task,n,response)}</aside>
      <div class="challenge-board challenge-card">
        <div class="challenge-board-heading"><nav class="challenge-progress" aria-label="현재 활동의 문제">${problems}</nav></div>
-       ${board}${walkSwitch}${explanation}
+       ${board}${walkSwitch}${explanation}${replayOffer}
      </div>
    </div>
    <footer class="mission-footer">
@@ -171,9 +189,9 @@ function scheduleAutoAdvance(ctx,n,step,route){
  if(typeof document==='undefined')return;
  const reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  queueMicrotask(()=>document.querySelector('.auto-advance')?.classList.add('counting'));
- autoTimer=setTimeout(()=>{autoTimer=null;const s=ctx.state;if(s.route!==route)return;const r=s.research[n],tasks=pageChallenges(n,step),task=tasks[r[step]??0];if(!r.solved.includes(task.id))return;
-  if(!pageReady(s,n,step)){const next=tasks.findIndex(t=>!r.solved.includes(t.id));if(next<0)return;selected.clear();r[step]=next;ctx.save();ctx.render();ctx.sound?.('click');}
-  else if(step==='c'){ctx.navigate('s'+n+'d');}
+ autoTimer=setTimeout(()=>{autoTimer=null;const s=ctx.state;if(s.route!==route)return;const r=rec(s,n,step),tasks=pageChallenges(n,step),task=tasks[r[step]??0];if(!r.solved.includes(task.id))return;
+  if(!ready(s,n,step)){const next=tasks.findIndex(t=>!r.solved.includes(t.id));if(next<0)return;selected.clear();r[step]=next;ctx.save();ctx.render();ctx.sound?.('click');}
+  else if(step==='c'&&!replayOn(s,n,step)){ctx.navigate('s'+n+'d');}
  },reduce?4200:3200);
 }
 export function handleChallenge(ctx){
@@ -184,6 +202,20 @@ export function handleChallenge(ctx){
  if(!action.startsWith('challenge-'))return false;
  const v=ids(s);if(!v)return true;
  const {n,step,r,tasks,task,key}=v;
+ if(action==='challenge-replay'){
+  if(replayOn(s,n,step)||!s.completed.includes(n)||!pageReady(s,n,step))return true;
+  replay={n,step,round:(s.achievement?.miss?.[n+step]?.again??0)+1,wrong:0,help:0,r:{answers:{},solved:[],firstTry:[],missed:[],c:0,d:0}};
+  walk.again=false;walk.fails=0;walk.plan='';selected.clear();ctx.sound?.('click');render();return true;
+ }
+ if(action==='challenge-replay-stop'){replay=null;render();return true;}
+ if(action==='challenge-replay-end'){
+  if(!replayOn(s,n,step)||!ready(s,n,step))return true;
+  const run={wrong:replay.wrong,help:replay.help},result=recordReplay(s,n+step,run);replay=null;save();
+  ctx.sound?.('success');render();
+  feedback(result==='better'?(run.wrong?'다시 도전 끝! 지난 기록보다 좋아졌어. 이번에는 '+run.wrong+'번만 틀렸어.':'다시 도전 끝! 한 번도 안 틀리고 해냈어. 기록이 더 좋아졌어.')
+   :result==='same'?'다시 도전 끝! 지난번처럼 잘 해냈어.':result==='first'?'다시 도전 끝! 이번 기록을 남겼어.':'다시 도전 끝! 지난 기록이 더 좋아서 그대로 둘게. 또 도전해 봐.',true);
+  return true;
+ }
  if(action.startsWith('challenge-walk-')){
   if(task.id!==WALK_TASK)return true;
   if(action==='challenge-walk-plan'&&walkPlanLabel(value)){walk.plan=value;ctx.sound?.('click');render();}
@@ -191,7 +223,7 @@ export function handleChallenge(ctx){
   if(action==='challenge-walk-3d'){walk.flat=false;walk.again=true;render();}
   if(action==='challenge-walk-start'&&walk.plan&&walking(s,task,r.solved.includes(task.id)))ctx.openWalk?.({plan:walk.plan});
   // 걷기 결과 카드를 닫은 뒤에 다음 문제로 넘어간다.
-  if(action==='challenge-walk-closed'&&r.solved.includes(task.id)&&!pageReady(s,n,step))scheduleAutoAdvance(ctx,n,step,s.route);
+  if(action==='challenge-walk-closed'&&r.solved.includes(task.id)&&!ready(s,n,step))scheduleAutoAdvance(ctx,n,step,s.route);
   return true;
  }
  let changed=false;
@@ -222,19 +254,19 @@ export function handleChallenge(ctx){
    errors.delete(key);fails.delete(key);ruledOut.delete(key);return true;
   }
   firstTryMark(r,task.id,false);
-  errors.add(key);fails.set(key,(fails.get(key)??0)+1);s.revised++;noteMiss(s,n+step,fails.get(key));
+  errors.add(key);fails.set(key,(fails.get(key)??0)+1);miss(s,n,step,fails.get(key));
   if(['choice','multi'].includes(task.type))ruledOut.set(key,new Set([...(ruledOut.get(key)??[]),...(mistakeHint(task,r.answers[task.id],fails.get(key))?.wrong??[])]));
   return false;
  }
  if(changed){
   if(previous===JSON.stringify(r.answers[task.id])){render();return true;}
   r.solved=r.solved.filter(id=>id!==task.id);errors.delete(key);
-  const ready=responseComplete(task,r.answers[task.id]),correct=ready?check():false;
+  const complete=responseComplete(task,r.answers[task.id]),correct=complete?check():false;
   save();
   // Tone first, then render so the status keeps its key-idea markup.
-  if(ready)feedback(correct?successGuide(s,n,step):mistakeHint(task,r.answers[task.id],fails.get(key)??1)?.text??'왼쪽 그림을 다시 봐요.',correct);
+  if(complete)feedback(correct?successGuide(s,n,step):mistakeHint(task,r.answers[task.id],fails.get(key)??1)?.text??'왼쪽 그림을 다시 봐요.',correct);
   render();
-  if(ready&&correct&&(!pageReady(s,n,step)||step==='c'))scheduleAutoAdvance(ctx,n,step,s.route);
+  if(complete&&correct&&(!ready(s,n,step)||step==='c'))scheduleAutoAdvance(ctx,n,step,s.route);
   else if(['challenge-bin','challenge-drop','challenge-order'].includes(action))ctx.sound?.('drop');
   else if(action==='challenge-answer')ctx.sound?.('click');
   return true;
@@ -242,14 +274,15 @@ export function handleChallenge(ctx){
  if(action==='challenge-check'){
   if(!responseComplete(task,r.answers[task.id])){feedback('답을 모두 고르면 바로 확인돼요.');return true;}
   if(r.solved.includes(task.id)&&correctResponse(task,r.answers[task.id]))return true;
-  const correct=check();save();feedback(correct?successGuide(s,n,step):mistakeHint(task,r.answers[task.id],fails.get(key)??1)?.text??'왼쪽 그림을 다시 봐요.',correct);render();if(correct&&(!pageReady(s,n,step)||step==='c'))scheduleAutoAdvance(ctx,n,step,s.route);return true;
+  const correct=check();save();feedback(correct?successGuide(s,n,step):mistakeHint(task,r.answers[task.id],fails.get(key)??1)?.text??'왼쪽 그림을 다시 봐요.',correct);render();if(correct&&(!ready(s,n,step)||step==='c'))scheduleAutoAdvance(ctx,n,step,s.route);return true;
  }
  if(action==='challenge-next'){
   if(r.solved.includes(task.id)&&correctResponse(task,r.answers[task.id])){selected.delete(key);r[step]=Math.min(tasks.length-1,r[step]+1);save();render();}
   return true;
  }
- if(action==='challenge-continue'){if(pageReady(s,n,'c'))navigate('s'+n+'d');return true;}
+ if(action==='challenge-continue'){if(!replayOn(s,n,step)&&pageReady(s,n,'c'))navigate('s'+n+'d');return true;}
  if(action==='challenge-finish'){
+  if(replayOn(s,n,step))return true;
   if(needsTideReview(s,n)){feedback('1. 관찰에서 물이 한 방향으로 변하는 두 순간을 다시 골라요.');return true;}
   if(!baseStageValid(s,n)){feedback('앞선 관찰과 비교를 마치면 내 탐구 배지를 받을 수 있어요.');return true;}
   if(researchReady(s,n)&&s.completed.includes(n)){navigate(n<5?'s'+(n+1)+'a':'report');return true;}
@@ -270,7 +303,7 @@ export function judgeWalk(ctx,log){
  const correct=correctResponse(task,r.answers[task.id]);
  firstTryMark(r,task.id,correct);
  if(correct){r.solved.push(task.id);errors.delete(key);walk.fails=0;walk.again=false;}
- else{errors.add(key);s.revised++;walk.fails++;noteMiss(s,n+step,walk.fails);}
+ else{errors.add(key);walk.fails++;miss(s,n,step,walk.fails);}
  ctx.save();ctx.sound?.(correct?'success':'retry');ctx.render();
  return {correct,why:task.why,hint:correct?'':walkHint(log),offerFlat:!correct&&walk.fails>=3,plan:walkPlanLabel(walk.plan)};
 }

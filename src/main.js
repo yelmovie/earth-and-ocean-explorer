@@ -26,7 +26,7 @@ if((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcu
 const loadConcepts = () => import('./concepts.js');
 import { mountInteractions } from './interactions.js';
 import { chapters, sites, terrains, creatures, routes, asset, tideHeight, finalCases } from './data.js';
-import { freshState, loadState, saveState, selectFinalCase, recordPrediction, recordTideObservation, tideIntervalDirection, previewState, aReady, canAccess, completeStage, allLinked, linkEvidence, earthProgress, areaReasonOk, baseStageValid, revealArea, areaCellsWrong, noteMiss } from './state.js';
+import { freshState, loadState, saveState, selectFinalCase, recordPrediction, recordTideObservation, tideIntervalDirection, previewState, aReady, canAccess, completeStage, allLinked, linkEvidence, earthProgress, areaReasonOk, baseStageValid, revealArea, areaCellsWrong, noteMiss, noteLinkTry } from './state.js';
 import { home, hub, learning, report, link, ending, certificate, recordDetail, tideScene, esc, character } from './screens.js';
 import { icon } from './icons.js';
 import { openStoryVideo } from './story-video.js';
@@ -157,9 +157,9 @@ function runLinkCheck(index){
   if(state.finalDraft.stage===null||state.finalDraft.reason===null){syncLinkGuidance();return;}
   const result=linkEvidence(state,index,state.finalDraft.stage,state.finalDraft.reason);
   if(result==='already-saved'){syncLinkGuidance();return;}
-  if(result==='wrong'){state.revised++;save();const tries=(local.linkFails?.[index]??0)+1;local.linkFails={...local.linkFails,[index]:tries};feedback(linkMistake(index,state.finalDraft.stage,state.finalDraft.reason,tries));return;}
+  if(result==='wrong'){state.revised++;noteLinkTry(state,index,false);save();const tries=(local.linkFails?.[index]??0)+1;local.linkFails={...local.linkFails,[index]:tries};feedback(linkMistake(index,state.finalDraft.stage,state.finalDraft.reason,tries));return;}
   if(result==='practice'){feedback('연습 연결은 맞았어! 해당 장을 조사하면 내 증거로 실제 연결할 수 있어.',true);return;}
-  save();render();tone(660);if(allLinked(state)){sound('reward');return;}
+  noteLinkTry(state,index,true);save();render();tone(660);if(allLinked(state)){sound('reward');return;}
   const next=finalCases.findIndex((_,i)=>!state.links[i]);
   if(next<0)return;
   document.querySelector('.link-actions .next-target, [data-action="case"].next-target')?.classList.add('auto-advance','counting');

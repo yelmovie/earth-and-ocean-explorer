@@ -13,13 +13,13 @@
 #app .cert-design .cert-blank { display:inline-block; flex:none; width:5.4cqw; height:3.8cqw; border-bottom:.1cqw solid #547b7c; }
 #app .cert-design .cert-blank.school { width:18.5cqw; } #app .cert-design .cert-blank.name { width:23cqw; }
 #app .cert-design .cert-content p.cert-award { font-size:2.16cqw; line-height:1.45; }
-#app .cert-design .cert-content p.cert-summary { font-size:1.5cqw; color:#225f6c; font-weight:700; }
+#app .cert-design .cert-content p.cert-summary { font-size:1.7cqw; color:#225f6c; font-weight:700; }
 #app .cert-design .cert-summary small { font:inherit; color:inherit; }
 #app .cert-design .cert-content p.cert-promise { font-size:1.75cqw; line-height:1.4; max-width:96%; color:#365c65; }
 #app .cert-design .cert-promise b,#app .cert-design .cert-promise span { display:block; }
 #app .cert-design .cert-bottom { display:flex; align-items:center; justify-content:space-between; width:82%; gap:1cqw; }
-#app .cert-design .cert-bottom p { min-width:20cqw; font-size:1.55cqw; font-weight:700; }
-#app .cert-design .cert-bottom small { display:block; margin-bottom:.4cqw; color:#4f737b; font-size:1.1cqw; font-weight:400; }
+#app .cert-design .cert-bottom p { min-width:20cqw; font-size:1.95cqw; font-weight:700; }
+#app .cert-design .cert-bottom small { display:block; margin-bottom:.4cqw; color:#4f737b; font-size:1.7cqw; font-weight:400; }
 #app .cert-design .cert-stamp { flex:none; display:flex; flex-direction:column; justify-content:center; width:8cqw; height:8cqw; border:.25cqw double #2d8691; border-radius:50%; color:#216e7b; background:#eef6ee; animation:cert-mark .8s ease-out both; }
 #app .cert-design .cert-stamp b { font-size:1.55cqw; line-height:1.2; } #app .cert-design .cert-stamp span { font-size:1.15cqw; line-height:1.4; font-weight:700; }
 #app .cert-design .cert-content p.cert-credit { font-size:1.02cqw; line-height:1.2; color:#567078; }

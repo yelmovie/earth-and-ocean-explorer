@@ -13,16 +13,20 @@ export function createAudio(getSettings) {
   // 활동 조작음(2026-12-01, 같은 CC0 라이브러리): 칸 칠하기, 카드 집기, 가열 보글보글, 결과 드러남, 물 높이 저장, 기록 넘김, 단계 완료.
   effectNames.push('paint','pickup','boil','reveal','water','page','ding');
   // Map villain cues (CC0, _shared/sfx-library-20261117): 퐁 → 첨벙 → 풍덩, then the villain bubbles away.
-  const mapVolumes={'map-swing':.2,'map-hit-1':.3,'map-hit-2':.36,'map-hit-3':.5,'map-exit':.26,'map-appear':.16,'map-bump':.24,'map-victory':.24};
+  // 크기는 2026-12-05 earshot 검사로 맞춤: 일반 -34.5, 보상·카드·마지막 일격 -32.5(조금 크게), 퐁·첨벙·풍덩은 한 단계씩 커짐.
+  const mapVolumes={'map-swing':0.29,'map-hit-1':0.27,'map-hit-2':0.4,'map-hit-3':0.54,'map-exit':0.11,'map-appear':0.24,'map-bump':0.42,'map-victory':0.13};
   // Achievement card cues (map-reward-cards.js, same CC0 library): fly in, reveal (the two rarest cards use the longer jingle), land in the slot, full set.
   // 조사선 타고 내리기(map-voyage.js, 같은 CC0 라이브러리 water-splash-04).
-  Object.assign(mapVolumes,{'boat-splash':.2});
-  Object.assign(mapVolumes,{'card-whoosh':.2,'card-reveal':.3,'card-epic':.3,'card-slot':.3,'card-complete':.3});
+  Object.assign(mapVolumes,{'boat-splash':0.19});
+  Object.assign(mapVolumes,{'card-whoosh':0.2,'card-reveal':0.16,'card-epic':0.11,'card-slot':0.22,'card-complete':0.13});
   // A new map place opens: a soft latch, then a buoy-bell shimmer 0.12 s later (same CC0 library).
-  Object.assign(mapVolumes,{'map-open':.3,'map-open-shine':.22});
+  Object.assign(mapVolumes,{'map-open':0.24,'map-open-shine':0.14});
   effectNames.push(...Object.keys(mapVolumes));
+  // 활동 효과음 크기(2026-12-05 earshot 검사): 파일마다 가장 큰 0.4초 크기(momentary max)에 맞춰 들리는 크기를 고르게(-34.5, 성공·보상 -32.5).
+  // click·paint는 0.1초 안 짧은 딸깍이라 그 측정이 맞지 않아 그대로 0.26.
+  const uiVolumes={'scan':0.14,'camera':0.28,'drop':0.22,'hint':0.19,'success':0.21,'retry':0.3,'reward':0.28,'heat':0.2,'pickup':0.17,'boil':0.11,'reveal':0.16,'water':0.42,'page':0.29,'ding':0.16};
   // Footsteps (same CC0 library): alternate two files, a little slower on the sandy tidal flat.
-  const STEP_VOLUME=.18, stepRates={map:.98,flat:.93};
+  const STEP_VOLUME=0.2, stepRates={map:.98,flat:.93};
   const settings = () => getSettings();
   const volume = () => Math.max(0, Math.min(1, Number(settings().volume) || 0));
   const sfxVolume = () => { const v = Number(settings().sfxVolume); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; };
@@ -45,7 +49,7 @@ export function createAudio(getSettings) {
     if(lane==='ui')stopUi();
     if(!effectsOn())return;
     const player=load(effects,name,name);
-    player.baseVolume=mapVolumes[name]??(name==='reward'?.34:.26);player.volume=player.baseVolume*sfxVolume();player.currentTime=0;
+    player.baseVolume=mapVolumes[name]??uiVolumes[name]??.26;player.volume=player.baseVolume*sfxVolume();player.currentTime=0;
     if(lane==='ui')uiEffect=player;
     else{
       battle.delete(player);

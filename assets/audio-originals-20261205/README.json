@@ -1,0 +1,163 @@
+{
+ "date": "2026-12-05",
+ "why": "대사 크기 맞춤(earshot 검사): 지도 안내·주민 대화 11줄이 다른 대사보다 3 LU 작았고, el-concept-4-2는 피크 -0.8 dBTP",
+ "method": "ffmpeg volume + alimiter(limit 0.84 = -1.5 dBFS), 모노 44.1kHz 96kbps. 기준: ffmpeg 모노 측정 -16.5 LUFS(다른 ElevenLabs 대사와 같음)",
+ "files": [
+  {
+   "file": "public/assets/audio/voices/el-welcome.mp3",
+   "original": "assets/audio-originals-20261205/voices/el-welcome.mp3",
+   "before": {
+    "lufs": -19.6,
+    "tp": -2.7
+   },
+   "gainDb": 3.1,
+   "after": {
+    "lufs": -16.9,
+    "tp": -1.8
+   }
+  },
+  {
+   "file": "public/assets/audio/voices/el-hub-guide-1.mp3",
+   "original": "assets/audio-originals-20261205/voices/el-hub-guide-1.mp3",
+   "before": {
+    "lufs": -19.5,
+    "tp": -2.2
+   },
+   "gainDb": 3.0,
+   "after": {
+    "lufs": -17.3,
+    "tp": -1.7
+   }
+  },
+  {
+   "file": "public/assets/audio/voices/el-hub-guide-2.mp3",
+   "original": "assets/audio-originals-20261205/voices/el-hub-guide-2.mp3",
+   "before": {
+    "lufs": -19.5,
+    "tp": -2.1
+   },
+   "gainDb": 3.0,
+   "after": {
+    "lufs": -17.2,
+    "tp": -1.7
+   }
+  },
+  {
+   "file": "public/assets/audio/voices/el-hub-guide-3.mp3",
+   "original": "assets/audio-originals-20261205/voices/el-hub-guide-3.mp3",
+   "before": {
+    "lufs": -19.6,
+    "tp": -2.3
+   },
+   "gainDb": 3.1,
+   "after": {
+    "lufs": -17.3,
+    "tp": -1.6
+   }
+  },
+  {
+   "file": "public/assets/audio/voices/el-hub-guide-4.mp3",
+   "original": "assets/audio-originals-20261205/voices/el-hub-guide-4.mp3",
+   "before": {
+    "lufs": -19.5,
+    "tp": -2.3
+   },
+   "gainDb": 3.0,
+   "after": {
+    "lufs": -17.2,
+    "tp": -1.6
+   }
+  },
+  {
+   "file": "public/assets/audio/voices/el-hub-guide-5.mp3",
+   "original": "assets/audio-originals-20261205/voices/el-hub-guide-5.mp3",
+   "before": {
+    "lufs": -19.5,
+    "tp": -2.3
+   },
+   "gainDb": 3.0,
+   "after": {
+    "lufs": -17.3,
+    "tp": -1.8
+   }
+  },
+  {
+   "file": "public/assets/audio/voices/el-hub-guide-done.mp3",
+   "original": "assets/audio-originals-20261205/voices/el-hub-guide-done.mp3",
+   "before": {
+    "lufs": -19.4,
+    "tp": -2.3
+   },
+   "gainDb": 2.9,
+   "after": {
+    "lufs": -17.1,
+    "tp": -1.8
+   }
+  },
+  {
+   "file": "public/assets/audio/voices/el-resident-jjang-before.mp3",
+   "original": "assets/audio-originals-20261205/voices/el-resident-jjang-before.mp3",
+   "before": {
+    "lufs": -19.5,
+    "tp": -3.5
+   },
+   "gainDb": 3.0,
+   "after": {
+    "lufs": -16.9,
+    "tp": -2.0
+   }
+  },
+  {
+   "file": "public/assets/audio/voices/el-resident-jjang-after.mp3",
+   "original": "assets/audio-originals-20261205/voices/el-resident-jjang-after.mp3",
+   "before": {
+    "lufs": -19.4,
+    "tp": -5.2
+   },
+   "gainDb": 2.9,
+   "after": {
+    "lufs": -17.0,
+    "tp": -2.7
+   }
+  },
+  {
+   "file": "public/assets/audio/voices/el-resident-crab-before.mp3",
+   "original": "assets/audio-originals-20261205/voices/el-resident-crab-before.mp3",
+   "before": {
+    "lufs": -19.5,
+    "tp": -3.6
+   },
+   "gainDb": 3.0,
+   "after": {
+    "lufs": -17.0,
+    "tp": -1.9
+   }
+  },
+  {
+   "file": "public/assets/audio/voices/el-resident-crab-after.mp3",
+   "original": "assets/audio-originals-20261205/voices/el-resident-crab-after.mp3",
+   "before": {
+    "lufs": -19.5,
+    "tp": -3.6
+   },
+   "gainDb": 3.0,
+   "after": {
+    "lufs": -17.0,
+    "tp": -2.0
+   }
+  },
+  {
+   "file": "public/assets/audio/voices/el-concept-4-2.mp3",
+   "original": "assets/audio-originals-20261205/voices/el-concept-4-2.mp3",
+   "before": {
+    "lufs": -16.5,
+    "tp": -0.8
+   },
+   "gainDb": 0.0,
+   "after": {
+    "lufs": -17.0,
+    "tp": -1.8
+   }
+  }
+ ]
+}

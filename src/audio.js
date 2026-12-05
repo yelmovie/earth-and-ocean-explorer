@@ -26,7 +26,9 @@ export function createAudio(getSettings) {
   // click·paint는 0.1초 안 짧은 딸깍이라 그 측정이 맞지 않아 그대로 0.26.
   const uiVolumes={'scan':0.14,'camera':0.28,'drop':0.22,'hint':0.19,'success':0.21,'retry':0.3,'reward':0.28,'heat':0.2,'pickup':0.17,'boil':0.11,'reveal':0.16,'water':0.42,'page':0.29,'ding':0.16};
   // Footsteps (same CC0 library): alternate two files, a little slower on the sandy tidal flat.
-  const STEP_VOLUME=0.2, stepRates={map:.98,flat:.93};
+  // 배경음 기본값을 0.35 → 0.6(+4.7 dB)로 올리면서(2026-12-05) 효과음·발소리도 같은 만큼 올려 배경음에 묻히지 않게 한다.
+  const MIX=0.6/0.35;
+  const STEP_VOLUME=0.2*MIX, stepRates={map:.98,flat:.93};
   const settings = () => getSettings();
   const volume = () => Math.max(0, Math.min(1, Number(settings().volume) || 0));
   const sfxVolume = () => { const v = Number(settings().sfxVolume); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; };
@@ -49,7 +51,7 @@ export function createAudio(getSettings) {
     if(lane==='ui')stopUi();
     if(!effectsOn())return;
     const player=load(effects,name,name);
-    player.baseVolume=mapVolumes[name]??uiVolumes[name]??.26;player.volume=player.baseVolume*sfxVolume();player.currentTime=0;
+    player.baseVolume=Math.min(1,(mapVolumes[name]??uiVolumes[name]??.26)*MIX);player.volume=player.baseVolume*sfxVolume();player.currentTime=0;
     if(lane==='ui')uiEffect=player;
     else{
       battle.delete(player);
@@ -95,8 +97,8 @@ export function createAudio(getSettings) {
     const player=track(name);
     const fade=fadeFrom?Math.min(1,(now-fadeFrom)/900):1;
     if(fade>=1)fadeFrom=0;else{clearTimeout(fadeTimer);fadeTimer=setTimeout(syncMusic,60);}
-    // Ducked under character voices and concept clips instead of stopping.
-    player.volume=Math.min(1,volume()*.8)*level*fade*(videoQuiet||voiceDuck?.25:1);
+    // Ducked under character voices and concept clips instead of stopping: ×0.75(−2.5 dB)이면 기본값에서 대사가 배경음보다 약 10 LU 위(2026-12-05 earshot).
+    player.volume=Math.min(1,volume()*.8)*level*fade*(videoQuiet||voiceDuck?.75:1);
     if(player.paused)player.play().catch(()=>{});
   }
   function restartFinal(){finalDone=false;const player=music.get('final');if(player){player.pause();player.currentTime=0;}}

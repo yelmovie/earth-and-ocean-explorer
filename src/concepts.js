@@ -13,8 +13,8 @@ export function mountConcept(host,n,audio,voice){
  audio?.quiet(true);
  // The clips carry a few CC0 action sounds; they obey the app's mute and effect switches.
  video.muted=audio?.effectsAllowed?!audio.effectsAllowed():true;
- // 영상 소리 크기는 효과음 크기를 따르되 ×0.4(2026-12-05 earshot: 영상 소리가 -16~-21 LUFS라 게임 배경음 -26.5 LUFS 위로 튀지 않게), 모아가 자막을 읽는 동안에는 ×0.3으로 줄였다가 읽기가 끝나면 되돌린다(0.2초 전환). 목소리를 끄면 줄이지 않는다.
- const level=()=>Math.max(0,Math.min(1,(audio?.effectVolume?.()??1)*.4)),reading=()=>String(voice?.playing||'').startsWith(`concept-${n}-`);
+ // 영상 소리 크기는 효과음 크기를 따르되 ×0.7(2026-12-05 earshot: 영상 소리 -16~-21 LUFS를 게임 배경음 -21 LUFS 언저리에 맞춤), 모아가 자막을 읽는 동안에는 ×0.3으로 줄였다가 읽기가 끝나면 되돌린다(0.2초 전환). 목소리를 끄면 줄이지 않는다.
+ const level=()=>Math.max(0,Math.min(1,(audio?.effectVolume?.()??1)*.7)),reading=()=>String(voice?.playing||'').startsWith(`concept-${n}-`);
  video.volume=level();
  const duckTimer=setInterval(()=>{const base=level(),target=base*(reading()?.3:1),step=base*.7/4+.001,now=video.volume;video.volume=Math.max(0,Math.min(1,Math.abs(target-now)<=step?target:now+Math.sign(target-now)*step));},50);
  // 모아가 자막을 읽는다: 장면이 바뀌면 그 줄을 읽고, 앞 줄을 다 읽기 전에 다음 장면이 오면 영상을 잠깐 세워 기다린다.

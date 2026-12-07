@@ -1,1 +1,217 @@
 /* 2026-12-07 고도화: tide 화면 전용 스타일. 이 화면 규칙은 여기에 둔다. */
+
+/* ---------- 장면 공통: 물결·배·햇빛 ---------- */
+/* 햇빛 색은 4장 관찰·비교에서만 보인다(다른 화면의 장면 그림은 그대로). */
+#app .activity[data-chapter="4"] .tide-light { opacity: var(--light); transition: opacity .6s ease; pointer-events: none; }
+#app .activity[data-chapter="4"] :is(.tide-live, .tide-wipe) .tide-swell { animation: tide-swell 3.4s ease-in-out infinite alternate; }
+#app .activity[data-chapter="4"] :is(.tide-live, .tide-wipe) .tide-boat image { transform-box: fill-box; transform-origin: 50% 80%; animation: tide-bob 2.8s ease-in-out infinite alternate; }
+@keyframes tide-swell { from { transform: translateX(-16px); } to { transform: translateX(16px); } }
+@keyframes tide-bob { from { transform: rotate(-2.5deg) translateY(.6px); } to { transform: rotate(2.5deg) translateY(-.6px); } }
+
+/* ---------- 관찰(s4a): 카메라 화면 ---------- */
+#app #main .learning .activity[data-chapter="4"] .tide-live {
+  --slot: #368a85;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-medium);
+  background: var(--navy);
+  box-shadow: var(--shadow-small);
+}
+#app #main .learning .activity[data-chapter="4"] .tide-live[data-slot="b"] { --slot: #ac7837; }
+#app #main .learning .activity[data-chapter="4"] .tide-hud {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--paper);
+}
+#app #main .learning .activity[data-chapter="4"] .tide-hud p { margin: 0; font-size: var(--label-size); font-weight: 800; line-height: 1.3; }
+#app #main .learning .activity[data-chapter="4"] .tide-clock { display: flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; }
+#app #main .learning .activity[data-chapter="4"] .tide-clock output { font-size: 1.35em; font-variant-numeric: tabular-nums; color: var(--sun-cream); }
+#app #main .learning .activity[data-chapter="4"] .tide-mission {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--slot);
+  word-break: keep-all;
+}
+#app #main .learning .activity[data-chapter="4"] .tide-mission .ui-icon { flex: none; width: 20px; height: 20px; color: var(--slot); }
+/* 그림은 늘 16:9로 보이고, 남는 자리는 카메라 몸통 색이다. 해·셔터·조작면이 그림과 정확히 겹친다. */
+#app #main .learning .activity[data-chapter="4"] .tide-stage { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+#app #main .learning .activity[data-chapter="4"] .tide-screen { position: relative; width: 100%; max-height: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-small); }
+#app #main .learning .activity[data-chapter="4"] .tide-screen .tide-scene { display: block; width: 100%; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0; aspect-ratio: auto; }
+#app #main .learning .activity[data-chapter="4"] .tide-live :is(.tide-water, .tide-boat) { transition: transform .6s ease; }
+
+#app .activity[data-chapter="4"] .tide-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#app .activity[data-chapter="4"] .sun-path { fill: none; stroke: #fff; stroke-width: 2.5; stroke-dasharray: 2 8; stroke-linecap: round; opacity: .9; }
+#app .activity[data-chapter="4"] .tide-stop { fill: #fff; stroke: #173f4b; stroke-width: 1.5; }
+#app .activity[data-chapter="4"] .tide-stop.is-target { fill: var(--slot); stroke: #fff; stroke-width: 4; animation: tide-target 1.1s ease-in-out infinite alternate; }
+@keyframes tide-target { from { stroke-width: 3; } to { stroke-width: 10; } }
+#app .activity[data-chapter="4"] .sun-time { font-size: 14px; font-weight: 800; fill: #fff; stroke: #173f4b; stroke-width: 3.5; paint-order: stroke; stroke-linejoin: round; font-variant-numeric: tabular-nums; }
+#app .activity[data-chapter="4"] .tide-sun { transition: transform .45s cubic-bezier(.2,.8,.3,1); }
+#app .activity[data-chapter="4"] .sun-glow { fill: #ffe38a; opacity: .5; }
+#app .activity[data-chapter="4"] .sun-core { fill: #ffd04f; stroke: #fff; stroke-width: 3; }
+#app .activity[data-chapter="4"] .sun-grip { fill: #fff; stroke: #173f4b; stroke-width: 1.5; stroke-linejoin: round; }
+/* 찍을 시각에 닿기 전에는 해 양옆 화살표가 흔들려 끄는 방향을 알려 준다. */
+#app .activity[data-chapter="4"] .tide-live:not(.is-ready) .sun-grip { animation: tide-grip 1s ease-in-out infinite alternate; }
+@keyframes tide-grip { from { transform: scaleX(1); } to { transform: scaleX(1.22); } }
+
+/* 그림 전체를 덮는 조작면. 보이지 않고, 키보드 초점은 화면 테두리로 보인다. */
+#app #main .learning .activity[data-chapter="4"] :is(.tide-time, .wipe-range) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: none;
+}
+#app #main .learning .activity[data-chapter="4"] .tide-screen:has(.tide-time:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+#app #main .learning .activity[data-chapter="4"] .tide-screen:has(.tide-time.next-target) { outline: 3px solid #bd8134; outline-offset: -3px; }
+
+#app #main .learning .activity[data-chapter="4"] .tide-shutter {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  min-height: 0;
+  padding: 0;
+  border: 4px solid var(--paper);
+  border-radius: 50%;
+  background: var(--slot);
+  color: var(--paper);
+  box-shadow: 0 0 0 3px #173f4b66, 0 4px 10px #0006;
+}
+#app #main .learning .activity[data-chapter="4"] .tide-shutter .ui-icon { width: 30px; height: 30px; }
+#app #main .learning .activity[data-chapter="4"] .tide-shutter:active { transform: scale(.92); }
+#app #main .learning .activity[data-chapter="4"] .tide-live.is-ready .tide-shutter { animation: tide-shutter 1s ease-in-out infinite alternate; }
+@keyframes tide-shutter { from { box-shadow: 0 0 0 3px #173f4b66, 0 0 0 0 #fff9; } to { box-shadow: 0 0 0 3px #173f4b66, 0 0 0 14px #fff0; } }
+#app #main .learning .activity[data-chapter="4"] .tide-live.is-flash .tide-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  animation: tide-flash .5s ease-out forwards;
+}
+@keyframes tide-flash { from { opacity: .95; } to { opacity: 0; } }
+
+/* ---------- 관찰(s4a): 찍은 사진 두 장 ---------- */
+#app #main .learning .activity[data-chapter="4"] .tide-album { display: flex; flex-direction: column; gap: var(--space-2); }
+#app #main .learning .activity[data-chapter="4"] .tide-photos { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+#app #main .learning .activity[data-chapter="4"] .tide-photo {
+  --slot: #368a85;
+  min-height: 0;
+  margin: 0;
+  display: grid;
+  position: relative;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-bottom: 5px solid var(--slot);
+  border-radius: var(--radius-small);
+  background: var(--white);
+  box-shadow: var(--shadow-medium);
+}
+#app #main .learning .activity[data-chapter="4"] .tide-photo[data-slot="b"] { --slot: #ac7837; }
+#app #main .learning .activity[data-chapter="4"] .tide-print { min-height: 0; container-type: size; display: grid; place-items: center; }
+#app #main .learning .activity[data-chapter="4"] .tide-print .tide-scene { display: block; width: 100%; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 4px; aspect-ratio: auto; }
+/* 컨테이너 단위를 모르는 옛 브라우저는 위 규칙대로 상자를 채우고(그림 옆에 여백), 아는 브라우저는 그림에 꼭 맞춘다. */
+@supports (width: 1cqw) {
+  #app #main .learning .activity[data-chapter="4"] .tide-screen { width: min(100cqw, 100cqh * 16 / 9); }
+  #app #main .learning .activity[data-chapter="4"] .tide-print .tide-scene { width: min(100cqw, 100cqh * 16 / 9); height: auto; aspect-ratio: 16 / 9; }
+}
+#app #main .learning .activity[data-chapter="4"] .tide-print-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  border: 2px dashed var(--slot);
+  border-radius: 4px;
+  background: #e9f1ee;
+  color: var(--slot);
+  font-size: var(--label-size);
+  font-weight: 800;
+  text-align: center;
+  word-break: keep-all;
+}
+#app #main .learning .activity[data-chapter="4"] .tide-print-empty .ui-icon { width: 30px; height: 30px; }
+#app #main .learning .activity[data-chapter="4"] .tide-photo figcaption { align-self: center; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; font-size: var(--label-size); line-height: 1.3; }
+#app #main .learning .activity[data-chapter="4"] .tide-photo figcaption b { color: var(--slot); }
+#app #main .learning .activity[data-chapter="4"] .tide-photo figcaption span { font-size: var(--reading-size); font-weight: 800; font-variant-numeric: tabular-nums; }
+#app #main .learning .activity[data-chapter="4"] .tide-photo button {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  width: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 48px;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--label-size);
+  white-space: nowrap;
+}
+#app #main .learning .activity[data-chapter="4"] .tide-photo button .ui-icon { width: 20px; height: 20px; }
+#app #main .learning .activity[data-chapter="4"] .tide-photo.is-new { animation: tide-print-in .5s cubic-bezier(.2,.9,.3,1.2); }
+#app #main .learning .activity[data-chapter="4"] .tide-photo.is-new .tide-print { animation: tide-develop 1.1s ease-out; }
+@keyframes tide-print-in { from { transform: translateY(-14px) scale(.94); } to { transform: none; } }
+@keyframes tide-develop { from { filter: brightness(2.6) saturate(.1); } to { filter: none; } }
+
+/* ---------- 비교(s4b): 그림 위 비교선 ---------- */
+#app #main .learning .activity[data-chapter="4"] .wipe-range { top: var(--compare-header); height: calc(100% - var(--compare-header)); z-index: 2; }
+#app #main .learning .activity[data-chapter="4"] .wipe-line { width: 6px; transform: translateX(-3px); box-shadow: 0 0 0 1.5px var(--navy), 0 0 10px #0005; z-index: 1; }
+#app #main .learning .activity[data-chapter="4"] .wipe-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border: 3px solid var(--teal);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--teal);
+  box-shadow: 0 4px 12px #0005;
+  transform: translate(-50%, -50%);
+}
+#app #main .learning .activity[data-chapter="4"] .wipe-handle .ui-icon { width: 24px; height: 24px; stroke-width: 2.6; }
+#app #main .learning .activity[data-chapter="4"] .tide-wipe.is-hinting .wipe-handle { animation: wipe-nudge 1.2s ease-in-out infinite alternate; }
+@keyframes wipe-nudge { from { transform: translate(calc(-50% - 16px), -50%); } to { transform: translate(calc(-50% + 16px), -50%); } }
+#app #main .learning .activity[data-chapter="4"] .tide-wipe:has(.wipe-range:focus-visible) .wipe-handle { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+
+/* ---------- 낮은 화면·세로 화면 ---------- */
+@media (max-height: 620px), (max-width: 699px) {
+  #app #main .learning .activity[data-chapter="4"] .tide-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: var(--space-2); }
+  #app #main .learning .activity[data-chapter="4"] .tide-print { min-height: 64px; }
+  #app #main .learning .activity[data-chapter="4"] .tide-print-empty .ui-icon { width: 22px; height: 22px; }
+  #app #main .learning .activity[data-chapter="4"] .tide-photo button { top: var(--space-1); right: var(--space-1); width: 48px; height: 48px; justify-content: center; padding: 0; border-radius: 50%; }
+  #app #main .learning .activity[data-chapter="4"] .tide-photo button span { display: none; }
+  #app #main .learning .activity[data-chapter="4"] .tide-hud { padding: var(--space-1) var(--space-2); }
+  #app #main .learning .activity[data-chapter="4"] .tide-shutter { width: 56px; height: 56px; right: var(--space-2); bottom: var(--space-2); }
+  #app #main .learning .activity[data-chapter="4"] .wipe-handle { width: 52px; height: 52px; }
+  #app #main .learning .activity[data-chapter="4"] .wipe-handle .ui-icon { width: 20px; height: 20px; }
+}
+@media (max-height: 620px) and (min-width: 700px) {
+  #app #main .learning .work-panel:has(> .tide-wipe) .segment { grid-column: 1 / -1; }
+}

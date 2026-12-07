@@ -190,70 +190,6 @@
   border-color: #9fc8b6;
   color: #14574f;
 }
-#app .activity[data-chapter="4"] .timeline {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
-  padding: 14px;
-  border: 1px solid #c4d8cb;
-  border-radius: 14px;
-  background: #f1f5ec;
-  font-size: var(--label-size);
-}
-#app .activity[data-chapter="4"] .timeline output {
-  float: none;
-  padding: 0 8px;
-  border-radius: 6px;
-  background: var(--paper);
-  color: #075c60;
-  font-variant-numeric: tabular-nums;
-}
-#app .activity[data-chapter="4"] .timeline input,
-#app .activity[data-chapter="4"] .timeline > span {
-  grid-column: 1 / -1;
-  min-width: 0;
-  width: 100%;
-  margin: 0;
-}
-#app .activity[data-chapter="4"] .timeline > span {
-  font-size: var(--label-size);
-  line-height: 1.4;
-  font-variant-numeric: tabular-nums;
-}
-#app .activity[data-chapter="4"] .record-slot {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  padding: 16px;
-  margin: 16px 0;
-  gap: 8px;
-  border: 1px solid #b3cfc7;
-  border-left: 5px solid #368a85;
-  border-radius: 14px;
-  background: #edf5ef;
-}
-#app .activity[data-chapter="4"] .record-slot + .record-slot {
-  border-color: #ddc49e;
-  border-left-color: #ac7837;
-  background: #faf0df;
-}
-#app .activity[data-chapter="4"] .record-slot > b {
-  font-size: var(--label-size);
-}
-#app .activity[data-chapter="4"] .record-slot > span {
-  font-size: var(--reading-size);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.4;
-  color: var(--ink);
-}
-#app .activity[data-chapter="4"] .record-slot button {
-  width: 100%;
-  min-width: 0;
-  min-height: 48px;
-  padding: 10px 12px;
-  background: var(--paper);
-  line-height: 1.4;
-  white-space: normal;
-}
 #app .activity[data-chapter="4"] .tide-wipe {
   --compare-header: 56px;
   padding-top: var(--compare-header);
@@ -294,14 +230,6 @@
   background: #fcf0dd;
   border-color: #ddc49e;
   color: #78501d;
-}
-#app .activity[data-chapter="4"] .compare-slider {
-  padding: 12px 14px 4px;
-  border: 1px solid #c4d8cb;
-  border-radius: 12px;
-  background: #f1f5ec;
-  font-size: var(--label-size);
-  line-height: 1.45;
 }
 #app .activity[data-chapter="4"] .segment {
   display: grid;

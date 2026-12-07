@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tideScene, learning } from '../src/screens.js';
 import { tideHeight } from '../src/data.js';
-import { freshState } from '../src/state.js';
+import { freshState, tideIntervalDirection } from '../src/state.js';
+import { tideShotTarget, tideObserve } from '../src/upgrade-tide.js';
 import { challengeScreen } from '../src/challenges.js';
 import { PAGE_SIZE } from '../src/challenge-data.js';
 
@@ -11,12 +12,14 @@ test('tide illustration is static while all seven water levels remain model-driv
   for(let t=0;t<7;t++){
     assert.match(scenes[t],/tide-foreshore\.webp/);
     assert.ok(scenes[t].includes(`data-water-height="${tideHeight(t)}"`));
-    assert.ok(scenes[t].includes(`M0 ${240-tideHeight(t)} Q240 ${200-tideHeight(t)} 480 ${220-tideHeight(t)}`));
+    // The water is drawn once at the highest level and lowered by the model height, so the live view can move it smoothly.
+    assert.ok(scenes[t].includes(`class="tide-water" style="transform:translateY(${83-tideHeight(t)}px)"><path d="M-30 157Q240 117 510 137V360H-30Z"`));
+    assert.ok(scenes[t].includes(`class="tide-boat" style="transform:translateY(${83-tideHeight(t)}px)"`));
     // The rock and the pole are fixed painted references; only the water line moves.
     assert.match(scenes[t],/tide-rock\.webp" x="92" y="136" width="160" height="74"/);
     assert.match(scenes[t],/tide-pole\.webp" x="319" y="66" width="21" height="168"/);
     assert.ok(scenes[t].indexOf('tide-foreshore')<scenes[t].indexOf('tide-rock'));
-    assert.ok(scenes[t].indexOf('tide-pole')<scenes[t].indexOf(`M0 ${240-tideHeight(t)}`),'water is drawn over the pole');
+    assert.ok(scenes[t].indexOf('tide-pole')<scenes[t].indexOf('class="tide-water"'),'water is drawn over the pole');
   }
   assert.equal(tideHeight(0),tideHeight(6));
   assert.ok(tideHeight(3)>tideHeight(0));
@@ -43,4 +46,26 @@ test('tide states are distinct from the incoming and outgoing processes and offi
  assert.match(html,/같은 기둥의 눈금에 물이 닿는 위치/);
  assert.match(html,/1. 물 높이가 어떻게 됐어\?/);
  assert.match(learning(s,4,'a'),/해당 장소·날짜의 국립해양조사원 공식 물때/);
+});
+
+test('the tide camera names the exact time for the next photo and never a dead end',()=>{
+ const d=freshState().drafts[4];
+ assert.deepEqual(tideShotTarget(d),{slot:'a',time:0});
+ for(let a=0;a<6;a++){
+  const shot=tideShotTarget({...d,a});
+  assert.equal(shot.slot,'b');
+  assert.ok(tideIntervalDirection(a,shot.time),`B at ${shot.time} after A at ${a} changes one way`);
+ }
+ // A at the last time leaves no later moment, so A is taken again.
+ assert.deepEqual(tideShotTarget({...d,a:6}),{slot:'a',time:0});
+ const s=freshState(),first=learning(s,4,'a');
+ assert.match(first,/A 사진 · 06:00에 찍어요/);
+ assert.match(first,/class="tide-shutter" data-action="tide-save" data-value="a"/);
+ s.drafts[4].a=0;s.drafts[4].time=3;
+ const second=learning(s,4,'a');
+ assert.match(second,/B 사진 · 12:00에 찍어요/);
+ assert.match(second,/class="tide-live is-ready"/);
+ // The observation screen tells when to shoot, never whether the water rose or which tide it is.
+ assert.doesNotMatch(tideObserve(s.drafts[4],tideScene,''),/밀물|썰물|높아졌|낮아졌/);
+ assert.doesNotMatch(learning(s,4,'b'),/class="compare-slider"/);
 });

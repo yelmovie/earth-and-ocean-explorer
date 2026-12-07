@@ -43,6 +43,7 @@ const loadSettings = async () => copy ??= (await import('./settingsContent.js'))
 import { handleChallenge, mountChallenges, judgeWalk, walkPlanLabel } from './challenges.js';
 import { teacherSummary } from './achievement.js';
 import './achievement.css';
+import { tideShot, tideShotAt } from './upgrade-tide.js';
 import { mountActivityFlow, startActivityHeating, stageGuide, stageMistake, featureMistake, linkMistake, predictAsk, setPrediction } from './activity-flow.js';
 let cleanupActivityFlow;
 // 4장 적용 문제의 3D 탐사길 걷기 창. 필요할 때만 불러오고, 열 수 없으면 기존 고르기 화면으로 바꾼다.
@@ -519,7 +520,7 @@ document.addEventListener('click',async e=>{
   const note=e.target.closest('[data-note]');
   if(note){sound('page');const dialog=document.createElement('dialog');dialog.className='settings-modal activity-note';dialog.setAttribute('aria-label','더 알아보기');dialog.innerHTML=`<div class="modal-head"><h2>더 알아보기</h2><button class="icon-button" aria-label="닫기">${icon('close')}</button></div><div class="settings-body"><p>${esc(note.dataset.note)}</p></div>`;dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{dialog.remove();note.focus();},{once:true});document.body.append(dialog);dialog.showModal();return;}
   const button=e.target.closest('[data-action]');if(!button||button.disabled)return;const action=button.dataset.action,value=button.dataset.value;const match=/^s([1-5])/.exec(state.route),n=match?+match[1]:0,d=state.drafts[n];
-  if(['challenge-pick','challenge-task','case','tide-save','marker','link-stage'].includes(action))sound(action==='tide-save'?'water':action==='challenge-pick'?'pickup':'click');
+  if(['challenge-pick','challenge-task','case','tide-save','marker','link-stage'].includes(action))sound(action==='tide-save'?'camera':action==='challenge-pick'?'pickup':'click');
   if(action==='go'||action==='home'){tone();const story=action==='go'?storyBefore(button,value):null;if(story&&playStory(story,{onDone:()=>navigate(value)}))return;navigate(action==='home'?'home':value);return;}
   if(action==='story-video'){const back=button.closest('.settings-panel')?'[data-action="settings"]':`[data-action="story-video"][data-value="${value}"]`;closeSettings();playStory(value,{closeLabel:'닫기',focus:back});return;}
   if(action==='back'){previous();return;}
@@ -572,13 +573,14 @@ document.addEventListener('click',async e=>{
   if(action==='pin'){sound('drop');const r=button.getBoundingClientRect();d.pins[value]={x:e.detail===0?50:Math.min(95,Math.max(5,(e.clientX-r.left)/r.width*100)),y:e.detail===0?50:Math.min(95,Math.max(5,(e.clientY-r.top)/r.height*100))};save();render();return;}
   if(action==='tide-save'){
     const result=recordTideObservation(state,value,d.time);
-    if(result==='saved'){save();render();return;}
+    if(result==='saved'){save();render();tideShot(app,value);return;}
+    const at=tideShotAt(d);
     const messages={
-      'choose-a':'A부터 먼저 담아요. 그런 다음 시간을 움직여 B를 골라요.',
-      'not-later':'A보다 나중 시각을 B에 담아요.',
-      turns:'물이 한 방향으로 변하는 두 순간을 골라요. 시간을 다시 살펴봐요.',
+      'choose-a':'A 사진부터 찍어요. 그런 다음 해를 끌어 B 사진을 찍어요.',
+      'not-later':`B 사진은 A보다 나중에 찍어요. 해를 ${at}까지 끌어요.`,
+      turns:`물이 한 방향으로 변한 순간을 찍어요. 해를 ${at}에 맞춰요.`,
     };
-    feedback(messages[result]||'서로 다른 물 높이를 골라 A와 B에 담아요.');return;
+    feedback(messages[result]||'서로 다른 물 높이를 A와 B 사진에 담아요.');return;
   }
   if(action==='marker'){const line=app.querySelector('[data-compare]');if(line)line.value=value==='pole'?68:34;if(!d.markers.includes(value))d.markers.push(value);save();render();return;}
   if(action==='creature'){sound('scan');d.selected=value;save();render();return;}

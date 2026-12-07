@@ -1,6 +1,7 @@
 import { sites, terrains, creatures, chapters, finalCases, timeLabel, tideHeight, AREA_GRID } from './data.js';
 import { aReady, recordTideObservation, tideIntervalDirection, areaCellsWrong } from './state.js';
 import { icon } from './icons.js';
+import { tideShotTarget, showTideTime } from './upgrade-tide.js';
 
 const playable = new Set(['s1a', 's2a', 's2b', 's3a', 's4a', 's4b', 's5a']);
 // Playback belongs to this visit, never to the learner's saved answers.
@@ -75,13 +76,14 @@ export function stageGuide(state) {
     if(!d.compare)return ['동굴과 구멍 난 바위의 차이를 골라요.',choice('compare')];
   }
   if(route==='s4a'){
-    if(d.a===null)return ['지금 보이는 물 높이를 기록해요.','[data-action="tide-save"][data-value="a"]'];
-    if(tideIntervalDirection(d.a,d.time))return ['물 높이가 다른 순간을 찾았어요.','[data-action="tide-save"][data-value="b"]'];
-    if(d.a===6)return ['시간을 앞으로 돌려 A를 다시 담아요. B는 더 나중 시각이어야 해요.',choice('time')];
-    return ['시간을 움직여 A보다 나중의 다른 물 높이를 골라요.',choice('time')];
+    // 몇 시에 찍는지는 정확히 알려 준다. 물이 어떻게 변했는지는 다음 화면에서 학생이 고른다.
+    const shot=tideShotTarget(d),at=timeLabel(shot.time),name=shot.slot.toUpperCase(),shutter=`[data-action="tide-save"][data-value="${shot.slot}"]`;
+    if(d.time===shot.time)return [`지금이 ${at}이에요. 셔터를 눌러 ${name} 사진을 찍어요.`,shutter];
+    if(shot.slot==='b'&&tideIntervalDirection(d.a,d.time))return ['물 높이가 달라졌어요. 셔터를 눌러 B 사진을 찍어요.',shutter];
+    return [`해를 ${at}까지 끌어요. ${name} 사진은 그때 찍어요.`,choice('time')];
   }
   if(route==='s4b') {
-    if(d.markers.length<2)return ['비교선을 끌어 기둥과 바위 위를 지나가 봐요.','[data-compare]'];
+    if(d.markers.length<2)return ['그림 위의 손잡이를 좌우로 끌어 기둥과 바위를 지나가 봐요.','.wipe-handle'];
     if(!d.direction)return ['A에서 B로 물 높이가 어떻게 변했는지 골라요.',choice('direction')];
     if(!d.concept)return ['관찰한 변화의 이름을 골라요.',choice('concept')];
   }
@@ -250,8 +252,7 @@ export function mountActivityFlow(app,ctx) {
     } else if(route==='s4a') {
       if(playback.phase===0){d.time=0;recordTideObservation(state,'a',0);playback.phase=1;save();render();return;}
       const t=Math.min(3,d.time+1);d.time=t;
-      const input=app.querySelector('[data-field="time"]');if(input)input.value=t;
-      app.querySelector('.tide-live').innerHTML=tideScene(t);app.querySelector('.timeline output').textContent=timeLabel(t);
+      showTideTime(app,t);
       if(t===3){recordTideObservation(state,'b',3);playback.playing=false;playback.phase=0;save();render();return;}save();
     } else if(route==='s4b') {
       const positions=[0,25,50,75,100,75,50],value=positions[playback.phase++];

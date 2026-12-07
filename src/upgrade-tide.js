@@ -45,6 +45,14 @@ export function tideShot(app, slot) {
   // 찍은 뒤 누른 버튼이 사라지면(셔터가 다음 사진용으로 바뀜) 키보드 초점을 시간 조작면으로 옮긴다.
   if (document.activeElement === document.body) app.querySelector('.tide-live [data-field="time"]')?.focus({ preventScroll: true });
 }
+// 한 번만 도는 효과: 클래스를 지웠다가 다시 붙여 같은 효과를 이어서 눌러도 다시 돈다.
+// 안쪽 요소들의 animationend가 버블링되므로 끝나는 시각은 시간으로 정한다.
+const timers = new WeakMap();
+function replay(el, name, ms) { if (!el) return; clearTimeout(timers.get(el)); el.classList.remove(name); void el.getBoundingClientRect(); el.classList.add(name); timers.set(el, setTimeout(() => el.classList.remove(name), ms)); }
+// 셔터가 받지 않은 시각: 셔터를 흔들고 찍을 시각의 점을 빛낸다(시각은 이미 안내하고 있으니 답을 새로 알려 주지 않는다).
+export const tideMiss = app => replay(app.querySelector('.tide-live'), 'is-miss', 1600);
+// 비교에서 틀렸을 때: 손잡이를 흔들고 바위·기둥 이름표를 다시 빛내 그림을 다시 보게 한다.
+export const tideLook = app => replay(app.querySelector('.tide-wipe'), 'is-look', 2500);
 
 export function tideObserve(d, scene, note) {
   const target = tideShotTarget(d), done = tideShotsDone(d), at = timeLabel(target.time), [x, y] = sunPoint(d.time), name = target.slot.toUpperCase();
@@ -87,4 +95,12 @@ export function mountTide(app, on) {
   // 한 번 움직여 보기 전까지 손잡이가 좌우로 흔들려 끄는 방향을 알려 준다.
   wipe.classList.toggle('is-hinting', !wipeUsed);
   on(compare, 'input', () => { wipeUsed = true; wipe.classList.remove('is-hinting'); });
+  // 비교선이 지나간 곳(기록된 바위·기둥 단추)을 그림 속 이름표에도 표시한다. 새로 지나간 곳의 이름표는 한 번 튀어 오른다.
+  const seen = () => [...app.querySelectorAll('[data-action="marker"].selected')].map(b => b.dataset.value);
+  wipe.dataset.seen = seen().join(' ');
+  on(compare, 'change', () => {
+    const now = seen(), before = wipe.dataset.seen.split(' ');
+    wipe.dataset.seen = now.join(' ');
+    now.filter(tag => !before.includes(tag)).forEach(tag => wipe.querySelectorAll(`.tide-tag[data-tag="${tag}"]`).forEach(el => replay(el, 'is-pop', 600)));
+  });
 }

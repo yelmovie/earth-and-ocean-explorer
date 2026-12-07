@@ -17,7 +17,7 @@ async function seed(route='s1a',draft={}) {
     const {freshState,completeStage}=await import('/src/state.js');
     const {sites,terrains,creatures}=await import('/src/data.js');
     const {challenges}=await import('/src/challenge-data.js');
-    const s=freshState();s.settings.muted=true;s.settings.flatGlobe=true;
+    const s=freshState();s.settings.muted=true;s.settings.flatGlobe=true;s.settings.showAutoplay=true;
     Object.assign(s.drafts[1],{samples:sites.map(x=>x.id),atmosphere:true,classifications:Object.fromEntries(sites.map(x=>[x.id,x.type])),conclusion:'global'});
     Object.assign(s.drafts[2],{fresh:40,sea:40,heatFresh:1,heatSea:1,prediction:'different',prepared:true,heated:true,seenBefore:true,seenAfter:true,residue:'sea',reason:'dissolved'});
     Object.assign(s.drafts[3],{photos:terrains.map(x=>x.id),pins:Object.fromEntries(terrains.map(x=>[x.id,{x:45,y:45}])),features:Object.fromEntries(terrains.map(x=>[x.id,x.feature])),compare:'through'});

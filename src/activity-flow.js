@@ -6,8 +6,9 @@ const playable = new Set(['s1a', 's2a', 's2b', 's3a', 's4a', 's4b', 's5a']);
 // Playback belongs to this visit, never to the learner's saved answers.
 const playback = { route: '', playing: false, speed: 1, heating: false, progress: 0, phase: 0 };
 let activeHeat;
-export function activityControls(route) {
-  if (!playable.has(route)) return '';
+// 자동재생은 교사가 설정에서 켤 때만 보인다(기본 숨김).
+export function activityControls(route, show) {
+  if (!show || !playable.has(route)) return '';
   return `<div class="activity-playback" aria-label="자동 관찰 도구"><button type="button" data-autoplay aria-label="자동재생" title="자동재생" aria-pressed="false">${icon('play')}<span>자동재생</span></button><label><span class="sr-only">재생 속도</span><select data-playback-speed aria-label="재생 속도">${[0.5,1,2,3].map(speed=>`<option value="${speed}" ${speed===playback.speed?'selected':''}>${speed}배속</option>`).join('')}</select></label></div>`;
 }
 export function startActivityHeating() { activeHeat?.(); }

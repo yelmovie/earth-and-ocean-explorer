@@ -53,6 +53,7 @@ export const settingsContent = {
   unlock: '모든 단계 한 번에 열기',
   unlocked: '모두 열림 · 다시 누르면 닫기',
   flatGlobe: '2D 지구 대체 화면 사용',
+  showAutoplay: '활동 화면에 자동재생 버튼 보이기',
   copyrightTitle: '이미지·소리·저작권 고지',
   creditLines: [
     '캐릭터·배경·장식과 인증서 테두리는 Codex(GPT 이미지)로 만든 프로젝트 그림이에요.',

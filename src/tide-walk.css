@@ -238,3 +238,12 @@
   .tide-walk .tw-note { bottom: auto; top: calc(100dvh - 3 * clamp(56px, 10vmin, 76px) - 96px); width: calc(100vw - 2 * var(--tw-edge)); }
 }
 @media (prefers-reduced-motion: reduce) { .tide-walk .tw-action.is-ready { animation: none; } }
+/* 화면을 직접 눌러 걷기(2026-12-07): 누른 자리에 동그라미가 떠서 부리가 그쪽으로 걷는다는 것을 알린다. */
+.tide-walk .tw-stage { cursor: pointer; }
+.tide-walk .tw-aim { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 4px solid #fffdf5; border-radius: 50%; background: #ffd16655; box-shadow: 0 0 0 3px #103e4e55; pointer-events: none; }
+.tide-walk .tw-aim[hidden] { display: none; }
+.tide-walk.is-result .tw-aim { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .tide-walk .tw-aim { animation: tw-aim-pulse .9s ease-in-out infinite alternate; }
+  @keyframes tw-aim-pulse { from { transform: scale(.82); } to { transform: scale(1.06); } }
+}

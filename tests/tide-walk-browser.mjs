@@ -218,7 +218,7 @@ try {
     const s = await saved(page);
     assert.deepEqual([...s.research[4].answers['tide-safety']].sort(), ['0', '2']); assert.ok(s.research[4].solved.includes('tide-safety'));
     assert.equal(await page.locator('[data-action="challenge-walk-3d"]').textContent(), '탐사길 다시 걷기');
-    note('기존 방식으로 하기 → 2D 고르기 화면으로 풀고 같은 기록');
+    note('걷지 않고 풀기 → 2D 고르기 화면으로 풀고 같은 기록');
     await context.close();
   }
   {
@@ -249,7 +249,7 @@ try {
     await page.locator('[data-action="challenge-walk-start"]').click();
     await page.locator('[data-action="challenge-answer"]').first().waitFor();
     assert.equal(await walk(page).count(), 0);
-    assert.match(await page.locator('.challenge-feedback').textContent(), /기존 방식으로 바꿨어/);
+    assert.match(await page.locator('.challenge-feedback').textContent(), /걷지 않고 푸는 화면으로 바꿨어/);
     report.errors.splice(before);   // three.js가 남기는 WebGL 생성 실패 로그는 이 경우의 정상 동작이다.
     note('3D 무대 만들기 실패 → 안내와 함께 기존 화면');
     await context.close();

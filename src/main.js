@@ -55,8 +55,8 @@ async function openWalk({plan}){
   try{
     const {mountTideWalk}=await import('./tide-walk.js');
     if(ticket!==epoch||state.route!=='s4d'||closeWalk)return;
-    closeWalk=mountTideWalk({planLabel:walkPlanLabel(plan),sound,speak:speakText,footstep:()=>audioPlayer.step('flat'),footstepStop:()=>audioPlayer.stopStep(),onJudge:log=>judgeWalk(context(),log),onClosed:reason=>{closeWalk=null;if(state.route!=='s4d')return;if(reason==='lost')flat('3D 화면이 멈춰서 기존 방식으로 바꿨어.');else handleChallenge({...context(),action:reason==='flat'?'challenge-walk-flat':'challenge-walk-closed'});}});
-  }catch{if(ticket===epoch&&state.route==='s4d')flat('3D 탐사길을 열 수 없어서 기존 방식으로 바꿨어.');}
+    closeWalk=mountTideWalk({planLabel:walkPlanLabel(plan),sound,speak:speakText,footstep:()=>audioPlayer.step('flat'),footstepStop:()=>audioPlayer.stopStep(),onJudge:log=>judgeWalk(context(),log),onClosed:reason=>{closeWalk=null;if(state.route!=='s4d')return;if(reason==='lost')flat('3D 화면이 멈춰서 걷지 않고 푸는 화면으로 바꿨어.');else handleChallenge({...context(),action:reason==='flat'?'challenge-walk-flat':'challenge-walk-closed'});}});
+  }catch{if(ticket===epoch&&state.route==='s4d')flat('3D 탐사길을 열 수 없어서 걷지 않고 푸는 화면으로 바꿨어.');}
 }
 
 const app=document.querySelector('#app');

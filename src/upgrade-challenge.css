@@ -499,3 +499,136 @@
   #app #main .learning .play-photos :is(.order-empty, .order-gap)::before { padding-top: calc((100% - 8px) * .654 + 34px); }
   #app #main .learning .play-photos .order-slot:not(:last-child)::after { right: -9px; border-block-width: 6px; border-left-width: 7px; }
 }
+
+/* ══ 2026-12-07 고도화(적용 단계): 답 카드와 탐사길 걷기 시작 화면 ══
+   하나 고르기·여러 개 고르기도 카드 놀이와 같은 배치(사진 테 + 문제판)를 쓴다(.challenge-play를 함께 단다).
+   고른 칸은 점으로만 채운다. 체크 표시는 맞힌 뒤에만 보인다. 맞고 틀림은 색으로 알리지 않는다. */
+#app #main .learning .play-pick {
+  flex: 0 1 auto;
+  margin-block: auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(var(--touch-min), 96px);
+  align-content: center;
+  gap: var(--play-gap);
+}
+#app #main .learning .play-pick .challenge-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch-min);
+  margin: 0;
+  padding: 8px 14px;
+  border: 2px solid #b9cfc4;
+  border-radius: var(--play-radius);
+  background: var(--paper);
+  box-shadow: 0 3px 0 #173f4b24, 0 8px 16px #173f4b12;
+  color: var(--ink);
+  font-size: var(--reading-size);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  word-break: keep-all;
+  cursor: pointer;
+}
+#app #main .learning .play-pick .challenge-option > span:nth-child(2) { padding: 0; }
+#app #main .learning .play-pick .challenge-option:active { transform: translateY(2px); box-shadow: 0 1px 0 #173f4b24; }
+#app #main .learning .play-pick .challenge-option.selected {
+  border-color: var(--teal);
+  background: var(--mint-pale);
+  box-shadow: 0 0 0 3px #086c6b33, 0 3px 0 #173f4b24;
+}
+/* 고르는 칸: 동그라미는 하나만, 네모는 여러 개 */
+#app #main .learning .play-pick .pick-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 3px solid #8fb0a3;
+  border-radius: 50%;
+  background: #fff;
+  color: #fff;
+}
+#app #main .learning .play-pick[data-kind="multi"] .pick-mark { border-radius: 9px; }
+#app #main .learning .play-pick .selected .pick-mark { border-color: var(--teal); background: radial-gradient(circle, var(--teal) 0 42%, #fff 46%); }
+#app #main .learning .play-pick[data-kind="multi"] .selected .pick-mark { background: linear-gradient(var(--teal), var(--teal)) center / 52% 52% no-repeat #fff; }
+#app #main .learning .play-pick.is-done .selected .pick-mark { background: var(--teal); }
+#app #main .learning .play-pick .pick-mark svg { width: 20px; height: 20px; stroke-width: 3.2; }
+#app #main .learning .play-pick.is-done .challenge-option:not(.selected) { opacity: .62; box-shadow: none; }
+
+/* 낮은 가로 화면·폰 세로: 답 카드를 낮게 */
+@media (max-height: 620px) and (min-width: 700px), (max-width: 699px) {
+  #app #main .learning .play-pick { grid-auto-rows: minmax(var(--touch-min), 72px); }
+  #app #main .learning .play-pick .challenge-option { gap: 8px; padding: 3px 8px; font-size: 17px; line-height: 1.2; }
+  #app #main .learning .play-pick .pick-mark { width: 24px; height: 24px; border-width: 2px; }
+  #app #main .learning .play-pick[data-kind="multi"] .pick-mark { border-radius: 7px; }
+  #app #main .learning .play-pick .pick-mark svg { width: 16px; height: 16px; }
+}
+
+/* 폰 세로의 비커 그림(가열 세기 비교): 두 비커와 가열 세기 글자가 잘리지 않게 그림 줄을 넓히고 덧붙임 글은 감춘다.
+   shortcut: 높이 700px 미만인 작은 폰은 문제판이 모자라 예전 배치(비커 위쪽만 보임) 그대로다. 그 크기를 지원하게 되면 여기서 넓힌다. */
+@media (max-width: 699px) and (min-height: 700px) {
+  #app #main .learning.challenge-page .challenge-layout:has(.play-pick):has(.challenge-lab):not(.is-solo) { grid-template-rows: minmax(0, .66fr) minmax(0, 1fr); }
+  #app #main .learning.challenge-page .challenge-layout:has(.play-pick) .challenge-lab .visual-caption { display: none; }
+  /* 비커는 폭으로 크기가 정해진다. 그림 줄 높이(약 39cqh)에서 이름·가열판·가열 세기 글자를 뺀 높이에 맞춘다 */
+  #app #main .learning.challenge-page .challenge-layout:has(.play-pick) .lab-model-glass { width: min(100%, calc((39cqh - 116px) * 383 / 520)); }
+  /* 친구의 지도: 띠 모양으로 잘리지 않게 지도 전체(2:1)를 그림 줄 높이에 맞춘다. 핀도 제자리에 온다 */
+  #app #main .learning.challenge-page .challenge-layout:has(.play-pick):has(.friend-map):not(.is-solo) { grid-template-rows: minmax(0, .5fr) minmax(0, 1fr); }
+  #app #main .learning.challenge-page .challenge-layout:has(.play-pick) .friend-map-inner { width: min(100%, calc((33cqh - 78px) * 2)); max-height: none; }
+}
+
+/* 탐사길 걷기 시작: 돌아올 시각을 사진 카드로 예상한다 */
+#app #main .learning .challenge-board .walk-start.challenge-play { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 8px; }
+#app #main .learning .challenge-board .walk-start .walk-plans { display: grid; flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#app #main .learning .challenge-board .walk-start .walk-plan {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 6px 4px;
+  border: 2px solid #b9cfc4;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 0 #173f4b24, 0 8px 16px #173f4b14;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  word-break: keep-all;
+  cursor: pointer;
+}
+#app #main .learning .challenge-board .walk-start .walk-plan:active { transform: translateY(2px); box-shadow: 0 1px 0 #173f4b24; }
+#app #main .learning .challenge-board .walk-start .walk-plan.selected { border-color: var(--teal); background: var(--mint-pale); box-shadow: 0 0 0 4px #086c6b33, 0 3px 0 #173f4b24; }
+/* 사진은 문제판 높이에 맞춰 줄어든다(--shot-h). 카드가 문제판 밖으로 넘치지 않는다. */
+#app #main .learning .challenge-board .walk-start .walk-plan .photo-shot { display: block; align-self: center; width: min(100%, calc(clamp(40px, var(--shot-h, 200px), 200px) * 260 / 170)); }
+#app #main .learning .challenge-board .walk-start .walk-plan .photo-shot svg { display: block; width: 100%; height: auto; aspect-ratio: 260 / 170; border-radius: 9px; }
+#app #main .learning .challenge-board .walk-start .walk-plan > span:nth-child(2) { padding: 0; }
+#app #main .learning .challenge-board .walk-start .walk-plan b { display: block; font-size: var(--reading-size); }
+#app #main .learning .challenge-board .walk-start .walk-plan small { display: block; font-size: 17px; font-weight: 600; }
+#app #main .learning .challenge-board .walk-start .walk-record { grid-area: 1 / 1; }
+#app #main .learning .challenge-board .walk-start .walk-plans { grid-area: 2 / 1; }
+#app #main .learning .challenge-board .walk-start .walk-switch { grid-area: 3 / 1; justify-self: end; }
+#app #main .learning.challenge-page .challenge-layout:has(.walk-start) { --shot-h: calc(100cqh - 270px); }
+@media (min-width: 700px) and (min-height: 621px) and (orientation: portrait) {
+  #app #main .learning.challenge-page .challenge-layout:has(.walk-start) { --shot-h: calc(50cqh - 200px); }
+}
+@media (max-height: 620px) and (min-width: 700px) {
+  #app #main .learning.challenge-page .challenge-layout:has(.walk-start) { --shot-h: calc(100cqh - 124px); }
+  #app #main .learning .challenge-board .walk-start.challenge-play { gap: 4px; }
+  #app #main .learning .challenge-board .walk-start .walk-plan { padding: 4px 4px 2px; gap: 2px; }
+}
+@media (max-width: 699px) {
+  #app #main .learning.challenge-page .challenge-layout:has(.walk-start) { --shot-h: calc(77cqh - 250px); }
+  #app #main .learning .challenge-board .walk-start .walk-plans { gap: 6px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #app #main .learning .play-pick .challenge-option,
+  #app #main .learning .challenge-board .walk-start .walk-plan { transition: transform .12s, box-shadow .12s, border-color .12s; }
+  /* 틀렸을 때: 고른 카드가 모두 똑같이 한 번 흔들린다(어느 것이 틀렸는지는 알리지 않는다) */
+  #app #main .learning .play-pick.is-miss .challenge-option.selected { animation: pick-miss .38s ease-in-out; }
+  @keyframes pick-miss { 25% { transform: translateX(-7px); } 60% { transform: translateX(6px); } 85% { transform: translateX(-3px); } }
+}

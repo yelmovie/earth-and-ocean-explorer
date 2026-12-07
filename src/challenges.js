@@ -57,7 +57,8 @@ const walking=(s,task,solved)=>task.id===WALK_TASK&&!walk.flat&&(!solved||walk.a
 function walkStart(s){
  const d=s.evidence[4]?.data??s.drafts[4],recorded=Number.isInteger(d?.a)&&Number.isInteger(d?.b);
  const record=recorded?'내 관측 기록 · A '+timeLabel(d.a)+' → B '+timeLabel(d.b)+' · 물이 '+(tideHeight(d.b)>tideHeight(d.a)?'높아졌어요':'낮아졌어요'):'관찰에서 두 순간을 저장하면 내 관측 기록이 여기에 보여요.';
- return '<div class="walk-start"><p class="walk-record">'+icon('book')+'<span>'+esc(record)+'</span></p><div class="challenge-options">'+walkPlans.map(([id,time,note],i)=>'<button class="challenge-option '+(walk.plan===id?'selected':'')+'" data-action="challenge-walk-plan" data-value="'+id+'" aria-pressed="'+(walk.plan===id)+'"><span class="option-key">'+(i+1)+'</span><span>'+time+'<small> · '+note+'</small></span></button>').join('')+'</div>'+button('기존 방식으로 하기','challenge-walk-flat','','text-button walk-switch')+'</div>';
+ // 예상 카드: 그 시각의 물 높이를 관측 사진으로 보여 준다(판정은 걷기로 하므로 답을 알려 주지 않는다).
+ return '<div class="walk-start challenge-play"><p class="walk-record">'+icon('book')+'<span>'+esc(record)+'</span></p><div class="challenge-options walk-plans'+(walk.plan?'':' next-target')+'" role="group" aria-label="돌아올 시각 예상">'+walkPlans.map(([id,time,note],i)=>'<button class="challenge-option walk-plan '+(walk.plan===id?'selected':'')+'" data-action="challenge-walk-plan" data-value="'+id+'" aria-pressed="'+(walk.plan===id)+'"><span class="photo-shot">'+tideSvg(tideHeight(i+1),'0 0 260 170','')+'</span><span><b>'+time+'</b> <small>'+note+'</small></span></button>').join('')+'</div>'+button('걷지 않고 풀기','challenge-walk-flat','','text-button walk-switch')+'</div>';
 }
 // 물 높이 h로 그린 관측 사진. label이 없으면(버튼 안의 사진) 읽지 않게 숨긴다.
 const tideSvg=(h,box,label)=>'<svg viewBox="'+box+'" '+(label?'role="img" aria-label="'+label+'"':'aria-hidden="true"')+'><image class="tide-foreshore" href="'+asset('tide-foreshore')+'" width="260" height="170" preserveAspectRatio="xMidYMid slice"/><image href="'+illustration('tide-rock')+'" x="22" y="88" width="148" height="68"/><image href="'+illustration('tide-pole')+'" x="180" y="30" width="16" height="132" preserveAspectRatio="none"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#2a3f3a" stroke-width="4.5" opacity=".55"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#fff7df" stroke-width="2.5"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'V170H0Z" fill="#3299ad" opacity=".83"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'" fill="none" stroke="#e2ffff" stroke-width="3"/><path d="M14 155h27m85-10h33m54 12h25" stroke="#a1dadc" stroke-width="2"/></svg>';
@@ -119,12 +120,12 @@ export function linkBins(task,key){
 }
 // cue: 아직 못 푼 문제에서 지금 누를 묶음 하나에 테두리(next-target)를 그린다(2026-12-01).
 function interaction(task,response,key,wrong=new Set(),cue=false,solved=false){
- const t=cue?' next-target':'';
- if(task.type==='choice'||task.type==='multi')return '<div class="challenge-options'+t+'" role="group" aria-label="보기">'+shuffled(task.options,'opt:'+key).map(o=>{
+ const t=cue?' next-target':'',done=solved?' is-done':'';
+ // 답 카드: 하나 고르기는 동그란 칸, 여러 개 고르기는 네모 칸. 고른 칸은 점으로 채우고, 체크 표시는 맞힌 뒤에만 보인다(고른 것과 맞은 것을 섞지 않는다).
+ if(task.type==='choice'||task.type==='multi')return '<div class="challenge-options challenge-play play-pick'+done+(!solved&&errors.has(key)?' is-miss':'')+t+'" data-kind="'+task.type+'" role="group" aria-label="보기">'+shuffled(task.options,'opt:'+key).map(o=>{
   const chosen=task.type==='multi'?(response??[]).includes(o.id):response===o.id;
-  return '<button class="challenge-option '+(chosen?'selected':'')+(wrong.has(o.id)?' recheck':'')+'" data-action="challenge-answer" data-value="'+esc(o.id)+'" aria-pressed="'+chosen+'">'+icon(chosen?'check':'circle')+'<span>'+esc(o.label)+'</span>'+(wrong.has(o.id)?'<small class="option-recheck">다시 보기</small>':'')+'</button>';
+  return '<button class="challenge-option '+(chosen?'selected':'')+(wrong.has(o.id)?' recheck':'')+'" data-action="challenge-answer" data-value="'+esc(o.id)+'" aria-pressed="'+chosen+'"><i class="pick-mark" aria-hidden="true">'+(chosen&&solved?icon('check'):'')+'</i><span>'+esc(o.label)+'</span>'+(wrong.has(o.id)?'<small class="option-recheck">다시 보기</small>':'')+'</button>';
  }).join('')+'</div>';
- const done=solved?' is-done':'';
  if(task.type==='order'){
   const photos=task.id==='time-order',slots=slotsOf(task,response,key),next=slots.indexOf(null);
   const face=item=>photos?'<span class="photo-shot">'+tideSvg(tideRecord[item.id][0],'0 0 260 170','')+'</span><span class="photo-time">'+tideRecord[item.id][1]+'</span>':'<span>'+esc(item.label)+'</span>';
@@ -177,7 +178,7 @@ export function challengeScreen(s,n,step){
  const response=r.answers[task.id],solved=r.solved.includes(task.id)&&correctResponse(task,response);
  const done=ready(s,n,step),practice=!baseStageValid(s,n),walkOn=walking(s,task,solved);
  const hint=!solved&&errors.has(key)?mistakeHint(task,response,fails.get(key)??1):null,picture=visual(task,n);
- const status=walkOn?'':solved?icon('check')+' '+successGuide(s,n,step):hint?esc(hint.text):progressText(task,response);
+ const status=walkOn?(walk.plan?'「탐사길로 출발」을 누르면 부리와 갯벌 탐사길을 걸어요.':'돌아올 시각을 예상해서 사진을 눌러요. 그다음 탐사길을 직접 걸어요.'):solved?icon('check')+' '+successGuide(s,n,step):hint?esc(hint.text):progressText(task,response);
  const prompt=walkOn?'06:00에 나가요. 언제쯤 데크로 돌아올까요?':task.prompt;
  const tabs=['a','b','c','d'].map((p,i)=>{
    const locked=!s.settings.unlockAll&&p==='d'&&!pageReady(s,n,'c');

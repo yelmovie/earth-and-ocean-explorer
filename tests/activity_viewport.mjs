@@ -59,12 +59,12 @@ const audit=()=>{
     const r=el.getBoundingClientRect();if(el.scrollHeight>el.clientHeight+3)issues.push(`panel overflow ${el.className}: ${el.scrollHeight}/${el.clientHeight}`);
     if(r.bottom>document.querySelector('.mission-footer').getBoundingClientRect().top+2)issues.push(`panel crosses footer ${el.className}`);
   }
-  for(const el of document.querySelectorAll('.range-field>span,.range-field>output,.creature-header h2,.creature-cards p,.beaker-mark')){
+  for(const el of document.querySelectorAll('.lab-name,.lab-readout,.lab-mark,.creature-header h2,.creature-cards p')){
     if(!visible(el))continue;
     const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
     if(hit&&!el.contains(hit))issues.push(`covered label ${el.textContent.trim()} by ${hit.className}`);
   }
-  const ticks=[...document.querySelectorAll('.beaker-scale i')].filter(visible);
+  const ticks=[...document.querySelectorAll('.lab-scale i')].filter(visible);
   for(let i=0;i<ticks.length;i++)for(let j=i+1;j<ticks.length;j++){
     if(ticks[i].parentElement!==ticks[j].parentElement)continue;
     const a=ticks[i].getBoundingClientRect(),b=ticks[j].getBoundingClientRect();
@@ -125,18 +125,18 @@ try {
     await page.waitForFunction(()=>document.querySelector('[data-autoplay]').getAttribute('aria-pressed')==='false');
     assert.equal((await saved()).drafts[2].prediction,'');
     await page.locator('[data-field="prediction"][data-value="different"]').click();await page.locator('[data-action="next"]').click();
-    await page.waitForURL(url=>url.hash==='#s2b');await speed(0.5);await page.locator('[data-action="heat"]').click();
+    await page.waitForURL(url=>url.hash==='#s2b');await speed(0.5);await page.locator('[data-action="heat"]').first().click();
     await page.waitForFunction(()=>document.querySelector('.experiment-progress')?.value>0.1);await play();
     const paused=await page.locator('.experiment-progress').evaluate(el=>el.value);await page.waitForTimeout(500);
     assert.equal(await page.locator('.experiment-progress').evaluate(el=>el.value),paused);assert.equal((await saved()).drafts[2].heated,false);
     await checkState('heating-paused');
-    await speed(3);await play();await page.waitForFunction(()=>document.querySelector('.beaker.evaporated'));
+    await speed(3);await play();await page.waitForFunction(()=>document.querySelector('.lab-station.lab-dry'));
     const lab=(await saved()).drafts[2];assert.equal(lab.heated,true);assert.equal(lab.residue,'');assert.equal(lab.reason,'');
     assert.equal(await page.locator('[data-autoplay]').getAttribute('aria-pressed'),'false');
     await checkState('heated-result');
     await page.locator('[data-field="residue"][data-value="sea"]').click();await checkState('lab-reason');
     await seed('s2b',{fresh:40,sea:40,heatFresh:1,heatSea:1,prepared:true,prediction:'different'});
-    await page.locator('[data-action="heat"]').click();await page.locator('[data-action="go"][data-value="s2a"]').click();await page.waitForTimeout(1500);
+    await page.locator('[data-action="heat"]').first().click();await page.locator('[data-action="go"][data-value="s2a"]').click();await page.waitForTimeout(1500);
     assert.equal((await saved()).drafts[2].heated,false);
     await seed('s1a');await speed(3);await play();await page.waitForFunction(()=>document.querySelector('[data-action="atmosphere"]')?.textContent.includes('✓'));
     assert.equal((await saved()).drafts[1].samples.length,6);assert.equal((await saved()).drafts[1].conclusion,'');

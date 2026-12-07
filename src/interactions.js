@@ -1,5 +1,6 @@
 import { creatures, terrains, timeLabel } from './data.js';
 import { handleChallenge } from './challenges.js';
+import { syncLabStation } from './upgrade-lab.js';
 
 // Pointer Events support pen, mouse and touch; a short press still uses the
 // existing two-tap/keyboard path. No learning credit is awarded by animation.
@@ -28,9 +29,7 @@ export function mountInteractions(app,ctx){
  function preview(el){const field=el.dataset.field;if(field==='time'){
    const t=+el.value;app.querySelector('.tide-live').innerHTML=tideScene(t);app.querySelector('.timeline output').textContent=timeLabel(t);
    for(const slot of ['a','b']){const button=app.querySelector(`[data-action="tide-save"][data-value="${slot}"]`);if(button){button.disabled=d[slot]===t;button.textContent=button.disabled?'✓ 이 시각 저장됨':`이 순간을 ${slot.toUpperCase()}에 담기`;}}
-  }else if(['fresh','sea'].includes(field)){const index=field==='fresh'?0:1,beaker=app.querySelectorAll('.beaker')[index];beaker?.querySelector('.water')?.style.setProperty('height',`${el.value}%`);if(beaker)beaker.querySelector('.beaker-mark').textContent=`${el.value} mL`;}
-  const output=el.closest('.range-field')?.querySelector('output');if(output)output.textContent=['heatFresh','heatSea'].includes(field)?(+el.value===1?'약하게':'세게'):`${el.value} mL`;
-  if(['fresh','sea','heatFresh','heatSea'].includes(field))updateLabStatus();
+  }else if(['fresh','sea','heatFresh','heatSea'].includes(field)){syncLabStation(el);sound(field.startsWith('heat')?'click':'drop');updateLabStatus();}
  }
  on(app,'input',e=>{if(e.target.matches('input[data-field]'))preview(e.target);if(e.target.matches('[data-compare]')){app.querySelector('.tide-wipe').style.setProperty('--wipe',`${e.target.value}%`);markCompared(+e.target.value);}});
  // Sliding the A·B line across the pole or the rock records that comparison; the buttons stay as a tap alternative.

@@ -6,6 +6,8 @@ const playable = new Set(['s1a', 's2a', 's2b', 's3a', 's4a', 's4b', 's5a']);
 // Playback belongs to this visit, never to the learner's saved answers.
 const playback = { route: '', playing: false, speed: 1, heating: false, progress: 0, phase: 0 };
 let activeHeat;
+// 끓어서 물이 다 날아갈 때까지 걸리는 시간(1배속). 기포·김·남는 물질을 지켜볼 수 있게 넉넉히 둔다.
+const HEAT_MS = 8000;
 // 자동재생은 교사가 설정에서 켤 때만 보인다(기본 숨김).
 export function activityControls(route, show) {
   if (!show || !playable.has(route)) return '';
@@ -54,12 +56,12 @@ export function stageGuide(state) {
     if(!d.areaReason)return ['③ 바다 칸과 육지 칸을 견줘 몇 배쯤인지 골라요.',choice('areaReason')];
   }
   if(route==='s2a') {
-    if(d.fresh!==d.sea)return ['두 물의 양을 같게 맞춰요.',choice('sea')];
-    if(d.heatFresh!==d.heatSea)return ['두 가열 세기도 같게 맞춰요.',choice('heatSea')];
+    if(d.fresh!==d.sea)return ['비커 속 물을 위아래로 끌어 두 물의 양을 같게 맞춰요.',choice('sea')];
+    if(d.heatFresh!==d.heatSea)return ['가열판 다이얼을 돌려 두 가열 세기도 같게 맞춰요.',choice('heatSea')];
     if(!d.prediction)return ['가열하면 무엇이 남을지 예상해요.',choice('prediction')];
   }
   if(route==='s2b') {
-    if(!d.heated)return ['가열하면서 두 그릇을 살펴봐요.','[data-action="heat"]'];
+    if(!d.heated)return ['가열판 다이얼을 돌려 두 그릇을 함께 가열해요.','[data-action="heat"]'];
     if(!d.seenBefore)return ['가열 전을 눌러 처음 모습을 확인해요.','[data-action="experiment-view"][data-value="before"]'];
     if(!d.seenAfter)return ['가열 후를 눌러 남은 흔적을 확인해요.','[data-action="experiment-view"][data-value="after"]'];
     if(!d.residue)return ['두 그릇의 바닥을 비교하고 관찰한 결과를 골라요.',choice('residue')];
@@ -166,14 +168,14 @@ export function mountActivityFlow(app,ctx) {
   if(playback.route!==route)Object.assign(playback,{route,playing:false,heating:false,progress:0,phase:0});
   if(!/^s[1-5][ab]$/.test(route)){activeHeat=null;return ()=>{};}
   const n=Number(route[1]),d=state.drafts[n],button=app.querySelector('[data-autoplay]'),speed=app.querySelector('[data-playback-speed]');
-  let disposed=false,timer,last=performance.now(),automatic=false;
+  let disposed=false,timer,last=performance.now(),automatic=false,boiled=0;
   const listeners=[];
   const on=(el,type,fn,options)=>{el?.addEventListener(type,fn,options);listeners.push(()=>el?.removeEventListener(type,fn,options));};
   const clear=()=>{clearTimeout(timer);timer=null;};
   function guide(message) {
     app.querySelectorAll('.next-target').forEach(el=>el.classList.remove('next-target'));
     const [text,target]=playback.heating
-      ?[playback.playing?'물의 변화를 관찰해요. 가열이 끝나면 결과를 골라요.':'잠시 멈췄어요. 이어 보기를 눌러요.',playback.playing?'#experiment-visual':'[data-autoplay]']
+      ?[playback.playing?'물의 변화를 관찰해요. 가열이 끝나면 결과를 골라요.':'잠시 멈췄어요. 가열판 다이얼을 다시 돌리면 이어져요.',playback.playing?'#experiment-visual':'[data-action="heat"]']
       :route==='s5a'&&app.querySelector('[data-action="trace-guess"]')?['가까이 본 흔적이에요. 누구일지 예상해요.','.trace-guesses']
       :app.querySelector('[data-action="predict"]')?['먼저 예상을 골라요. 틀려도 괜찮아요.','.predict-choices']
       :stageGuide(state);
@@ -201,10 +203,7 @@ export function mountActivityFlow(app,ctx) {
     }
     app.classList.toggle('activity-playing',playback.playing);
     if(playback.heating) {
-      const visual=app.querySelector('#experiment-visual');visual?.classList.add('playback-heating');
-      visual?.querySelectorAll('.water').forEach((water,i)=>water.style.height=`${(i?d.sea:d.fresh)*(1-playback.progress)}%`);
-      const heat=app.querySelector('[data-action="heat"]');
-      if(heat){heat.disabled=true;heat.textContent=`가열 ${Math.round(playback.progress*100)}%`;}
+      const visual=app.querySelector('#experiment-visual');visual?.classList.add('playback-heating');visual?.classList.toggle('is-paused',!playback.playing);visual?.style.setProperty('--boil',playback.progress.toFixed(3));
       let progress=app.querySelector('.experiment-progress');
       if(!progress){progress=document.createElement('progress');progress.className='experiment-progress';progress.max=1;progress.setAttribute('aria-label','가열 진행률');visual?.after(progress);}
       progress.value=playback.progress;
@@ -221,15 +220,18 @@ export function mountActivityFlow(app,ctx) {
     automatic=true;try{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}finally{automatic=false;}
   }
   function heat() {
-    Object.assign(playback,{heating:true,progress:0,playing:true});
+    // 가열 중에 다이얼을 또 돌리면: 끓는 중이면 그대로, 멈춰 있으면 이어서 끓인다.
+    if(playback.heating){if(!playback.playing){playback.playing=true;last=performance.now();sync();guide();schedule();}return;}
+    Object.assign(playback,{heating:true,progress:0,playing:true});boiled=performance.now();
     Object.assign(d,{view:'before',heated:false,seenBefore:true});
-    sound('boil');save();render();
+    sound('heat');sound('boil');save();render();
   }
   function tick() {
     if(disposed||!playback.playing)return;
     if(document.hidden||document.querySelector('dialog[open]')){stop();return;}
     if(playback.heating) {
-      const now=performance.now();playback.progress=Math.min(1,playback.progress+(now-last)*playback.speed/3200);last=now;sync();
+      const now=performance.now();playback.progress=Math.min(1,playback.progress+(now-last)*playback.speed/HEAT_MS);last=now;sync();
+      if(now-boiled>950){boiled=now;sound('boil');}
       if(playback.progress===1){Object.assign(playback,{heating:false,playing:false});Object.assign(d,{heated:true,seenBefore:true,seenAfter:true,view:'after'});save();render();sound('reveal');return;}
     } else if(route==='s1a') {
       const stage=app.querySelector('.earth-observation');
@@ -272,7 +274,7 @@ export function mountActivityFlow(app,ctx) {
   function schedule() {clear();if(playback.playing&&!disposed)timer=setTimeout(tick,playback.heating?60:1400/playback.speed);}
   on(button,'click',()=>{if(playback.playing)stop('잠시 멈췄어요. 재생 버튼을 누르면 이어져요.');else{playback.playing=true;last=performance.now();sync();schedule();}});
   on(speed,'change',()=>{playback.speed=Number(speed.value);last=performance.now();schedule();});
-  on(app,'click',e=>{if(automatic||e.target.closest('[data-autoplay],.activity-playback'))return;if(playback.playing)stop();if(e.target.closest('[data-action="next"],[data-action="complete"],[data-action="tide-save"]'))return;queueMicrotask(()=>{if(!disposed)guide();});},{capture:true});
+  on(app,'click',e=>{if(automatic||e.target.closest('[data-autoplay],.activity-playback'))return;if(playback.playing&&!playback.heating)stop();if(e.target.closest('[data-action="next"],[data-action="complete"],[data-action="tide-save"]'))return;queueMicrotask(()=>{if(!disposed)guide();});},{capture:true});
   on(app,'pointerdown',e=>{if(e.target.closest('input[data-field],[data-compare],.survey-lens,.coast-view')&&playback.playing)stop();});
   on(app,'input',e=>{if(!automatic&&e.target.matches('[data-field],[data-compare]')){if(route==='s4a')playback.phase=0;if(playback.playing)stop();}});
   on(app,'change',e=>{if(e.target.matches('[data-field],[data-compare]'))queueMicrotask(()=>{if(!disposed)guide();});});

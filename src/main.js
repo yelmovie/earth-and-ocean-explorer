@@ -47,7 +47,7 @@ const loadSettings = async () => copy ??= (await import('./settingsContent.js'))
 import { handleChallenge, mountChallenges, judgeWalk, walkPlanLabel } from './challenges.js';
 import { teacherSummary } from './achievement.js';
 import './achievement.css';
-import { tideShot, tideShotAt } from './upgrade-tide.js';
+import { tideShot, tideShotAt, tideMiss, tideLook } from './upgrade-tide.js';
 import { lensRect, lensLand } from './upgrade-flat.js';
 import { mountActivityFlow, startActivityHeating, stageGuide, stageMistake, featureMistake, linkMistake, predictAsk, setPrediction } from './activity-flow.js';
 let cleanupActivityFlow;
@@ -578,14 +578,15 @@ document.addEventListener('click',async e=>{
   if(action==='pin'){sound('drop');const r=button.getBoundingClientRect();d.pins[value]={x:e.detail===0?50:Math.min(95,Math.max(5,(e.clientX-r.left)/r.width*100)),y:e.detail===0?50:Math.min(95,Math.max(5,(e.clientY-r.top)/r.height*100))};save();render();return;}
   if(action==='tide-save'){
     const result=recordTideObservation(state,value,d.time);
-    if(result==='saved'){save();render();tideShot(app,value);return;}
+    // 마지막 시각(18:00)에 찍은 A는 받아 주되, 그 뒤로 B를 찍을 시각이 없다는 것을 바로 알려 준다.
+    if(result==='saved'){save();render();tideShot(app,value);if(value==='a'&&d.a===6){feedback(`A를 18:00에 찍으면 B를 찍을 나중 시각이 없어요. 해를 ${tideShotAt(d)}까지 끌어 A를 다시 찍어요.`);tideMiss(app);}return;}
     const at=tideShotAt(d);
     const messages={
       'choose-a':'A 사진부터 찍어요. 그런 다음 해를 끌어 B 사진을 찍어요.',
       'not-later':`B 사진은 A보다 나중에 찍어요. 해를 ${at}까지 끌어요.`,
       turns:`물이 한 방향으로 변한 순간을 찍어요. 해를 ${at}에 맞춰요.`,
     };
-    feedback(messages[result]||'서로 다른 물 높이를 A와 B 사진에 담아요.');return;
+    feedback(messages[result]||'서로 다른 물 높이를 A와 B 사진에 담아요.');tideMiss(app);return;
   }
   if(action==='marker'){const line=app.querySelector('[data-compare]');if(line)line.value=value==='pole'?68:34;if(!d.markers.includes(value))d.markers.push(value);save();render();return;}
   if(action==='creature'){sound('scan');const from=lensRect(app);d.selected=value;save();render();lensLand(app,from);return;}
@@ -602,7 +603,7 @@ document.addEventListener('click',async e=>{
       local.areaCheck=local.areaFails>=2?wrong:[];save();render();feedback(stageMistake(state,1,local.areaFails));if(!wrong.length)openWrongStep(1);return;
     }
     if(n===1&&!(baseStageValid(state,1)&&areaReasonOk(state,1))){if(local.areaReveal)return;state.revised++;local.areaCheck=[];noteMiss(state,'1b',3);local.areaReveal=revealArea(state.drafts[1]);save();render();feedback('정답을 보여 줄게. 반짝이는 칸과 질문이 고친 곳이야.');const route=state.route;setTimeout(()=>{if(state.route===route)navigate('s1c');},matchMedia('(prefers-reduced-motion: reduce)').matches?1500:3200);return;}
-    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;local.stageFails=(local.stageFails??0)+1;noteMiss(state,n+state.route.at(-1),local.stageFails);save();feedback(stageMistake(state,n,local.stageFails));openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
+    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;const failKey=stageMistake(state,n,1);local.failCounts??={};local.stageFails=local.failCounts[failKey]=(local.failCounts[failKey]??0)+1;noteMiss(state,n+state.route.at(-1),local.stageFails);save();feedback(stageMistake(state,n,local.stageFails));openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);if(n===4)tideLook(app);return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
   }
   if(action==='case'){clearTimeout(linkTimer);if(selectFinalCase(state,+value)){save();render();}return;}
   if(action==='link-stage'){state.finalDraft.stage=+value;save();render();autoLink();return;}

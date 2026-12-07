@@ -8,6 +8,12 @@
 @keyframes tide-swell { from { transform: translateX(-16px); } to { transform: translateX(16px); } }
 @keyframes tide-bob { from { transform: rotate(-2.5deg) translateY(.6px); } to { transform: rotate(2.5deg) translateY(-.6px); } }
 
+/* ---------- 관찰·비교 공통: 그림 칸을 넓힌다 ---------- */
+/* 가로 화면에서 1.4:1이면 16:9 그림 위아래에 남색 띠가 크게 남고, 오른쪽 칸은 비어 보였다. 그림 칸을 넓혀 그림을 키운다. */
+@media (min-width: 700px) and (min-height: 621px) and (orientation: landscape) {
+  #app #main .learning .activity:is(:has(> .tide-work), :has(> .work-panel > .tide-wipe)) { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); }
+}
+
 /* ---------- 관찰(s4a): 카메라 화면 ---------- */
 #app #main .learning .activity[data-chapter="4"] .tide-live {
   --slot: #368a85;
@@ -54,8 +60,9 @@
 #app .activity[data-chapter="4"] .tide-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 #app .activity[data-chapter="4"] .sun-path { fill: none; stroke: #fff; stroke-width: 2.5; stroke-dasharray: 2 8; stroke-linecap: round; opacity: .9; }
 #app .activity[data-chapter="4"] .tide-stop { fill: #fff; stroke: #173f4b; stroke-width: 1.5; }
-#app .activity[data-chapter="4"] .tide-stop.is-target { fill: var(--slot); stroke: #fff; stroke-width: 4; animation: tide-target 1.1s ease-in-out infinite alternate; }
-@keyframes tide-target { from { stroke-width: 3; } to { stroke-width: 10; } }
+/* 찍을 시각의 점: 흰 점에 사진 색 고리가 숨 쉰다(흰 테두리만 굵어지면 다른 점과 구별이 안 됐다). */
+#app .activity[data-chapter="4"] .tide-stop.is-target { fill: #fff; stroke: var(--slot); stroke-width: 4; animation: tide-target 1.1s ease-in-out infinite alternate; }
+@keyframes tide-target { from { stroke-width: 3; } to { stroke-width: 8; } }
 #app .activity[data-chapter="4"] .sun-time { font-size: 14px; font-weight: 800; fill: #fff; stroke: #173f4b; stroke-width: 3.5; paint-order: stroke; stroke-linejoin: round; font-variant-numeric: tabular-nums; }
 #app .activity[data-chapter="4"] .tide-sun { transition: transform .45s cubic-bezier(.2,.8,.3,1); }
 #app .activity[data-chapter="4"] .sun-glow { fill: #ffe38a; opacity: .5; }
@@ -110,6 +117,11 @@
   animation: tide-flash .5s ease-out forwards;
 }
 @keyframes tide-flash { from { opacity: .95; } to { opacity: 0; } }
+/* 셔터가 받아 주지 않은 시각에 눌렀을 때: 셔터만 흔들리고 찍을 시각의 점이 한 번 크게 빛난다. */
+#app #main .learning .activity[data-chapter="4"] .tide-live.is-miss .tide-shutter { animation: tide-miss .45s ease-in-out; }
+#app .activity[data-chapter="4"] .tide-live.is-miss .tide-stop.is-target { animation: tide-target-call .5s ease-in-out 3 alternate; }
+@keyframes tide-miss { 25% { transform: translateX(-7px); } 60% { transform: translateX(6px); } 85% { transform: translateX(-3px); } }
+@keyframes tide-target-call { from { stroke-width: 4; } to { stroke-width: 14; } }
 
 /* ---------- 관찰(s4a): 찍은 사진 두 장 ---------- */
 #app #main .learning .activity[data-chapter="4"] .tide-album { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -179,9 +191,10 @@
 /* ---------- 비교(s4b): 그림 위 비교선 ---------- */
 #app #main .learning .activity[data-chapter="4"] .wipe-range { top: var(--compare-header); height: calc(100% - var(--compare-header)); z-index: 2; }
 #app #main .learning .activity[data-chapter="4"] .wipe-line { width: 6px; transform: translateX(-3px); box-shadow: 0 0 0 1.5px var(--navy), 0 0 10px #0005; z-index: 1; }
+/* 손잡이는 그림 아래쪽 물 위에 둔다. 가운데에 있으면 기둥 눈금과 바위를 손잡이와 손가락이 가렸다. */
 #app #main .learning .activity[data-chapter="4"] .wipe-handle {
   position: absolute;
-  top: 50%;
+  top: calc(100% - 52px);
   left: 50%;
   display: flex;
   align-items: center;
@@ -198,6 +211,14 @@
 #app #main .learning .activity[data-chapter="4"] .wipe-handle .ui-icon { width: 24px; height: 24px; stroke-width: 2.6; }
 #app #main .learning .activity[data-chapter="4"] .tide-wipe.is-hinting .wipe-handle { animation: wipe-nudge 1.2s ease-in-out infinite alternate; }
 @keyframes wipe-nudge { from { transform: translate(calc(-50% - 16px), -50%); } to { transform: translate(calc(-50% + 16px), -50%); } }
+/* 비교선이 바위·기둥을 지나가면 그림 속 이름표가 한 번 튀어 오르고 노랗게 남는다. 틀린 뒤에는 손잡이와 두 이름표가 다시 볼 곳을 알린다. */
+#app .activity[data-chapter="4"] .tide-wipe .tide-tag { transform-box: fill-box; transform-origin: 50% 50%; }
+#app .activity[data-chapter="4"] .tide-wipe:is([data-seen~="rock"]) .tide-tag[data-tag="rock"] rect,
+#app .activity[data-chapter="4"] .tide-wipe:is([data-seen~="pole"]) .tide-tag[data-tag="pole"] rect { fill: #ffe7a0; stroke: #bd8134; stroke-width: 2; }
+#app .activity[data-chapter="4"] .tide-wipe .tide-tag.is-pop { animation: tide-tag-pop .55s cubic-bezier(.2,.9,.3,1.3); }
+@keyframes tide-tag-pop { 40% { transform: scale(1.35); } to { transform: none; } }
+#app #main .learning .activity[data-chapter="4"] .tide-wipe.is-look .wipe-handle { animation: wipe-nudge .6s ease-in-out 4 alternate; }
+#app .activity[data-chapter="4"] .tide-wipe.is-look .tide-tag { animation: tide-tag-pop .7s ease-in-out 2; }
 #app #main .learning .activity[data-chapter="4"] .tide-wipe:has(.wipe-range:focus-visible) .wipe-handle { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 
 /* ---------- 낮은 화면·세로 화면 ---------- */

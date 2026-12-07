@@ -172,7 +172,7 @@ try {
   await route('s2b');
   await click('experiment-view', 'before');
   await click('heat');
-  await page.waitForFunction(() => document.querySelector('.beaker.evaporated'));
+  await page.waitForFunction(() => document.querySelector('.lab-station.lab-dry'));
   await click('experiment-view', 'after');
   await choose('residue', 'sea');
   await choose('reason', 'dissolved');

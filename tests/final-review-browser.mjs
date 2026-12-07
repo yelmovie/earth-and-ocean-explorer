@@ -72,7 +72,7 @@ try{
   await slider('sea',40);assert.equal(await page.locator('[data-action="next"]').isDisabled(),true);await slider('heatSea',1);
   if(first==='conditions'){assert.equal(await page.locator('[data-action="next"]').isDisabled(),true);await choose('prediction','different');}
   assert.match(await page.locator('[data-lab-status]').innerText(),/같은 시간 후 함께 종료/);await click('next');await page.locator('#app.route-s2b').waitFor();
-  await click('heat');await page.waitForFunction(()=>document.querySelectorAll('.beaker.evaporated').length===2);
+  await click('heat');await page.waitForFunction(()=>document.querySelectorAll('.lab-station.lab-dry').length===2);
   const d=(await saved()).drafts[2];assert.ok(d.heated&&d.seenBefore&&d.seenAfter);assert.equal(d.fresh,d.sea);assert.equal(d.heatFresh,d.heatSea);
   await choose('residue','sea');await choose('reason','dissolved');await click('complete');await page.locator('#app.route-s2c').waitFor();
   for(const id of first==='prediction'?['a','b','c','d']:['b','a','c','d'])await click('challenge-order',id);

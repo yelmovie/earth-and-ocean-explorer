@@ -2,6 +2,7 @@ import { creatures, terrains, timeLabel } from './data.js';
 import { handleChallenge } from './challenges.js';
 import { icon } from './icons.js';
 import { mountTide, setWipe, showTideTime } from './upgrade-tide.js';
+import { syncLabStation } from './upgrade-lab.js';
 
 // Pointer Events support pen, mouse and touch; a short press still uses the
 // existing two-tap/keyboard path. No learning credit is awarded by animation.
@@ -28,9 +29,7 @@ export function mountInteractions(app,ctx){
 
  },true);
  function preview(el){const field=el.dataset.field;if(field==='time'){showTideTime(app,+el.value);
-  }else if(['fresh','sea'].includes(field)){const index=field==='fresh'?0:1,beaker=app.querySelectorAll('.beaker')[index];beaker?.querySelector('.water')?.style.setProperty('height',`${el.value}%`);if(beaker)beaker.querySelector('.beaker-mark').textContent=`${el.value} mL`;}
-  const output=el.closest('.range-field')?.querySelector('output');if(output)output.textContent=['heatFresh','heatSea'].includes(field)?(+el.value===1?'약하게':'세게'):`${el.value} mL`;
-  if(['fresh','sea','heatFresh','heatSea'].includes(field))updateLabStatus();
+  }else if(['fresh','sea','heatFresh','heatSea'].includes(field)){syncLabStation(el);sound(field.startsWith('heat')?'click':'drop');updateLabStatus();}
  }
  on(app,'input',e=>{if(e.target.matches('input[data-field]'))preview(e.target);if(e.target.matches('[data-compare]')){setWipe(app,+e.target.value);markCompared(+e.target.value);}});
  mountTide(app,on);

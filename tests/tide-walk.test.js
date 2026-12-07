@@ -124,7 +124,7 @@ test('with WebGL the walk opens first and the choice screen stays one tap away',
   let screen = challengeScreen(run.state, 4, 'd');
   assert.match(screen, /data-action="challenge-walk-plan"/);
   assert.match(screen, /data-action="challenge-walk-start"[^>]*disabled/, 'a prediction comes first');
-  assert.match(screen, /기존 방식으로 하기/);
+  assert.match(screen, /걷지 않고 풀기/);
   assert.doesNotMatch(screen, /data-action="challenge-answer"/, 'the answer options are not shown before the walk');
   send('challenge-walk-start');
   assert.equal(run.calls.opened.length, 0);

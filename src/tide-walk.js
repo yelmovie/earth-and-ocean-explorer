@@ -6,6 +6,7 @@ import { asset, creatures, tideHeight } from './data.js';
 import { illustration } from './illustrations.js';
 import { icon } from './icons.js';
 import { bindDirectionPad, mapKeyDirection, MAP_VECTORS } from './map-controls.js';
+import { aimDirection } from './upgrade-apply.js';
 import { course, SLOT_SECONDS, WALK_LAST_SLOT, WALK_WARN_SLOT, WALK_NOTE, WALK_SAFETY, MUD_TOP, MUD_SLOPE, walkHeight, walkClock, mudY, waterY, spotCovered, warned } from './tide-walk-rules.js';
 
 // 3D 탐사길 걷기. 무대·캐릭터·입력·겹침 화면만 맡고, 물 높이와 판정은 tide-walk-rules.js와 기존 문제 판정이 정한다.
@@ -34,14 +35,14 @@ const arrow = rotate => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="
 const padButton = (dir, label, rotate) => `<button type="button" class="tw-pad-${dir}" data-dir="${dir}" aria-label="${label}">${arrow(rotate)}</button>`;
 
 function hud() {
-  return `<div class="tw-stage"><canvas aria-hidden="true"></canvas></div>
+  return `<div class="tw-stage"><canvas aria-hidden="true"></canvas><i class="tw-aim" aria-hidden="true" hidden></i></div>
 <div class="tw-top">
   <div class="tw-instruments">
     <div class="tw-clock"><span>관측 시각</span><b data-tw="clock">06:00</b></div>
     <div class="tw-gauge" role="img" data-tw="gauge" aria-label="물 높이" style="--tw-warn:${gaugePercent(tideHeight(WALK_WARN_SLOT)).toFixed(1)}%"><span class="tw-gauge-bar"><i data-tw="level"></i><em class="tw-gauge-warn"></em></span><span class="tw-gauge-labels"><small>탐사길</small><small class="warn">경고 눈금</small><small>물 높이</small></span></div>
   </div>
   <div class="tw-guide"><p data-tw="guide" role="status"></p><ul class="tw-seen" aria-label="살펴본 생물">${course.spots.map(s => `<li data-seen="${s.id}">${esc(spotNames[s.id].name)}</li>`).join('')}</ul></div>
-  <div class="tw-tools"><button type="button" class="tw-flat" data-tw-action="flat">기존 방식으로 하기</button><button type="button" class="tw-exit" data-tw-action="exit" aria-label="탐사길 나가기">${icon('close')}</button></div>
+  <div class="tw-tools"><button type="button" class="tw-flat" data-tw-action="flat">걷지 않고 풀기</button><button type="button" class="tw-exit" data-tw-action="exit" aria-label="탐사길 나가기">${icon('close')}</button></div>
 </div>
 <div class="tw-pad" role="group" aria-label="이동">${padButton('up', '위로 걷기', 0)}${padButton('left', '왼쪽으로 걷기', -90)}${padButton('right', '오른쪽으로 걷기', 90)}${padButton('down', '아래로 걷기', 180)}</div>
 <button type="button" class="tw-action" data-tw-action="look" disabled><span data-tw="action">살펴보기</span></button>
@@ -253,7 +254,10 @@ function buildStage(canvas) {
     for (const texture of textures) texture.dispose();
     renderer.dispose();
   }
-  return { resize, frame, dispose };
+  // 부리 몸 가운데가 화면에서 놓인 자리(누른 곳과 견주어 걸을 방향을 정한다).
+  const probe = new THREE.Vector3();
+  function screenOf(x, z) { const box = canvas.getBoundingClientRect(); probe.set(x, 0.9, z).project(camera); return [box.left + (probe.x + 1) / 2 * box.width, box.top + (1 - probe.y) / 2 * box.height]; }
+  return { resize, frame, dispose, screenOf };
 }
 
 /** 전체 화면 걷기 창을 연다. 끝나면 onJudge로 판정을 받고, 닫히면 onClosed를 부른다. */
@@ -266,13 +270,13 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
   const part = name => dialog.querySelector(`[data-tw="${name}"]`);
   const guide = part('guide'), clock = part('clock'), level = part('level'), gauge = part('gauge'), action = dialog.querySelector('.tw-action'), actionLabel = part('action'), card = part('card'), speech = part('speech');
   const abort = new AbortController(), on = (target, type, fn, options) => target.addEventListener(type, fn, { signal: abort.signal, ...options });
-  let state, raf = 0, last = 0, closed = false, cardTimer = 0, cardDone = null, nudge = null, padDirection = null, near = null, speechTimer = 0, stepAt = -Infinity;
+  let state, raf = 0, last = 0, closed = false, cardTimer = 0, cardDone = null, nudge = null, padDirection = null, near = null, speechTimer = 0, stepAt = -Infinity, touch = null;
   const keys = new Map();
 
   function reset(message) {
     state = { slots: 0, x: course.start.x, z: course.start.z, face: 1, maxX: course.start.x, checkedBoard: false, seen: new Set(), mode: 'walk', pose: 'walk', moving: false, calling: false, snap: true };
     dialog.querySelectorAll('[data-seen]').forEach(item => item.classList.remove('is-seen')); dialog.classList.remove('is-result');
-    hideCard(); say(''); setGuide(message || '노란 표시 앞에서 「살펴보기」를 눌러요. 갯벌 생물을 살펴보고 안전하게 데크로 돌아와요.');
+    hideCard(); say(''); setGuide(message || '가고 싶은 곳을 꾹 누르면 부리가 걸어가요. 노란 표시 앞에서 「살펴보기」를 누르고, 안전하게 데크로 돌아와요.');
     dialog.focus({ preventScroll: true });
   }
   const setGuide = text => { if (guide.textContent !== text) guide.textContent = text; };
@@ -313,7 +317,7 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
     const line = `<p class="tw-compare-line"><span>내 예상</span><b>${esc(result.plan || planLabel)}</b><span aria-hidden="true">→</span><span>실제</span><b>${walkClock(state.slots)}</b></p>`;
     if (result.correct) cardTimer = setTimeout(() => showCard(`<h2 id="tw-card-title">안전하게 돌아왔어요!</h2>${line}<p class="tw-why"><span>핵심 개념</span>${esc(result.why)}</p><p class="tw-card-note">${esc(WALK_SAFETY)}</p><button type="button" class="primary" data-tw-action="done">확인</button>`, { className: 'tw-result-card good' }), 1300);
     else speak(result.hint);
-    if (!result.correct) showCard(`<h2 id="tw-card-title">다시 살펴봐요</h2>${rows}<p class="tw-why"><span>모아의 도움말</span>${esc(result.hint)}</p>${result.offerFlat ? '<p class="tw-card-note">어려우면 기존 방식으로 풀어도 좋아요.</p>' : ''}<div class="tw-card-actions"><button type="button" class="primary" data-tw-action="retry">다시 걸어 보기</button><button type="button" class="${result.offerFlat ? 'primary' : 'secondary'}" data-tw-action="flat">기존 방식으로 하기</button></div>`, { className: 'tw-result-card' });
+    if (!result.correct) showCard(`<h2 id="tw-card-title">다시 살펴봐요</h2>${rows}<p class="tw-why"><span>모아의 도움말</span>${esc(result.hint)}</p>${result.offerFlat ? '<p class="tw-card-note">어려우면 걷지 않고 풀어도 좋아요.</p>' : ''}<div class="tw-card-actions"><button type="button" class="primary" data-tw-action="retry">다시 걸어 보기</button><button type="button" class="${result.offerFlat ? 'primary' : 'secondary'}" data-tw-action="flat">걷지 않고 풀기</button></div>`, { className: 'tw-result-card' });
   }
 
   function step(dt, time) {
@@ -321,7 +325,8 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
       const before = state.slots; state.slots = Math.min(WALK_LAST_SLOT, state.slots + dt / SLOT_SECONDS);
       // 재촉하는 숫자 대신, 물이 들어오는 것을 시계와 기둥 눈금으로 보게 한다.
       if (before < 1 && state.slots >= 1) setGuide('08:00 · 물이 들어오고 있어요. 기둥에 닿는 물 높이를 살펴봐요.');
-      const held = padDirection ?? [...keys.values()].at(-1) ?? nudge?.direction, vector = held ? MAP_VECTORS[held] : null;
+      const aimed = touch ? stage.screenOf(state.x, state.z) : null;
+      const held = padDirection ?? (aimed && aimDirection(touch.x - aimed[0], touch.y - aimed[1])) ?? [...keys.values()].at(-1) ?? nudge?.direction, vector = held ? MAP_VECTORS[held] : null;
       state.moving = false;
       if (vector) {
         // 화면 기준 입력: 오른쪽은 바다 쪽(+x), 위쪽은 탐사길 안쪽(-z).
@@ -343,7 +348,7 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
           state.mode = 'card'; sound('hint'); dialog.classList.add('is-result');
           showCard('<h2 id="tw-card-title">탐사길을 닫았어요</h2><p>물이 경고 눈금까지 들어왔어요. 물이 가장 낮은 06:00부터 다시 나가 봐요.</p><button type="button" class="primary" data-tw-action="retry">다시 시작</button>', { className: 'tw-result-card' });
         } else {
-          state.mode = 'called'; state.calling = true; state.pose = 'walk'; keys.clear(); nudge = null; sound('hint');
+          state.mode = 'called'; state.calling = true; state.pose = 'walk'; keys.clear(); nudge = null; lift(); sound('hint');
           say('삐익! 물이 경고 눈금까지 들어왔어요. 안전한 길로 돌아와요!'); speak('삐익! 물이 경고 눈금까지 들어왔어요. 안전한 길로 돌아와요!'); setGuide('모아가 불렀어요. 부리가 탐사길을 따라 데크로 돌아가요.');
         }
       }
@@ -384,6 +389,13 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
     press: direction => { padDirection = direction; }, release: () => { padDirection = null; }, cancel: () => { padDirection = null; },
     tap: direction => { nudge = { direction, left: 0.25 }; }, blocked: () => state?.mode !== 'walk',
   });
+  // 화면을 직접 눌러 걷기: 누르고 있는 곳으로 부리가 걸어간다. 방향 버튼·방향키와 같은 네 방향이고, 걸을 수 있는 곳도 같다.
+  const stageEl = dialog.querySelector('.tw-stage'), aim = dialog.querySelector('.tw-aim');
+  const touchAt = event => { touch = { id: event.pointerId, x: event.clientX, y: event.clientY }; aim.style.left = `${event.clientX}px`; aim.style.top = `${event.clientY}px`; aim.hidden = false; };
+  const lift = event => { if (!event || touch?.id === event.pointerId) { touch = null; aim.hidden = true; } };
+  on(stageEl, 'pointerdown', event => { if (event.button !== 0 || event.isPrimary === false || state.mode !== 'walk') return; stageEl.setPointerCapture?.(event.pointerId); touchAt(event); });
+  on(stageEl, 'pointermove', event => { if (touch?.id === event.pointerId) touchAt(event); });
+  on(stageEl, 'pointerup', lift); on(stageEl, 'pointercancel', lift);
   on(dialog, 'click', event => {
     const name = event.target.closest('[data-tw-action]')?.dataset.twAction; if (!name) return;
     if (name === 'look') lookAt(near);
@@ -404,7 +416,7 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
     if (act && state.mode === 'walk' && !event.target.closest('.tw-tools,.tw-card')) { event.preventDefault(); if (!event.repeat) lookAt(near); }
   });
   on(dialog, 'keyup', event => { if (mapKeyDirection(event)) keys.delete(event.code || event.key); });
-  const release = () => { keys.clear(); nudge = null; padDirection = null; };
+  const release = () => { keys.clear(); nudge = null; padDirection = null; lift(); };
   on(window, 'blur', release); on(document, 'visibilitychange', release);
   // Esc는 걷기를 그만두고 문제 화면으로 돌아간다.
   on(dialog, 'cancel', event => { event.preventDefault(); close(state.mode === 'done' ? 'done' : 'exit'); });

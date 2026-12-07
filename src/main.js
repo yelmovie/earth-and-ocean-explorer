@@ -1,5 +1,6 @@
 import {mountCertificateWax} from './certificate-wax.js';
 import { saveCertificatePng } from './certificate-png.js';
+import { playShutter } from './upgrade-coast.js';
 let cleanupExpedition;
 import './npc-button.css';
 import { showChapterReward } from './chapter-reward.js';
@@ -568,7 +569,7 @@ document.addEventListener('click',async e=>{
   }
   if(action==='heat'){startActivityHeating();return;}
   if(action==='experiment-view'){sound('click');if(value==='before')d.seenBefore=true;else d.seenAfter=true;d.view=value;save();render();return;}
-  if(action==='target'){const terrain=terrains.find(t=>t.id===value);if(!terrain)return;d.target=value;const fresh=!d.photos.includes(value);if(fresh)d.photos.push(value);save();render();if(fresh){feedback(d.photos.length===4?stageGuide(state)[0]:`${terrain.name} 촬영 완료 · ${d.photos.length} / 4`,true);sound('camera');document.querySelector('.coast-view')?.classList.add('photo-captured');}return;}
+  if(action==='target'){const terrain=terrains.find(t=>t.id===value);if(!terrain)return;d.target=value;const fresh=!d.photos.includes(value);if(fresh)d.photos.push(value);save();render();if(fresh){feedback(d.photos.length===4?stageGuide(state)[0]:`${terrain.name} 촬영 완료 · ${d.photos.length} / 4`,true);sound('camera');playShutter(app,value);}return;}
   if(action==='pin'){sound('drop');const r=button.getBoundingClientRect();d.pins[value]={x:e.detail===0?50:Math.min(95,Math.max(5,(e.clientX-r.left)/r.width*100)),y:e.detail===0?50:Math.min(95,Math.max(5,(e.clientY-r.top)/r.height*100))};save();render();return;}
   if(action==='tide-save'){
     const result=recordTideObservation(state,value,d.time);

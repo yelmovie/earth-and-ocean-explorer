@@ -69,25 +69,6 @@
   line-height: 1.4;
   text-wrap: balance;
 }
-#app .activity[data-chapter="3"] .coast-observation > .pan-control {
-  padding: 10px 16px;
-  margin-top: 12px;
-  border: 2px solid #b5cec3;
-  background: var(--paper);
-}
-#app .activity[data-chapter="3"] .coast-observation > .pan-control label {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  white-space: normal;
-  font-size: var(--label-size);
-  font-weight: 700;
-}
-#app .activity[data-chapter="3"] .pan-control input {
-  width: 100%;
-  margin: 0;
-  min-height: 48px;
-}
 #app .activity[data-chapter="3"] .photo-slots {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;

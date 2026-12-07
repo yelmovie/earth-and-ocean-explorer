@@ -75,9 +75,6 @@ body #globe{min-height:210px;height:clamp(210px,31vh,400px);flex:none}
 @keyframes evaporate{to{height:0}}
 @keyframes steam{to{transform:translateY(-70px);opacity:.2}}
 :is(#app,body) .coast-view,:is(#app,body) .mudflat-view{height:clamp(330px,47vh,590px);min-height:0;touch-action:none}
-:is(#app,body) .pan-control{left:16px;right:16px;bottom:12px;padding:8px 12px}
-:is(#app,body) .pan-control label{font-size:var(--label-size)}
-:is(#app,body) .pan-control input{height:48px}
 :is(#app,body) .hotspot,:is(#app,body) .trace{min-width:54px;min-height:54px}
 :is(#app,body) .trace small{font-size:var(--label-size);line-height:1.3;max-width:190px;background:#fff9e8ee;padding:4px 8px;border-radius:8px}
 :is(#app,body) .scene-tag{font-size:var(--label-size);top:12px;left:12px;padding:8px 12px}
@@ -235,9 +232,6 @@ body dialog.settings-modal::backdrop{background:var(--scrim);backdrop-filter:non
 @media(max-height:760px) and (min-width:801px){:is(#app,body) .tide-work .tide-scene{max-height:220px}:is(#app,body) .challenge-page .page-heading p{font-size:19px}:is(#app,body) .challenge-sequence{min-height:74px}}
 
 .coast-observation{min-width:0}
-:is(#app,body) .coast-observation>.pan-control{position:static;display:block;transform:none;margin:8px 0 0;padding:8px 16px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:none}
-:is(#app,body) .coast-observation>.pan-control label{display:flex;align-items:center;gap:16px;white-space:nowrap}
-:is(#app,body) .coast-observation>.pan-control input{width:100%;min-width:0;margin:0}
 @media(min-width:801px) and (max-width:1599px){:is(#app,body) .coast-observation .coast-view{height:330px}}
 
 :is(#app,body) .challenge-board:has(.challenge-sequence)>.challenge-items{grid-template-columns:1fr 1fr}

@@ -55,7 +55,7 @@ export function mountInteractions(app,ctx){
    app.querySelectorAll('.is-drop-target').forEach(el=>el.classList.remove('is-drop-target'));
    document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-action="challenge-bin"],[data-sample-bin],.challenge-sequence')?.classList.add('is-drop-target');
   }else if(drag.coast){
-   const box=drag.coast.getBoundingClientRect();const pan=Math.max(0,Math.min(100,drag.startPan-dx/box.width*100));d.pan=pan;drag.coast.style.backgroundPosition=`${pan}% center`;app.querySelector('[data-field="pan"]').value=pan;
+   const box=drag.coast.getBoundingClientRect();const pan=Math.max(0,Math.min(100,drag.startPan-dx/box.width*100));d.pan=pan;drag.coast.style.backgroundPosition=`${pan}% center`;
    drag.coast.querySelectorAll('.hotspot').forEach((el,i)=>{const initial=terrains[i].x;el.style.left=`${Math.max(6,Math.min(94,initial*1.2-pan*.2))}%`;});
   }else if(drag.lens){
    const area=drag.lens.closest('.mudflat-view'),box=area.getBoundingClientRect(),x=Math.max(8,Math.min(92,(e.clientX-box.left)/box.width*100)),y=Math.max(15,Math.min(85,(e.clientY-box.top)/box.height*100));

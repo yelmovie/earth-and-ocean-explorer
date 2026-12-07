@@ -1,1 +1,151 @@
 /* 2026-12-07 고도화: coast 화면 전용 스타일. 이 화면 규칙은 여기에 둔다. */
+
+/* 이동 막대를 없앤 자리만큼 해안 그림이 커진다. 그림은 손으로 끌어 둘러본다. */
+#app.route-s3a #main .learning .coast-view { cursor: grab; }
+#app.route-s3a #main .learning .coast-view:active { cursor: grabbing; }
+
+/* 앨범: 칸 높이를 다 써서 인화한 사진처럼 크게 보여 준다. 이름은 사진을 가리지 않게 아래 여백에 쓴다. */
+#app.route-s3a #main .learning .coast-journal {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-height: 0;
+}
+#app.route-s3a #main .learning .coast-journal .photo-slots {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+}
+#app.route-s3a #main .learning .coast-journal .photo-slots > span {
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: stretch;
+  align-items: stretch;
+  gap: 0;
+  min-height: 0;
+  padding: 6px 6px 0;
+  border: 2px dashed var(--sage);
+  border-radius: var(--radius-small);
+  background: var(--white-40);
+}
+#app.route-s3a #main .learning .coast-journal .photo-slots > .filled {
+  min-height: 0;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: 0 6px 14px #173f4b2e;
+}
+#app.route-s3a #main .learning .coast-journal .photo-slots > .filled:nth-child(odd) { rotate: -1.2deg; }
+#app.route-s3a #main .learning .coast-journal .photo-slots > .filled:nth-child(even) { rotate: 1deg; }
+#app.route-s3a #main .learning .coast-journal .photo-print {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  border-radius: 4px;
+  background-color: var(--mint-pale);
+  background-position: center;
+  background-size: cover;
+  color: var(--muted);
+}
+#app.route-s3a #main .learning .coast-journal .photo-slots .ui-icon {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: none;
+}
+#app.route-s3a #main .learning .coast-journal .photo-slots b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 2px 0;
+  background: none;
+  font-weight: 800;
+}
+#app.route-s3a #main .learning .coast-journal .photo-slots b .ui-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--color-success);
+}
+#app.route-s3a #main .learning .coast-journal .photo-slots .current-photo {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+
+/* 넓은 화면: 앨범 칸을 넓혀 사진이 더 크게 보이게 한다. */
+@media (min-width: 900px) and (min-height: 621px) {
+  #app.route-s3a #main .learning .activity {
+    grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+  }
+}
+/* 세로 화면: 그림과 앨범이 남는 높이를 나눠 쓴다. */
+@media (max-width: 699px) {
+  #app.route-s3a #main .learning .activity {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+}
+
+/* 촬영 연출: 셔터가 닫혔다(어둡게) 번쩍이고, 초점 틀이 조여졌다 풀린다. */
+#app.route-s3a #main .learning .coast-view.photo-captured::after {
+  z-index: 2;
+  animation: coast-shutter 520ms ease-out both;
+}
+#app.route-s3a #main .learning .coast-view.photo-captured .camera-viewfinder {
+  animation: coast-focus 520ms ease-out both;
+}
+#app.route-s3a #main .learning .coast-view .hotspot.just-shot {
+  animation: coast-shot-ring 700ms ease-out both;
+}
+@keyframes coast-shutter {
+  0% { background: #0b2530; opacity: 0; }
+  22% { background: #0b2530; opacity: .9; }
+  36% { background: #fff; opacity: .95; }
+  100% { background: #fff; opacity: 0; }
+}
+@keyframes coast-focus {
+  0% { transform: scale(1); }
+  25% { transform: scale(.93); }
+  100% { transform: scale(1); }
+}
+@keyframes coast-shot-ring {
+  0% { box-shadow: 0 0 0 0 #fffc, 0 3px 8px #062f4555; }
+  100% { box-shadow: 0 0 0 28px #fff0, 0 3px 8px #062f4555; }
+}
+/* 찍힌 사진이 앨범 칸으로 날아가는 동안 칸은 비워 두고, 도착하면 서서히 현상된다. */
+.photo-fly {
+  position: fixed;
+  z-index: 30;
+  border: 5px solid #fffdf5;
+  border-radius: 6px;
+  background-position: center;
+  background-size: cover;
+  box-shadow: 0 10px 24px #062f4566;
+  pointer-events: none;
+}
+#app.route-s3a #main .learning .coast-journal .is-developing .photo-print { visibility: hidden; }
+#app.route-s3a #main .learning .coast-journal .is-developed .photo-print { animation: coast-develop 900ms ease-out both; }
+#app.route-s3a #main .learning .coast-journal .is-developed { animation: coast-print-land 360ms ease-out both; }
+@keyframes coast-develop {
+  from { filter: brightness(1.9) saturate(.2) blur(2px); }
+  to { filter: none; }
+}
+@keyframes coast-print-land {
+  from { scale: 1.06; }
+  to { scale: 1; }
+}
+/* 낮은 가로 화면: 네 장을 한 줄로 세워 사진이 납작해지지 않게 한다. */
+@media (min-width: 700px) and (max-height: 620px) {
+  #app.route-s3a #main .learning .coast-journal .photo-slots {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  #app.route-s3a #main .learning .coast-journal .photo-slots b {
+    font-size: 15px;
+    line-height: 1.2;
+    text-align: center;
+    word-break: keep-all;
+  }
+  #app.route-s3a #main .learning .coast-journal .photo-slots b .ui-icon { display: none; }
+}

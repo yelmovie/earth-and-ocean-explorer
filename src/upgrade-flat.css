@@ -1,0 +1,102 @@
+/* 5장 갯벌 관찰·비교 고도화(2026-12-07).
+   관찰: 돋보기가 고른 흔적 위에 올라가 그 자리를 확대해 보여 주고, 기록한 생물은 흔적 자리에 나타난다.
+   비교: 도감 카드의 그림을 크게, 첫 질문에 물음을 붙인다. 답은 색·위치·순서로 드러내지 않는다. */
+#app #main .learning .activity[data-chapter="5"] { --flat-lens: 96px; }
+
+/* ── 관찰(s5a): 돋보기 ── */
+#app #main .learning .activity[data-chapter="5"] .survey-lens { z-index: 4; background-repeat: no-repeat; }
+#app #main .learning .activity[data-chapter="5"] .lens-zoom {
+  position: absolute; inset: 0; box-sizing: border-box; border-radius: 50%;
+  background: center / cover no-repeat; opacity: 0; transition: opacity .16s ease-out; pointer-events: none;
+}
+#app #main .learning .activity[data-chapter="5"] .survey-lens:is(.on-trace, .has-trace) .lens-zoom { opacity: 1; }
+#app #main .learning .activity[data-chapter="5"] .lens-zoom.is-creature {
+  padding: 9px; background-color: #fffdf5; background-size: contain; background-origin: content-box;
+}
+#app #main .learning .activity[data-chapter="5"] .survey-lens:is(.has-trace, .is-found) {
+  border-color: #cfeab5; box-shadow: 0 0 0 3px #267355, 0 5px 0 #234d4833, 0 8px 18px #173f4b40;
+}
+/* 처음에는 돋보기가 좌우로 흔들리며 끌 수 있다는 것을 알린다(어느 흔적인지는 알리지 않는다). */
+#app #main .learning .activity[data-chapter="5"] .survey-lens.is-hinting { animation: flat-lens-nudge 1.3s ease-in-out infinite alternate; }
+#app #main .learning .activity[data-chapter="5"] .survey-lens.is-hinting::before {
+  content: '끌어 봐'; position: absolute; left: 50%; top: calc(100% + 30px); transform: translateX(-50%);
+  padding: 4px 12px; border: 1px solid var(--glass-line); border-radius: 999px; background: var(--glass-read);
+  color: var(--ink); font-size: 17px; font-weight: 700; line-height: 1.3; white-space: nowrap; box-shadow: 0 3px 10px #123f4b2e;
+}
+#app #main .learning .activity[data-chapter="5"] .survey-lens.just-landed .lens-zoom { animation: flat-zoom-in .46s cubic-bezier(.3,.7,.2,1) .12s both; }
+#app #main .learning .activity[data-chapter="5"] .survey-lens.just-revealed .lens-zoom { animation: flat-reveal .5s cubic-bezier(.3,.7,.2,1) both; }
+#app #main .learning .activity[data-chapter="5"] .survey-lens.just-recorded { animation: flat-recorded .7s ease-out; }
+@keyframes flat-lens-nudge { from { transform: translate(calc(-50% - 12px), -50%) rotate(-5deg); } to { transform: translate(calc(-50% + 12px), -50%) rotate(5deg); } }
+@keyframes flat-zoom-in { from { opacity: 0; transform: scale(.35); } to { opacity: 1; transform: none; } }
+@keyframes flat-reveal { 0% { opacity: 0; transform: scale(.5) rotate(-18deg); } 70% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: none; } }
+@keyframes flat-recorded { 0% { box-shadow: 0 0 0 3px #267355, 0 0 0 4px #7fd0a0cc; } 100% { box-shadow: 0 0 0 3px #267355, 0 0 0 30px #7fd0a000; } }
+
+/* 고른 흔적: 돋보기가 그 자리의 버튼이 되고, 흔적은 이름표만 돋보기 위에 남긴다. */
+#app #main .learning .activity[data-chapter="5"] .trace.selected { pointer-events: none; }
+#app #main .learning .activity[data-chapter="5"] .trace.selected small { bottom: calc(50% + var(--flat-lens) / 2 + 14px); }
+/* 기록한 흔적: 그 자리에 생물이 나타난다. */
+#app #main .learning .activity[data-chapter="5"] .trace.found > span { position: relative; padding: 5px; background: #fffdf5; border-color: #d5efbd; box-shadow: 0 0 0 3px #267355, 0 3px 8px var(--ink-33); }
+#app #main .learning .activity[data-chapter="5"] .trace.found > span .specimen-image { width: 100%; height: 100%; object-fit: contain; }
+#app #main .learning .activity[data-chapter="5"] .trace-check {
+  position: absolute; right: -8px; bottom: -6px; display: grid; place-items: center; width: 24px; height: 24px;
+  border: 2px solid #fffdf5; border-radius: 50%; background: #267355; color: #fffdf5;
+}
+#app #main .learning .activity[data-chapter="5"] .trace-check .ui-icon { width: 14px; height: 14px; }
+
+/* 예상 고르기: 글자 줄 대신 생물 그림 카드 세 장. */
+#app #main .learning .activity[data-chapter="5"] .trace-guesses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; gap: 8px; }
+#app #main .learning .activity[data-chapter="5"] .trace-guesses .choice {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 48px; padding: 8px 4px; text-align: center; font-weight: 700;
+}
+#app #main .learning .activity[data-chapter="5"] .guess-face { display: block; width: 100%; height: clamp(40px, 10vh, 92px); }
+#app #main .learning .activity[data-chapter="5"] .guess-face .specimen-image { width: 100%; height: 100%; object-fit: contain; }
+
+/* 아직 흔적을 고르지 않았을 때는 빈 공책을 늘이지 않고 갯벌 풍경을 보여 준다. */
+#app #main .learning .activity[data-chapter="5"] .creature-notebook.is-waiting { align-self: start; height: auto; }
+#app #main .learning .activity[data-chapter="5"] .creature-notebook.is-waiting .creature-header { grid-column: 1 / -1; min-height: 0; }
+#app #main .learning .activity[data-chapter="5"] .creature-notebook.is-waiting .creature-header h2 { text-align: left; }
+
+/* ── 비교(s5b): 첫 질문의 물음 ── */
+#app #main .learning .activity[data-chapter="5"] .flat-ask { margin: 0; color: var(--ink); font-family: var(--font-heading); font-size: var(--reading-size); font-weight: 400; line-height: 1.3; }
+
+@media (min-width: 900px) and (min-height: 700px) {
+  /* 도감: 세 생물을 나란히 놓고 그림을 크게 보여 줘 특징을 견주게 한다. */
+  #app #main .learning .activity[data-chapter="5"] .work-panel:has(> .creature-cards) { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  #app #main .learning .activity[data-chapter="5"] .creature-cards { flex: 1 1 0; grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 0; margin: 0; }
+  #app #main .learning .activity[data-chapter="5"] .creature-cards article {
+    display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-height: 0; padding: 10px;
+    border: 1px solid var(--glass-line); background: #fffdf5d9; box-shadow: 0 3px 10px #123f4b1c; text-align: center;
+  }
+  #app #main .learning .activity[data-chapter="5"] .creature-cards .creature-icon { flex: 1 1 0; width: 100%; height: auto; min-height: 72px; border-radius: 12px; background: #f0f4e6; }
+  #app #main .learning .activity[data-chapter="5"] .creature-cards article > div { flex: none; }
+  #app #main .learning .activity[data-chapter="5"] .creature-cards p { margin: 2px 0 0; word-break: keep-all; }
+  /* 약속 고르기 판은 내용 높이만 차지한다. */
+  #app #main .learning .activity[data-chapter="5"] .work-panel:has(> .creature-cards) + .work-panel { align-self: start; height: auto; }
+}
+@media (max-width: 899px), (max-height: 699px) {
+  /* 좁거나 낮은 화면에서는 도감 제목과 같이 물음을 접고, 아래 안내 줄이 물음을 대신한다. */
+  #app #main .learning .activity[data-chapter="5"] .flat-ask { display: none; }
+  #app #main .learning .activity[data-chapter="5"] .survey-lens.is-hinting::before { top: calc(100% + 22px); padding: 2px 10px; font-size: 15px; }
+  /* 갈대 흔적은 그림 위쪽 가장자리라 이름표를 돋보기 위에 올릴 자리가 없다. 돋보기 옆에 둔다. */
+  #app #main .learning .activity[data-chapter="5"] .trace.selected[data-value="reed"] small {
+    left: calc(50% + var(--flat-lens) / 2 + 22px); top: 50%; bottom: auto; transform: translateY(-50%);
+  }
+  #app #main .learning .activity[data-chapter="5"] .trace.selected[data-value="reed"] small::after { display: none; }
+}
+@media (max-width: 699px) {
+  #app #main .learning .activity[data-chapter="5"] { --flat-lens: 72px; }
+  /* 세로 폰: 갯벌 그림이 낮아 이름표끼리 겹치므로 고른 흔적의 이름표만 보여 준다. */
+  #app #main .learning .activity[data-chapter="5"] .mudflat-view .trace:not(.selected) small { display: none; }
+  #app #main .learning .activity[data-chapter="5"] .lens-zoom.is-creature { padding: 6px; }
+  /* 세로 폰: 특징 보기 세 줄과 기록 막대가 공책 칸을 넘지 않게 줄 높이를 줄이고 막대를 한 줄로 놓는다. */
+  #app #main .learning .activity[data-chapter="5"] .creature-notebook .creature-features:not(.trace-guesses) .choice { min-height: 48px; padding: 2px 8px; }
+  #app #main .learning .activity[data-chapter="5"] .creature-notebook .mini-progress { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0; }
+  #app #main .learning .activity[data-chapter="5"] .creature-notebook .mini-progress > span { display: block; grid-column: 1; grid-row: 1; }
+  #app #main .learning .activity[data-chapter="5"] .creature-notebook .mini-progress > div { grid-column: 2; grid-row: 1; margin: 0; }
+  #app #main .learning .activity[data-chapter="5"] .creature-notebook .mini-progress > b { grid-column: 3; grid-row: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app #main .learning .activity[data-chapter="5"] .survey-lens,
+  #app #main .learning .activity[data-chapter="5"] .lens-zoom { animation: none !important; transition: none; }
+}

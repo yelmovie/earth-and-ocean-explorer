@@ -109,3 +109,5 @@ body .photo-pin img { display: block; width: 100%; height: 100%; object-fit: con
 
 /* 2026-12-07 학생 플레이: 고른 보기는 점으로만 채운다. ✓는 맞은 것처럼 읽혀서 비교 질문에서 틀린 답에도 붙어 보였다(적용 답 카드와 같은 규칙). */
 #app .choices:not(.creature-features) > .choice.selected .choice-dot:empty::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+/* 물음 제목의 「골랐음」 표시도 ✓ 대신 작은 점(틀린 뒤에도 맞은 것처럼 읽혔다). */
+#app .question-step > summary .step-picked { display: inline-block; width: 10px; height: 10px; margin-left: 6px; border-radius: 50%; background: var(--teal, #1f7a6c); vertical-align: middle; }

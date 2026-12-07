@@ -137,8 +137,9 @@ function earthObservation(d) {
     <span class="earth-text-mode" hidden>지구 그림을 불러오지 못했어요. 아래 지점 이름을 눌러 관찰할 수 있어요.</span>
     <div class="earth-tools">
       <button type="button" class="earth-reset" data-action="earth-reset" aria-label="대한민국 쪽으로 돌리기" title="대한민국 쪽으로 돌리기">${icon('reset')}</button>
-      <button type="button" class="secondary earth-atmosphere" data-action="atmosphere" aria-controls="site-detail" aria-expanded="false">${d.atmosphere?'✓ 대기 관찰함':'대기 관찰'}</button>
+      <span class="earth-turn-cue" aria-hidden="true">${icon('hand')}끌어서 돌려요</span>
     </div>
+    <button type="button" class="secondary earth-atmosphere" data-action="atmosphere" aria-controls="site-detail" aria-expanded="false">${d.atmosphere?'✓ 대기 관찰함':'대기 관찰'}</button>
     <section id="site-detail" class="earth-popover" aria-labelledby="earth-detail-title" hidden>
       <div class="earth-popover-head"><h2 id="earth-detail-title" tabindex="-1"></h2><button type="button" class="earth-close" data-action="earth-close" aria-label="관찰 카드 닫기">${icon('close')}</button></div>
       <div class="earth-picture" role="img"></div>
@@ -156,9 +157,10 @@ function areaCompare(d,review) {
   const tiles=Array.from({length:total},(_,i)=>`<i class="${i<sea?'area-sea':'area-land'}"></i>`).join('');
   const step=(n,field,title,options)=>`<details class="question-step${fixedField.has(field)?' reveal':''}"${reveal?'':' name="area-result"'} ${reveal||(field==='conclusion'?!d.conclusion:d.conclusion)?'open':''}><summary><span class="area-step" aria-hidden="true">${n}</span>${title} ${d[field]?'✓':''}</summary>${choose(field,options,d[field])}</details>`;
   return `<div class="work-panel area-paint${reveal?' revealing':''}">
-    <h2><span class="area-step" aria-hidden="true">1</span>육지가 절반보다 많은 칸을 눌러 칠해요</h2>
+    <h2><span class="area-step" aria-hidden="true">1</span>육지가 절반보다 많은 칸을 누르거나 문질러 칠해요</h2>
     <p class="area-rule">칸 ${total}개는 지구 위에서 실제 넓이가 모두 같아요. 해안이 걸친 칸은 더 많은 쪽으로 정해요.</p>
     <figure class="area-map-box"><div class="area-map"><img src="${illustration('area-world-map')}" alt="넓이가 같은 칸으로 나눈 세계 지도" decoding="async" draggable="false"><div class="area-grid" role="group" aria-label="넓이가 같은 칸 ${total}개" style="--cols:${AREA_GRID.cols};--rows:${AREA_GRID.rows}">${cells}</div></div></figure>
+    <div class="area-halves" role="group" aria-label="지도에서 볼 쪽"><button type="button" class="area-half" data-area-half="w" aria-pressed="true">◀ 왼쪽 지도</button><button type="button" class="area-half" data-area-half="e" aria-pressed="false">오른쪽 지도 ▶</button></div>
   </div><aside class="work-panel area-count${reveal?' revealing':''}">
     <figure class="area-tally" role="img" aria-label="칠한 육지 칸 ${land}개, 남은 바다 칸 ${sea}개"><div class="area-tiles" aria-hidden="true">${tiles}</div><figcaption aria-hidden="true"><span class="area-key-sea">바다 ${sea}칸</span> <span class="area-key-land">육지 ${land}칸</span></figcaption></figure>
     ${reveal?`<p class="area-clue" role="status">정답을 보여 줄게요. ${fixed.size?`반짝이는 칸 ${fixed.size}개를 고쳤어요. `:''}바다가 육지보다 두 배 넘게 넓어요.</p>`:''}

@@ -49,10 +49,10 @@ export function stageGuide(state) {
     if(d.samples.length===0)return ['지구 위 +를 눌러 세 곳을 관찰해요.','[data-action="site"][data-value="asia"]'];
     if(d.samples.length<3)return ['지구를 돌려 다른 +를 눌러요. 육지와 바다를 모두 찾은 뒤 대기도 관찰해요.','.earth-markers'];
     if(kinds.size<2)return [kinds.has('육지')?'지구를 돌려 바다의 +도 눌러요.':'지구를 돌려 육지의 +도 눌러요.','.earth-markers'];
-    return ['대기 관찰을 눌러 지구를 둘러싼 공기를 살펴봐요.','[data-action="atmosphere"]'];
+    return ['지구 가장자리에 있는 대기 관찰을 눌러 지구를 둘러싼 공기를 살펴봐요.','[data-action="atmosphere"]'];
   }
   if(route==='s1b') {
-    if(!d.cells.length&&d.conclusion!=='global')return ['① 지도에서 육지가 절반보다 많은 칸을 눌러 칠해요.','.area-grid'];
+    if(!d.cells.length&&d.conclusion!=='global')return ['① 지도에서 육지가 절반보다 많은 칸을 누르거나 문질러 칠해요.','.area-grid'];
     if(!d.conclusion)return ['② 칠한 칸과 남은 칸을 세어 보고, 어느 쪽이 더 넓은지 골라요.',choice('conclusion')];
     if(!d.areaReason)return ['③ 바다 칸과 육지 칸을 견줘 몇 배쯤인지 골라요.',choice('areaReason')];
   }

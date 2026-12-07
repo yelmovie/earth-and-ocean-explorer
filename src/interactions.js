@@ -3,6 +3,7 @@ import { handleChallenge } from './challenges.js';
 import { icon } from './icons.js';
 import { mountTide, setWipe, showTideTime } from './upgrade-tide.js';
 import { syncLabStation } from './upgrade-lab.js';
+import { mountAreaPaint } from './upgrade-earth.js';
 
 // Pointer Events support pen, mouse and touch; a short press still uses the
 // existing two-tap/keyboard path. No learning credit is awarded by animation.
@@ -33,6 +34,7 @@ export function mountInteractions(app,ctx){
  }
  on(app,'input',e=>{if(e.target.matches('input[data-field]'))preview(e.target);if(e.target.matches('[data-compare]')){setWipe(app,+e.target.value);markCompared(+e.target.value);}});
  mountTide(app,on);
+ mountAreaPaint(app,on);
  // Sliding the A·B line across the pole or the rock records that comparison; the buttons stay as a tap alternative.
  function markCompared(v){
   if(n!==4||step!=='b')return;const hit=v>=60&&v<=76?'pole':v>=22&&v<=46?'rock':null;

@@ -1,10 +1,15 @@
 // 1장 비교(s1b): 지도 칸을 손가락으로 문질러 칠하고, 좁은 세로 화면에서는 지도를 반쪽씩 크게 본다.
 // 칸을 칠할 때마다 화면을 다시 그리므로(main.js area-cell) 붓과 반쪽 상태는 모듈에 둔다.
-let brush=null,half='w',markKey='';
+import { areaCellsWrong } from './state.js';
+let brush=null,half='w',markKey='',nudge=null;
 const pressed=cell=>cell.getAttribute('aria-pressed')==='true';
 
-export function mountAreaPaint(app,on){
- const map=app.querySelector('.area-map');if(!map)return;
+export function mountAreaPaint(app,on,d){
+ const map=app.querySelector('.area-map');if(!map){nudge=null;return;}
+ // 「설명 확인」이 틀렸으면 안내 글이 가리키는 곳(지도 → 2번 질문 → 3번 질문 순, stageMistake와 같은 순서)만 짧게 흔든다. 세 번째(정답 보기)는 반짝임이 대신한다.
+ if(nudge&&performance.now()-nudge.at<1500&&!map.closest('.revealing'))(nudge.part==='map'?app.querySelector('.area-map-box'):app.querySelector(`[data-field="${nudge.part}"]`)?.closest('.question-step'))?.classList.add('area-nudge');
+ nudge=null;
+ on(app,'click',e=>{if(e.target.closest('[data-action="complete"]')&&d)nudge={at:performance.now(),part:areaCellsWrong(d).length?'map':d.conclusion!=='sea'?'conclusion':d.areaReason!=='twice'?'areaReason':null};},true);
  const cols=+map.querySelector('.area-grid').style.getPropertyValue('--cols'),sideOf=cell=>cell.dataset.value%cols<cols/2?'w':'e';
  const marks=[...map.querySelectorAll('.area-cell:is(.recheck,.reveal)')],key=marks.map(cell=>cell.className+cell.dataset.value).join(); // 테두리(다시 보기)와 반짝임(정답 보기)을 구분한다
  // 다시 볼 칸이 새로 생겼는데 지금 보는 반쪽에 하나도 없으면 그 칸이 있는 쪽을 보여 준다.

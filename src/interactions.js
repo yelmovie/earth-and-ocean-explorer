@@ -35,7 +35,7 @@ export function mountInteractions(app,ctx){
  }
  on(app,'input',e=>{if(e.target.matches('input[data-field]'))preview(e.target);if(e.target.matches('[data-compare]')){setWipe(app,+e.target.value);markCompared(+e.target.value);}});
  mountTide(app,on);
- mountAreaPaint(app,on);
+ mountAreaPaint(app,on,n===1?d:null);
  // Sliding the A·B line across the pole or the rock records that comparison; the buttons stay as a tap alternative.
  function markCompared(v){
   if(n!==4||step!=='b')return;const hit=v>=60&&v<=76?'pole':v>=22&&v<=46?'rock':null;

@@ -149,3 +149,39 @@
   }
   #app.route-s3a #main .learning .coast-journal .photo-slots b .ui-icon { display: none; }
 }
+
+/* 학생 플레이 다듬기(2026-12-07 밤): 누르면 그 자리에서 바로 답한다. */
+/* 관찰: 이미 찍은 표시를 다시 누르면 앨범의 그 사진이 살짝 튄다. */
+#app.route-s3a #main .learning .coast-journal .is-bumped { animation: coast-print-land 360ms ease-out both; }
+/* 비교: 핀이 사진 위로 톡 떨어진다. */
+#app.route-s3b #main .learning .photo-pin.is-landing { animation: coast-pin-drop 380ms cubic-bezier(.3,1.4,.5,1) both; }
+/* 틀린 보기와 그 사진만 흔든다. */
+#app.route-s3b #main .learning .is-wrong { animation: coast-wrong 420ms ease-in-out both; }
+/* 맞힌 특징 쪽지는 살짝 튄다. */
+#app.route-s3b #main .learning .feature-chip.is-pop { animation: coast-pop 360ms ease-out both; }
+/* 다시 볼 사진(동굴·구멍 난 바위)이 세 번 반짝인다. */
+#app.route-s3b #main .learning .photo-image.is-look { animation: coast-look 700ms ease-in-out 3 both; }
+@keyframes coast-pin-drop {
+  0% { translate: 0 -40px; opacity: 0; }
+  70% { translate: 0 3px; opacity: 1; }
+  100% { translate: 0 0; }
+}
+@keyframes coast-wrong {
+  0%, 100% { translate: 0; }
+  20%, 60% { translate: -7px 0; }
+  40%, 80% { translate: 7px 0; }
+}
+@keyframes coast-pop {
+  0% { scale: .85; }
+  60% { scale: 1.06; }
+  100% { scale: 1; }
+}
+@keyframes coast-look {
+  0%, 100% { box-shadow: 0 0 0 0 #f4b94000; }
+  50% { box-shadow: 0 0 0 6px #f4b940; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app:is(.route-s3a, .route-s3b) #main .learning :is(.is-bumped, .is-landing, .is-wrong, .is-pop, .is-look) { animation: none; }
+  /* 움직임 없이도 다시 볼 사진은 테두리로 보인다. */
+  #app.route-s3b #main .learning .photo-image.is-look { box-shadow: 0 0 0 5px #f4b940; }
+}

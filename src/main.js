@@ -21,6 +21,7 @@ import './earth-observation.css';
 import './learning-scene.css';
 import './final-journey.css';
 import './area-compare.css';
+import './upgrade-earth.css';
 import './activity-polish.css';
 import './upgrade-challenge.css';
 import './upgrade-lab.css';
@@ -293,7 +294,7 @@ function placeEarthCard(stage){
   card.style.left=`${Math.max(margin,Math.min(stageWidth-width-margin,left))}px`;
   card.style.top=`${Math.max(cardTop,Math.min(cardBottom-height,top))}px`;
   const bounds=card.getBoundingClientRect();
-  for(const marker of stage.querySelectorAll('.earth-pin')){
+  for(const marker of stage.querySelectorAll('.earth-pin,.earth-atmosphere')){
     const rect=marker.getBoundingClientRect();
     const centerX=rect.left+rect.width/2,centerY=rect.top+rect.height/2;
     const covered=!marker.hidden&&centerX>=bounds.left&&centerX<=bounds.right&&centerY>=bounds.top&&centerY<=bounds.bottom;

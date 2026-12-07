@@ -1,0 +1,72 @@
+/* 1장 관찰·비교 고도화(2026-12-07): 아래 구석의 단추 대신 그림 자체를 만지게 한다. 정답은 알려 주지 않는다. */
+
+/* ── s1a 지구 관측 ─────────────────────────────────────────────── */
+/* 대기 관찰: 오른쪽 아래 구석에 떨어져 있던 단추를 지구 가장자리의 푸른 띠 위로 옮긴다(--globe-r은 globe.js가 넣는다).
+   지구가 뜨기 전과 글자 모드에서는 원래 자리(오른쪽 아래)에 둔다. */
+#app.route-s1a #main .learning .earth-observation .earth-atmosphere {
+  position: absolute; right: var(--space-2); bottom: var(--space-2); z-index: 2;
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  border-radius: 999px; white-space: nowrap;
+}
+#app.route-s1a #main .learning .earth-observation[data-mode="globe"] .earth-atmosphere {
+  right: max(var(--space-2), calc(50% - var(--globe-r) * .735 - 3.4em)); bottom: auto;
+  top: calc(50% - var(--globe-r) * .735); translate: 0 -50%; z-index: auto;
+}
+/* 띠를 가리키는 빛 점. 단추 글자색을 따라가서 '다음에 누를 곳' 강조 색에서도 보인다. */
+#app .earth-atmosphere::before {
+  content: ''; flex: none; width: 12px; height: 12px; border-radius: 50%; background: currentColor;
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 30%, transparent);
+}
+#app .earth-observation[data-mode="globe"] .earth-atmosphere::before { animation: earth-air-pulse 1.3s ease-in-out infinite alternate; }
+@keyframes earth-air-pulse { to { box-shadow: 0 0 0 9px color-mix(in srgb, currentColor 8%, transparent); } }
+/* 관찰 카드가 단추를 덮으면 지점 표시와 똑같이 잠깐 숨긴다(main.js placeEarthCard). 카드를 닫으면 다시 보인다. */
+#app .earth-atmosphere.behind-earth-card { visibility: hidden; }
+/* 지구를 돌리다 관찰 지점이 대기 단추 밑으로 와도 지점을 누를 수 있게 지점을 위에 둔다. */
+#app.route-s1a #main .earth-markers { z-index: 1; }
+
+/* 돌리기 안내: 처음 한 번 돌릴 때까지만 되돌리기 단추 옆에 보인다. */
+#app .earth-turn-cue { display: none; }
+#app .earth-observation[data-mode="globe"] .earth-tools { justify-content: flex-start; gap: var(--space-2); }
+#app .earth-observation[data-mode="globe"]:not(.is-turned) .earth-turn-cue {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  min-height: var(--touch-min); padding-inline: var(--space-3);
+  border: 1px solid var(--white-40); border-radius: 999px;
+  background: var(--earth-field); color: var(--earth-pin-color);
+  font-size: var(--earth-label); white-space: nowrap;
+}
+#app .earth-turn-cue svg { flex: none; width: 24px; height: 24px; animation: earth-turn-hand 1s ease-in-out infinite alternate; }
+@keyframes earth-turn-hand { from { transform: translateX(-6px) rotate(-8deg); } to { transform: translateX(6px) rotate(8deg); } }
+
+/* ── s1b 넓이 비교 ─────────────────────────────────────────────── */
+/* 문질러 칠하기: 손가락을 끄는 동안 브라우저가 화면을 움직이려 들지 않게 한다(붓은 upgrade-earth.js). */
+#app #main .learning .area-grid .area-cell { touch-action: none; }
+/* 넓은 가로 화면: 지도 쪽 폭을 늘려 지도 위아래로 남던 빈자리를 줄이고 칸을 키운다(1024px에서는 오른쪽 질문 제목이 두 줄로 꺾여서 그대로 둔다). */
+@media (min-width: 1200px) and (min-height: 621px) and (orientation: landscape) {
+  #app #main .learning .activity:has(> .area-paint) { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+}
+
+/* 좁은 세로 화면(폰): 열 칸을 한 줄에 다 넣으면 칸이 34px이라 누르기 어렵다. 지도를 반쪽씩 크게 보여 주고 아래 단추로 쪽을 바꾼다. */
+#app .area-halves { display: none; }
+@media (max-width: 519px) and (orientation: portrait) {
+  #app #main .learning .activity .area-paint .area-map-box { overflow: hidden; }
+  /* 지도는 보이는 틀의 두 배 폭이다. 왼쪽 끝에 붙여 두고, 보일 반쪽이 틀 가운데에 오도록 옮긴다. */
+  #app .area-map { width: min(200cqw, 200cqh); justify-self: start; translate: calc((100cqw - 50%) / 2) 0; clip-path: inset(0 50% 0 0 round 14px); transition: translate .25s ease, clip-path .25s ease; }
+  #app .area-map[data-half="e"] { translate: calc((100cqw - 50%) / 2 - 50%) 0; clip-path: inset(0 0 0 50% round 14px); }
+  /* 안 보이는 반쪽의 칸은 누를 수도 초점이 갈 수도 없게 한다(가로 10칸 기준). */
+  #app #main .learning .area-map:not([data-half="e"]) .area-cell:is(:nth-child(10n+6), :nth-child(10n+7), :nth-child(10n+8), :nth-child(10n+9), :nth-child(10n)),
+  #app #main .learning .area-map[data-half="e"] .area-cell:is(:nth-child(10n+1), :nth-child(10n+2), :nth-child(10n+3), :nth-child(10n+4), :nth-child(10n+5)) { visibility: hidden; }
+  #app .area-halves { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }
+  #app #main .learning .area-halves .area-half {
+    min-height: var(--touch-min); margin: 0; padding: 0 var(--space-2);
+    border: 2px solid var(--teal); border-radius: 12px; background: var(--paper); color: var(--navy);
+    font-size: 17px; font-weight: 800; line-height: 1.2;
+  }
+  #app #main .learning .area-halves .area-half[aria-pressed="true"] { background: var(--teal); color: var(--paper); }
+  /* 다시 볼 칸이 있는 쪽 단추에는 칸과 같은 점선 테두리를 둘러 알려 준다. */
+  #app #main .learning .area-halves .area-half.has-mark { outline: 3px dashed #b2401f; outline-offset: -6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app .earth-atmosphere::before, #app .earth-turn-cue svg { animation: none; }
+  #app .area-map { transition: none; }
+}

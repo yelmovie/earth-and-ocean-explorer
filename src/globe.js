@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { sites } from './data.js';
 let mapsPromise;
+// 지구를 한 번이라도 돌렸으면 '끌어서 돌려요' 안내를 다시 띄우지 않는다(화면을 다시 그려도 유지).
+let turned=false;
 export function surfaceVector(lon,lat){const p=(lon+180)/180*Math.PI,t=(90-lat)/180*Math.PI;return new THREE.Vector3(-Math.cos(p)*Math.sin(t),Math.cos(t),Math.sin(p)*Math.sin(t));}
 async function maps(){
   if(!mapsPromise)mapsPromise=fetch(`${import.meta.env.BASE_URL}assets/land.geojson`).then(r=>{if(!r.ok)throw new Error('지리 자료 불러오기 실패');return r.json();}).then(geo=>{
@@ -46,6 +48,8 @@ export async function mountGlobe(el,{flat=false,atmosphere=false,onReady=()=>{},
     const site=sites.find(p=>p.id===button.dataset.value);
     return {button,vector:surfaceVector(site.lon,site.lat)};
   });
+  const stage=el.parentElement;
+  stage.classList.toggle('is-turned',turned);
   const canvas=document.createElement('canvas');
   canvas.setAttribute('aria-hidden','true');
   // GPT 대기 사진(검은 바탕 + 빛나는 테두리)을 화면 합성(screen)으로 지구 가장자리에 겹친다.
@@ -142,6 +146,8 @@ export async function mountGlobe(el,{flat=false,atmosphere=false,onReady=()=>{},
     if(!radius)return;
     // 사진 속 빛 테두리 반지름은 그림 폭의 0.368배다(scripts 측정값). 테두리가 지구 가장자리에 살짝 걸치게 둔다.
     halo.style.width=halo.style.height=`${radius*1.01/.368}px`;
+    // 대기 관찰 단추를 지구 가장자리(푸른 띠) 위에 올려놓을 때 쓴다(upgrade-earth.css).
+    stage.style.setProperty('--globe-r',`${radius}px`);
     if(renderer){
       renderer.setSize(width,height);
       camera.right=width/2/radius;
@@ -153,6 +159,7 @@ export async function mountGlobe(el,{flat=false,atmosphere=false,onReady=()=>{},
     draw();
   }
   function turn(x,y){
+    if(!turned){turned=true;stage.classList.add('is-turned');}
     rotation.premultiply(dragRotation.setFromEuler(dragAngles.set(x,y,0))).normalize();
     cancelAnimationFrame(raf);
     raf=requestAnimationFrame(draw);

@@ -158,6 +158,11 @@ try {
     await seed('s1b',{samples:['asia','pacific','africa'],atmosphere:true});assert.equal(await page.locator('[data-autoplay]').count(),0);
     await page.locator('[data-action="predict"][data-value="sea"]').click();
     await page.locator('[data-action="area-cell"][data-value="2"]').click();assert.deepEqual((await saved()).drafts[1].cells,['2']);
+    // 문질러 칠하기(2026-12-07): 3번 칸에서 5번 칸까지 끌면 지나간 칸이 모두 칠해지고, 칠한 칸에서 시작해 끌면 지워진다.
+    const cellAt=async value=>{const box=await page.locator(`[data-action="area-cell"][data-value="${value}"]`).boundingBox();return [box.x+box.width/2,box.y+box.height/2];};
+    const stroke=async(from,to)=>{await page.mouse.move(...await cellAt(from));await page.mouse.down();await page.mouse.move(...await cellAt(to),{steps:3});await page.mouse.up();};
+    await stroke(3,5);assert.deepEqual((await saved()).drafts[1].cells,['2','3','4','5']);
+    await stroke(5,4);assert.deepEqual((await saved()).drafts[1].cells,['2','3']);
     await page.locator('.moa-hint > summary').click();await page.locator('[data-note]').click();assert.equal(await page.locator('dialog[open]').count(),1);await page.locator('dialog[open] button').click();
     console.log('Autoplay: condition setup, answer boundary, pause/resume, speed, navigation cancellation, all observation stages and manual controls passed');
     await writeFile(path.join(out,'flow.json'),JSON.stringify({passed:true,stateChecks,errors},null,2));assert.deepEqual(errors,[]);

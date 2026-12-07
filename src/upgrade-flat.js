@@ -36,3 +36,11 @@ export function lensLand(app, from, cue = 'just-landed') {
     { transform: 'translate(-50%,-50%)' },
   ], { duration: Math.min(560, 240 + far), easing: 'cubic-bezier(.3,.7,.2,1)' });
 }
+
+// 5장 비교에서 설명을 틀렸을 때(12-07 밤): 어긋난 물음에서 고른 보기만 한 번 흔들고, 다시 볼 도감 카드를 잠깐 빛낸다.
+// 맞는 보기는 건드리지 않는다. 어느 물음이 어긋났는지는 아래 도움말(stageMistake)도 이미 알려 준다.
+export function flatMiss(app, d) {
+  const cue = (el, name) => { if (!el) return; el.classList.remove(name); void el.offsetWidth; el.classList.add(name); };
+  cue(app.querySelector(`[data-field="${d.value !== 'habitat' ? 'value' : 'action'}"].selected`), 'flat-miss');
+  cue(app.querySelector('.creature-cards'), 'flat-look');
+}

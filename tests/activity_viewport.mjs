@@ -163,7 +163,8 @@ try {
     const stroke=async(from,to)=>{await page.mouse.move(...await cellAt(from));await page.mouse.down();await page.mouse.move(...await cellAt(to),{steps:3});await page.mouse.up();};
     await stroke(3,5);assert.deepEqual((await saved()).drafts[1].cells,['2','3','4','5']);
     await stroke(5,4);assert.deepEqual((await saved()).drafts[1].cells,['2','3']);
-    await page.locator('.moa-hint > summary').click();await page.locator('[data-note]').click();assert.equal(await page.locator('dialog[open]').count(),1);await page.locator('dialog[open] button').click();
+    // 1장 비교 화면에는 「더 알아보기」가 없어서 그 단추가 있는 2장 관찰에서 확인한다.
+    await seed('s2a');await page.locator('.moa-hint > summary').click();await page.locator('[data-note]').click();assert.equal(await page.locator('dialog[open]').count(),1);await page.locator('dialog[open] button').click();
     console.log('Autoplay: condition setup, answer boundary, pause/resume, speed, navigation cancellation, all observation stages and manual controls passed');
     await writeFile(path.join(out,'flow.json'),JSON.stringify({passed:true,stateChecks,errors},null,2));assert.deepEqual(errors,[]);
   }

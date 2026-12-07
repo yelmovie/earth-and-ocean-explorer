@@ -9,6 +9,7 @@ import { shuffled } from './shuffle.js';
 import { specimen } from './specimens.js';
 import { illustration } from './illustrations.js';
 import { WALK_TASK, walkResponse, walkHint } from './tide-walk-rules.js';
+import { mountCardPlay } from './upgrade-challenge.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button=(text,action,value='',cls='',disabled=false)=>'<button class="'+cls+'" data-action="'+action+'" data-value="'+esc(value)+'"'+(cls.includes('primary')?' aria-describedby="challenge-guidance"':'')+' '+(disabled?'disabled':'')+'>'+text+'</button>';
 const selected=new Map();const errors=new Set();
@@ -58,18 +59,21 @@ function walkStart(s){
  const record=recorded?'내 관측 기록 · A '+timeLabel(d.a)+' → B '+timeLabel(d.b)+' · 물이 '+(tideHeight(d.b)>tideHeight(d.a)?'높아졌어요':'낮아졌어요'):'관찰에서 두 순간을 저장하면 내 관측 기록이 여기에 보여요.';
  return '<div class="walk-start"><p class="walk-record">'+icon('book')+'<span>'+esc(record)+'</span></p><div class="challenge-options">'+walkPlans.map(([id,time,note],i)=>'<button class="challenge-option '+(walk.plan===id?'selected':'')+'" data-action="challenge-walk-plan" data-value="'+id+'" aria-pressed="'+(walk.plan===id)+'"><span class="option-key">'+(i+1)+'</span><span>'+time+'<small> · '+note+'</small></span></button>').join('')+'</div>'+button('기존 방식으로 하기','challenge-walk-flat','','text-button walk-switch')+'</div>';
 }
-function visual(task,n,response){
+// 물 높이 h로 그린 관측 사진. label이 없으면(버튼 안의 사진) 읽지 않게 숨긴다.
+const tideSvg=(h,box,label)=>'<svg viewBox="'+box+'" '+(label?'role="img" aria-label="'+label+'"':'aria-hidden="true"')+'><image class="tide-foreshore" href="'+asset('tide-foreshore')+'" width="260" height="170" preserveAspectRatio="xMidYMid slice"/><image href="'+illustration('tide-rock')+'" x="22" y="88" width="148" height="68"/><image href="'+illustration('tide-pole')+'" x="180" y="30" width="16" height="132" preserveAspectRatio="none"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#2a3f3a" stroke-width="4.5" opacity=".55"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#fff7df" stroke-width="2.5"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'V170H0Z" fill="#3299ad" opacity=".83"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'" fill="none" stroke="#e2ffff" stroke-width="3"/><path d="M14 155h27m85-10h33m54 12h25" stroke="#a1dadc" stroke-width="2"/></svg>';
+// 4장 「관측 기록을 시간순으로」는 기록 사진 자체가 카드다. 따로 놓인 그림은 두지 않는다.
+const tideRecord={dawn:[30,'06:00'],morning:[75,'12:00'],noon:[30,'18:00']};
+function visual(task,n){
+ if(task.id==='time-order')return '';
  if(scenes[task.art])return '<figure class="challenge-scene"><img src="'+illustration('challenge-'+task.art)+'" alt="'+scenes[task.art]+'" width="1200" height="900" decoding="async"></figure>';
  // 친구가 고른 육지 세 곳(아시아·아프리카·오스트레일리아 안쪽)을 넓이가 같은 세계 지도에 핀으로 보여 준다. 자리는 1장 관찰 지점의 경도·위도(원통 정적도법: x=경도, y=sin 위도).
  if(task.art==='friend-pins')return '<figure class="friend-map"><div class="friend-map-inner"><img src="'+illustration('area-world-map')+'" alt="넓이가 같게 그린 세계 지도. 친구가 고른 육지 세 곳에 핀이 꽂혀 있고, 나머지는 대부분 바다예요." width="900" height="450" decoding="async">'+[[79.2,14.6],[55.6,41.3],[87.5,71.1]].map(([x,y])=>'<img class="friend-pin" src="'+asset('map-ui/badge-pin')+'" alt="" style="left:'+x+'%;top:'+y+'%" decoding="async">').join('')+'</div></figure><p class="visual-caption">친구가 고른 세 곳이에요. 지도의 나머지 부분도 살펴봐요.</p>';
  if(['incoming','outgoing','tide'].includes(task.art)){
-  const outgoing=task.art==='outgoing',same=task.id==='same-level',three=task.id==='time-order';
-  const record={dawn:[30,'06:00'],morning:[75,'12:00'],noon:[30,'18:00']},placed=three&&Array.isArray(response)?response.filter(id=>record[id]):[];
-  const sequence=three?[...placed,...task.items.map(item=>item.id).filter(id=>!placed.includes(id))]:[];
-  const heights=three?sequence.map(id=>record[id][0]):same?[30,30]:outgoing?[75,30]:[30,75];
-  const labels=three?sequence.map(id=>record[id][1]):same?['A · 앞선 기록','B · 나중 기록']:outgoing?['A · 12:00','B · 18:00']:task.art==='incoming'?['A · 06:00','B · 12:00']:['A · 앞선 기록','B · 나중 기록'];
+  const outgoing=task.art==='outgoing',same=task.id==='same-level';
+  const heights=same?[30,30]:outgoing?[75,30]:[30,75];
+  const labels=same?['A · 앞선 기록','B · 나중 기록']:outgoing?['A · 12:00','B · 18:00']:task.art==='incoming'?['A · 06:00','B · 12:00']:['A · 앞선 기록','B · 나중 기록'];
   // 두 장 비교는 기둥(x 180~196)과 바위(x 22~170)를 남기고 양옆 바다만 잘라 그림을 세로로 키운다(I3, 2026-12-05).
-  return '<div class="challenge-tide-pair '+(three?'three-records':'')+'">'+heights.map((h,i)=>'<figure'+(three&&i>=placed.length?' class="unplaced"':'')+'><figcaption>'+(three&&i<placed.length?'<b>'+(i+1)+'</b>':'')+labels[i]+'</figcaption><svg viewBox="'+(three?'0 0 260 170':'14 0 190 170')+'" role="img" aria-label="'+(h===75?'물이 높아 같은 기둥과 바위가 더 잠긴 모습':'물이 낮아 같은 기둥과 바위가 더 드러난 모습')+'"><image class="tide-foreshore" href="'+asset('tide-foreshore')+'" width="260" height="170" preserveAspectRatio="xMidYMid slice"/><image href="'+illustration('tide-rock')+'" x="22" y="88" width="148" height="68"/><image href="'+illustration('tide-pole')+'" x="180" y="30" width="16" height="132" preserveAspectRatio="none"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#2a3f3a" stroke-width="4.5" opacity=".55"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#fff7df" stroke-width="2.5"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'V170H0Z" fill="#3299ad" opacity=".83"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'" fill="none" stroke="#e2ffff" stroke-width="3"/><path d="M14 155h27m85-10h33m54 12h25" stroke="#a1dadc" stroke-width="2"/></svg></figure>').join('')+'</div><p class="visual-caption">'+(three?(placed.length?'내가 놓은 순서예요. 물 높이가 어떻게 이어지나요?':'섞여 있는 기록 사진이에요. 시각과 물 높이를 살펴봐요.'):'같은 기둥의 눈금과 바위의 드러난 부분을 살펴봐요.')+'</p>';
+  return '<div class="challenge-tide-pair">'+heights.map((h,i)=>'<figure><figcaption>'+labels[i]+'</figcaption>'+tideSvg(h,'14 0 190 170',h===75?'물이 높아 같은 기둥과 바위가 더 잠긴 모습':'물이 낮아 같은 기둥과 바위가 더 드러난 모습')+'</figure>').join('')+'</div><p class="visual-caption">같은 기둥의 눈금과 바위의 드러난 부분을 살펴봐요.</p>';
  }
  if(['life','poster'].includes(task.art))return '<div class="challenge-creatures">'+[['crab','게'],['skipper','짱뚱어'],['reed','갈대']].map(([id,label])=>'<figure><div>'+specimen(id)+'</div><figcaption>'+label+'</figcaption></figure>').join('')+'</div><p class="visual-caption">생김새와 움직임을 함께 살펴본 관찰 표본이에요.</p>';
  if(task.art==='lab'){
@@ -96,19 +100,50 @@ function responseComplete(task,response){
 function progressText(task,response){
  if(task.type==='choice')return '';
  if(task.type==='multi'){const count=response?.length??0;return count?count+' / '+task.answer.length+'개 선택':'';}
- if(task.type==='order')return response?.length?'다음에 올 카드를 골라요.':'';
- return '강조된 카드를 놓을 칸을 골라요.';
+ const card=task.id==='time-order'?'사진을':'카드를';
+ if(task.type==='order')return response?.length?'놓은 '+card+' 누르면 다시 빠져요.':card+' 눌러 1번 칸부터 채워요.';
+ if(task.type==='match')return '설명을 누르고 이을 말을 눌러요.';
+ return '카드를 누르고 담을 곳을 눌러요.';
+}
+// 순서 문제의 번호 칸(빈칸 포함). 이번 방문 동안만 쓰고, 저장은 빈칸을 뺀 순서(기존 형식)로 한다.
+const layout=new Map();
+export function slotsOf(task,response,key){
+ const placed=(Array.isArray(response)?response:[]).filter(id=>task.items.some(item=>item.id===id)),kept=layout.get(key);
+ if(kept?.length===task.items.length&&JSON.stringify(kept.filter(Boolean))===JSON.stringify(placed))return kept;
+ return task.items.map((_,i)=>placed[i]??null);
+}
+// 선 잇기의 오른쪽 말은 화면 순서만 섞는다. 설명과 같은 줄에 정답이 나란히 놓이면(선이 모두 곧으면) 한 칸 돌린다.
+export function linkBins(task,key){
+ const bins=shuffled(task.bins,'bin:'+key);
+ return bins.length>1&&task.items.every((item,i)=>bins[i]?.id===item.answer)?[...bins.slice(1),bins[0]]:bins;
 }
 // cue: 아직 못 푼 문제에서 지금 누를 묶음 하나에 테두리(next-target)를 그린다(2026-12-01).
-function interaction(task,response,key,wrong=new Set(),cue=false){
+function interaction(task,response,key,wrong=new Set(),cue=false,solved=false){
  const t=cue?' next-target':'';
  if(task.type==='choice'||task.type==='multi')return '<div class="challenge-options'+t+'" role="group" aria-label="보기">'+shuffled(task.options,'opt:'+key).map(o=>{
   const chosen=task.type==='multi'?(response??[]).includes(o.id):response===o.id;
   return '<button class="challenge-option '+(chosen?'selected':'')+(wrong.has(o.id)?' recheck':'')+'" data-action="challenge-answer" data-value="'+esc(o.id)+'" aria-pressed="'+chosen+'">'+icon(chosen?'check':'circle')+'<span>'+esc(o.label)+'</span>'+(wrong.has(o.id)?'<small class="option-recheck">다시 보기</small>':'')+'</button>';
  }).join('')+'</div>';
- if(task.type==='order')return '<div class="challenge-sequence" aria-label="내가 만든 순서">'+(response??[]).map((id,i)=>'<div><b>'+(i+1)+'</b>'+esc(task.items.find(x=>x.id===id)?.label)+'</div>').join('')+'</div><div class="challenge-items'+t+'">'+shuffled(task.items,'ord:'+key).map(item=>button(esc(item.label),'challenge-order',item.id,'challenge-item',(response??[]).includes(item.id))).join('')+'</div>'+button('마지막 카드 되돌리기','challenge-undo','','text-button',!(response??[]).length);
- const current=activeItem(task,response,key);
- return '<div class="challenge-sort-area"><div class="challenge-items">'+task.items.map(item=>'<button class="challenge-item '+(current===item.id?'selected':'')+' '+(response?.[item.id]?'assigned':'')+(wrong.has(item.id)?' recheck':'')+'" draggable="true" data-challenge-item="'+item.id+'" data-action="challenge-pick" data-value="'+item.id+'" aria-pressed="'+(current===item.id)+'"><span>'+esc(item.label)+'</span><small>'+(wrong.has(item.id)?'다시 보기':esc(task.bins.find(b=>b.id===response?.[item.id])?.label??''))+'</small></button>').join('')+'</div><div class="challenge-bins'+t+'">'+task.bins.map(bin=>button('<strong>'+esc(bin.label)+'</strong><span>'+task.items.filter(x=>response?.[x.id]===bin.id).length+'개 연결</span>','challenge-bin',bin.id,'challenge-bin',!current)).join('')+'</div></div>';
+ const done=solved?' is-done':'';
+ if(task.type==='order'){
+  const photos=task.id==='time-order',slots=slotsOf(task,response,key),next=slots.indexOf(null);
+  const face=item=>photos?'<span class="photo-shot">'+tideSvg(tideRecord[item.id][0],'0 0 260 170','')+'</span><span class="photo-time">'+tideRecord[item.id][1]+'</span>':'<span>'+esc(item.label)+'</span>';
+  return '<div class="challenge-play play-order'+(photos?' play-photos':'')+done+'" data-play="order" style="--count:'+task.items.length+'"><ol class="order-slots" aria-label="내가 만든 순서">'+slots.map((id,i)=>{
+   const item=task.items.find(x=>x.id===id);
+   return '<li class="order-slot'+(item?' filled':i===next?' next':'')+'" data-order-slot="'+i+'"><b class="order-num" aria-hidden="true">'+(i+1)+'</b>'+(item?'<button class="order-card placed" data-action="challenge-unplace" data-value="'+esc(item.id)+'" aria-label="'+(i+1)+'번 칸 · '+esc(item.label)+' · 누르면 빠져요">'+face(item)+'</button>':'<span class="order-empty" aria-label="'+(i+1)+'번 칸 · 비어 있어요"></span>')+'</li>';
+  }).join('')+'</ol><div class="order-pile'+t+'" role="group" aria-label="아직 놓지 않은 '+(photos?'사진':'카드')+'">'+shuffled(task.items,'ord:'+key).map(item=>slots.includes(item.id)?'<i class="order-gap" aria-hidden="true"></i>':'<button class="order-card" data-action="challenge-order" data-value="'+esc(item.id)+'"'+(photos?' aria-label="'+esc(item.label)+'"':'')+'>'+face(item)+'</button>').join('')+'</div></div>';
+ }
+ const current=activeItem(task,response,key),recheck=item=>wrong.has(item.id)?'<small class="play-recheck">다시 보기</small>':'';
+ if(task.type==='match')return '<div class="challenge-play play-link'+done+'" data-play="link"><svg class="link-lines" aria-hidden="true"></svg><div class="link-from" role="group" aria-label="설명">'+task.items.map((item,i)=>{
+  const to=task.bins.find(bin=>bin.id===response?.[item.id]);
+  return '<button class="link-card'+(current===item.id?' selected':'')+(to?' linked':'')+(wrong.has(item.id)?' recheck':'')+'" data-tone="'+(i%4+1)+'" data-challenge-item="'+esc(item.id)+'" data-action="challenge-pick" data-value="'+esc(item.id)+'"'+(to?' data-link="'+esc(to.id)+'"':'')+' aria-pressed="'+(current===item.id)+'"><span>'+esc(item.label)+'</span>'+recheck(item)+'<span class="sr-only">'+(to?' · 이은 말: '+esc(to.label):' · 아직 잇지 않았어요')+'</span><i class="link-dot" aria-hidden="true"></i></button>';
+ }).join('')+'</div><div class="link-to'+t+'" role="group" aria-label="이을 말">'+linkBins(task,key).map(bin=>button('<i class="link-dot" aria-hidden="true"></i><strong>'+esc(bin.label)+'</strong>','challenge-bin',bin.id,'link-word',!current)).join('')+'</div></div>';
+ // 분류: 바구니 두 칸이 위에, 아직 안 담은 카드가 아래에 있다. 담은 카드는 그 바구니 안으로 옮겨 그린다(자리는 CSS 변수로 넘긴다).
+ const bins=task.bins,inBin=bin=>task.items.filter(item=>response?.[item.id]===bin.id),rows=Math.max(2,...bins.map(bin=>inBin(bin).length));
+ return '<div class="challenge-play play-sort'+done+'" data-play="sort" style="--bins:'+bins.length+';--bin-rows:'+rows+'">'+bins.map((bin,b)=>'<button class="sort-bin" data-tone="'+(b+1)+'" style="--c:'+(b+1)+'" data-action="challenge-bin" data-value="'+esc(bin.id)+'"'+(current?'':' disabled')+'><strong>'+esc(bin.label)+'</strong><span class="sr-only"> 바구니 · 담은 카드 '+inBin(bin).length+'장</span></button>').join('')+task.items.map((item,i)=>{
+  const b=bins.findIndex(bin=>bin.id===response?.[item.id]),bin=bins[b];
+  return '<button class="sort-card'+(current===item.id?' selected':'')+(bin?' placed':'')+(wrong.has(item.id)?' recheck':'')+'"'+(bin?' data-tone="'+(b+1)+'" data-in="'+esc(bin.id)+'"':'')+' style="--c:'+(bin?b+1:i%bins.length+1)+';--r:'+(bin?inBin(bin).indexOf(item)+2:rows+3+Math.floor(i/bins.length))+';--pc:'+(i%2+1)+';--pr:'+(Math.floor(i/2)+1)+'" data-challenge-item="'+esc(item.id)+'" data-action="challenge-pick" data-value="'+esc(item.id)+'" aria-pressed="'+(current===item.id)+'"><span>'+esc(item.label)+'</span>'+(bin?'<small class="sort-tag">'+esc(bin.label)+'</small>':'')+recheck(item)+'</button>';
+ }).join('')+'</div>';
 }
 function challengeAdvance(s,n,step,tasks,task,solved,done){
  const readyClass='primary is-ready next-target',r=rec(s,n,step);
@@ -141,7 +176,7 @@ export function challengeScreen(s,n,step){
  const chapter=chapters[n-1],r=rec(s,n,step),tasks=pageChallenges(n,step),index=r[step]??0,task=tasks[index],key=keyOf(s,n,step,task),again=replayOn(s,n,step);
  const response=r.answers[task.id],solved=r.solved.includes(task.id)&&correctResponse(task,response);
  const done=ready(s,n,step),practice=!baseStageValid(s,n),walkOn=walking(s,task,solved);
- const hint=!solved&&errors.has(key)?mistakeHint(task,response,fails.get(key)??1):null;
+ const hint=!solved&&errors.has(key)?mistakeHint(task,response,fails.get(key)??1):null,picture=visual(task,n);
  const status=walkOn?'':solved?icon('check')+' '+successGuide(s,n,step):hint?esc(hint.text):progressText(task,response);
  const prompt=walkOn?'06:00에 나가요. 언제쯤 데크로 돌아올까요?':task.prompt;
  const tabs=['a','b','c','d'].map((p,i)=>{
@@ -152,7 +187,7 @@ export function challengeScreen(s,n,step){
    (r.solved.includes(t.id)?icon('check'):'')+`<b>${i+1}<span class="sr-only">번 문제</span></b>`,
    'challenge-task',i,i===index?'active':''
  )).join('');
- const board=walkOn?walkStart(s):interaction(task,response,key,new Set([...(hint?.wrong??[]),...(solved?[]:ruledOut.get(key)??[])]),!solved);
+ const board=walkOn?walkStart(s):interaction(task,response,key,new Set([...(hint?.wrong??[]),...(solved?[]:ruledOut.get(key)??[])]),!solved,solved);
  const walkSwitch=!walkOn&&task.id===WALK_TASK&&walkAvailable(s)
    ?button(solved?'탐사길 다시 걷기':'탐사길 걷기로 하기','challenge-walk-3d','','text-button walk-switch'):'';
  // 끝낸 장에서만, 이 단계 문제를 다 푼 화면에 보인다. 지난 기록을 함께 보여 줘 무엇이 달라질지 알게 한다.
@@ -167,8 +202,8 @@ export function challengeScreen(s,n,step){
    </div>
    ${practice?'<div class="practice-banner">연습 · 관찰과 비교를 마치면 내 기록으로 저장돼요.</div>':''}
    ${again?'<div class="practice-banner replay-banner">다시 도전 '+replay.round+'번째 · 배지와 카드는 이미 받았어요. 더 나은 기록만 남아요. '+button('그만하기','challenge-replay-stop','','text-button')+'</div>':''}
-   <div class="challenge-layout">
-     <aside class="challenge-card challenge-observation" aria-label="관찰 자료">${visual(task,n,response)}</aside>
+   <div class="challenge-layout${picture?'':' is-solo'}">
+     ${picture?'<aside class="challenge-card challenge-observation" aria-label="관찰 자료">'+picture+'</aside>':''}
      <div class="challenge-board challenge-card">
        <div class="challenge-board-heading"><nav class="challenge-progress" aria-label="현재 활동의 문제">${problems}</nav></div>
        ${board}${walkSwitch}${explanation}${replayOffer}
@@ -229,18 +264,28 @@ export function handleChallenge(ctx){
  let changed=false;
  const previous=JSON.stringify(r.answers[task.id]);
  if(action==='challenge-task'){selected.delete(key);r[step]=Math.max(0,Math.min(tasks.length-1,Number(value)||0));save();render();return true;}
- if(action==='challenge-pick'){if(task.items?.some(item=>item.id===value)){selected.set(key,value);render();}return true;}
+ if(action==='challenge-pick'){
+  // 담을 카드가 남아 있을 때 손가락·마우스로 바구니 속 카드를 누르면 그 바구니를 누른 것으로 본다(키보드는 카드 고르기 그대로).
+  const held=activeItem(task,r.answers[task.id],key),answers=r.answers[task.id];
+  if(task.type==='sort'&&ctx.event?.detail&&held&&held!==value&&!answers?.[held]&&answers?.[value])return handleChallenge({...ctx,action:'challenge-bin',value:answers[value]});
+  if(task.items?.some(item=>item.id===value)){selected.set(key,value);render();}return true;
+ }
  if(action==='challenge-answer'){
   if(!task.options?.some(option=>option.id===value))return true;
   if(task.type==='multi'){const a=Array.isArray(r.answers[task.id])?r.answers[task.id]:[];r.answers[task.id]=a.includes(value)?a.filter(x=>x!==value):[...a,value];}
   else if(task.type==='choice')r.answers[task.id]=value;
   changed=true;
  }
- if(action==='challenge-order'&&task.type==='order'){
-  if(!task.items.some(item=>item.id===value))return true;
-  const a=r.answers[task.id]??[];if(!a.includes(value))r.answers[task.id]=[...a,value];changed=true;
+ // 순서: 누르면 첫 빈칸에 놓이고(order), 놓은 카드를 누르면 빠진다(unplace). 끌어 놓으면 그 칸에 놓이고 있던 카드와 자리를 바꾼다(place).
+ if(task.type==='order'&&['challenge-order','challenge-undo','challenge-unplace','challenge-place'].includes(action)){
+  const slots=[...slotsOf(task,r.answers[task.id],key)],at=slots.indexOf(value),to=Number(ctx.index);
+  if(action==='challenge-undo'){const last=slots.map(Boolean).lastIndexOf(true);if(last>=0)slots[last]=null;}
+  else if(!task.items.some(item=>item.id===value))return true;
+  else if(action==='challenge-order'){const free=slots.indexOf(null);if(at<0&&free>=0)slots[free]=value;}
+  else if(action==='challenge-unplace'){if(at>=0)slots[at]=null;}
+  else if(Number.isInteger(to)&&to>=0&&to<slots.length&&to!==at){const other=slots[to];slots[to]=value;if(at>=0)slots[at]=other;}
+  layout.set(key,slots);r.answers[task.id]=slots.filter(Boolean);changed=true;
  }
- if(action==='challenge-undo'&&task.type==='order'){r.answers[task.id]=(r.answers[task.id]??[]).slice(0,-1);changed=true;}
  if(action==='challenge-bin'||action==='challenge-drop'){
   if(!['sort','match'].includes(task.type)||!task.bins.some(bin=>bin.id===value))return true;
   const item=action==='challenge-drop'?ctx.itemId:activeItem(task,r.answers[task.id],key);
@@ -259,7 +304,7 @@ export function handleChallenge(ctx){
   return false;
  }
  if(changed){
-  if(previous===JSON.stringify(r.answers[task.id])){render();return true;}
+  if(previous===JSON.stringify(r.answers[task.id])){render();refocus(ctx);return true;}
   r.solved=r.solved.filter(id=>id!==task.id);errors.delete(key);
   const complete=responseComplete(task,r.answers[task.id]),correct=complete?check():false;
   save();
@@ -268,8 +313,10 @@ export function handleChallenge(ctx){
   render();
   if(complete&&correct&&(!ready(s,n,step)||step==='c'))scheduleAutoAdvance(ctx,n,step,s.route);
   // 답이 완성되면 정답음·오답음만 낸다(같은 UI 갈래라 조작음이 뒤따르면 오답음을 바로 끊었다, 2026-12-06).
-  else if(!complete&&['challenge-bin','challenge-drop','challenge-order'].includes(action))ctx.sound?.('drop');
+  else if(!complete&&['challenge-bin','challenge-drop','challenge-order','challenge-place'].includes(action))ctx.sound?.('drop');
+  else if(!complete&&action==='challenge-unplace')ctx.sound?.('pickup');
   else if(!complete&&action==='challenge-answer')ctx.sound?.('click');
+  refocus(ctx);
   return true;
  }
  if(action==='challenge-check'){
@@ -308,4 +355,15 @@ export function judgeWalk(ctx,log){
  ctx.save();ctx.sound?.(correct?'success':'retry');ctx.render();
  return {correct,why:task.why,hint:correct?'':walkHint(log),offerFlat:!correct&&walk.fails>=3,plan:walkPlanLabel(walk.plan)};
 }
-export function mountChallenges(app,ctx){const get=()=>ids(ctx.state);const start=e=>{const item=e.target.closest('[data-challenge-item]');if(item)e.dataTransfer?.setData('text/plain',item.dataset.challengeItem);};const over=e=>{if(e.target.closest('[data-action="challenge-bin"]'))e.preventDefault();};const drop=e=>{const bin=e.target.closest('[data-action="challenge-bin"]'),v=get();if(!bin||!v)return;e.preventDefault();const item=e.dataTransfer?.getData('text/plain');if(!v.task.items?.some(x=>x.id===item))return;handleChallenge({...ctx,action:'challenge-drop',value:bin.dataset.value,itemId:item});};const touch=e=>{if(autoTimer&&!e.target.closest('.auto-advance'))cancelAutoAdvance();};app.addEventListener('pointerdown',touch,true);app.addEventListener('dragstart',start);app.addEventListener('dragover',over);app.addEventListener('drop',drop);return ()=>{cancelAutoAdvance();app.removeEventListener('pointerdown',touch,true);app.removeEventListener('dragstart',start);app.removeEventListener('dragover',over);app.removeEventListener('drop',drop);};}
+// 키보드로 누른 카드가 다른 자리로 옮겨져 초점을 잃으면, 다음에 누를 곳으로 초점을 옮긴다(main.js가 초점을 되살린 뒤에 본다).
+function refocus(ctx){
+ if(ctx.event?.detail!==0||typeof document==='undefined')return;
+ queueMicrotask(()=>{if(document.activeElement&&document.activeElement!==document.body)return;
+  (document.querySelector('.order-pile .order-card')??document.querySelector('.mission-footer .primary:not([disabled])')??document.querySelector('.challenge-play button:not([disabled])'))?.focus({preventScroll:true});});
+}
+export function mountChallenges(app,ctx){
+ const touch=e=>{if(autoTimer&&!e.target.closest('.auto-advance'))cancelAutoAdvance();};
+ app.addEventListener('pointerdown',touch,true);
+ const unmount=mountCardPlay(app,(action,value,extra)=>handleChallenge({...ctx,...extra,action,value}),ctx.sound);
+ return ()=>{cancelAutoAdvance();app.removeEventListener('pointerdown',touch,true);unmount();};
+}

@@ -30,6 +30,11 @@ try {
   });
   page.on('request', request => report.requests.push(request.url()));
   const click = (action, value) => page.locator(`[data-action="${action}"]${value === undefined ? '' : `[data-value="${value}"]`}`).first().click();
+  // 분류 바구니는 담긴 카드가 그 위에 놓인다. 바구니 한가운데(카드 위일 수 있다)를 눌러도 담겨야 한다.
+  const dropInBin = async value => {
+    const box = await page.locator(`[data-action="challenge-bin"][data-value="${value}"]`).first().boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  };
   const choose = (field, value) => page.locator(`[data-action="choose"][data-field="${field}"][data-value="${value}"]`).click();
   const route = name => page.waitForFunction(name => document.querySelector('#app')?.classList.contains(`route-${name}`), name);
   const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
@@ -80,7 +85,7 @@ try {
             if (chapter === 1 && start === 0 && index === 1 && itemIndex === 0) {
               answer = task.bins.find(bin => bin.id !== answer).id;
             }
-            await click('challenge-bin', answer);
+            await dropInBin(answer);
           }
           if (chapter === 1 && start === 0 && index === 1) {
             assert.equal(await page.locator('.challenge-feedback.good').count(), 0);

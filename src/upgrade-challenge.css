@@ -632,3 +632,34 @@
   #app #main .learning .play-pick.is-miss .challenge-option.selected { animation: pick-miss .38s ease-in-out; }
   @keyframes pick-miss { 25% { transform: translateX(-7px); } 60% { transform: translateX(6px); } 85% { transform: translateX(-3px); } }
 }
+
+/* ── 2026-12-07 학생 플레이 다듬기 ── */
+@media (prefers-reduced-motion: no-preference) {
+  /* 카드 놀이에서 틀렸을 때: 놓은 카드와 선이 모두 똑같이 한 번 흔들린다(어느 것이 틀렸는지는 알리지 않는다) */
+  #app #main .learning :is(.play-link, .play-sort, .play-order).is-miss :is(.link-card.linked, .sort-card.placed, .order-card.placed),
+  #app #main .learning .play-link.is-miss .link-lines { animation: pick-miss .38s ease-in-out; }
+}
+/* 바구니·이을 말 속 관찰 그림: 넓은 화면에서만 보인다 */
+#app #main .learning .challenge-play .target-photo { display: none; }
+@media (min-width: 700px) and (min-height: 621px) {
+  #app #main .learning .challenge-play .target-photo { display: block; position: absolute; overflow: hidden; pointer-events: none; }
+  #app #main .learning .challenge-play .target-photo :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  #app #main .learning .challenge-play .target-photo .target-crop { transform: scale(2.1); }
+  /* 분류: 바구니 위쪽에 그림을 깔고 이름표를 그 위에 얹는다. 카드는 그림 아래 줄부터 담긴다 */
+  #app #main .learning .play-sort:has(.target-photo) { --photo-row: clamp(84px, 20cqh, 150px); grid-template-rows: var(--photo-row) repeat(var(--bin-rows), auto) 4px; }
+  #app #main .learning .play-sort .sort-bin:has(.target-photo) { position: relative; overflow: hidden; min-height: calc(var(--photo-row) + 20px + var(--bin-rows) * 58px); }
+  #app #main .learning .play-sort .sort-bin .target-photo { inset: 6px 6px auto; height: calc(var(--photo-row) - 2px); border-radius: 14px; box-shadow: inset 0 0 0 2px #fffdf5; }
+  #app #main .learning .play-sort .sort-bin:has(.target-photo) strong { position: relative; z-index: 1; box-shadow: 0 2px 6px #173f4b40; }
+  /* 선 잇기: 이을 말이 그림 카드가 된다. 이름표는 그림 아래쪽에 */
+  #app #main .learning .play-link .link-word:has(.target-photo) { align-items: flex-end; padding: 6px; border-style: solid; background: #f3f6ea; }
+  #app #main .learning .play-link .link-word .target-photo { inset: 5px; border-radius: 12px; }
+  #app #main .learning .play-link .link-word .target-photo .specimen-image { object-fit: contain; padding: 4px 4px 34px; }
+  #app #main .learning .play-link .link-word:has(.target-photo) strong { position: relative; z-index: 1; padding: 1px 14px; border-radius: 999px; background: #fffdf5; box-shadow: 0 2px 6px #173f4b33; }
+  #app #main .learning .play-link .link-word.is-drop-target:has(.target-photo) { background: var(--mint-pale); }
+  /* 그림이 칸 안으로 옮겨 간 문제: 옆 관찰 그림을 접고 문제판을 넓게 쓴다 */
+  #app #main .learning.challenge-page .challenge-layout.art-in-targets:has(.challenge-play) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  #app #main .learning.challenge-page .challenge-layout.art-in-targets .challenge-observation { display: none; }
+  #app #main .learning.challenge-page .challenge-layout.art-in-targets .challenge-board { align-self: center; }
+  #app #main .learning.challenge-page .challenge-layout.art-in-targets .challenge-board:has(.play-link) { align-self: stretch; }
+  #app #main .learning .art-in-targets .play-link :is(.link-from, .link-to) { grid-auto-rows: minmax(64px, 190px); align-content: center; }
+}

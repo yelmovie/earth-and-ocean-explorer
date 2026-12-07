@@ -105,3 +105,12 @@ test('while cards are left, a finger tap on a card inside a basket puts the wait
  assert.notEqual(answer()[a.id],a.answer,'picked by keyboard, the placed card itself moves');
  assert.equal(answer()[c.id],undefined);
 });
+
+test('four challenge boards put the observation picture on the baskets and words themselves',()=>{
+ for(const [route,index,count,folded] of [['s1c',1,3,false],['s3c',0,2,false],['s4c',1,2,true],['s5c',0,3,true],['s5c',1,0,false]]){
+  const state=freshState();state.settings.unlockAll=true;state.route=route;state.research[+route[1]].c=index;
+  const html=challengeScreen(state,+route[1],'c');
+  assert.equal((html.match(/class="target-photo" aria-hidden="true"/g)??[]).length,count,route+index);
+  assert.equal(html.includes(' art-in-targets'),folded,route+index);
+ }
+});

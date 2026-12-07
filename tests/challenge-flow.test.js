@@ -44,17 +44,22 @@ test('all 20 activities validate through their meaningful inputs without confirm
 
 test('automatic card selection supports a wrong answer, correction and a single drop commit',()=>{
  const run=session(),task=challenges[1][1];run.visit(1,1);
- run.send('challenge-bin','sea');
- task.items.slice(1).forEach(item=>run.send('challenge-bin',item.answer));
+ // 선 잇기는 말 하나에 선 하나(2026-12-07): 앞의 두 설명을 서로 바꿔 이은 틀린 답
+ run.send('challenge-bin','sea');run.send('challenge-bin','land');run.send('challenge-bin','air');
+ assert.deepEqual(run.state.research[1].answers[task.id],{a:'sea',b:'land',c:'air'});
  assert.ok(!run.state.research[1].solved.includes(task.id));
  assert.equal(run.state.revised,1);
  const review=challengeScreen(run.state,1,'c');
  assert.match(review,/challenge-guidance[^>]*>카드에 적힌 말을 한 장씩 다시 읽어요/);
+ assert.match(review,/class="challenge-play play-link is-miss"/,'the linked cards shake once right after the wrong answer');
  assert.doesNotMatch(review,/<details class="moa-hint" open[ >]/);
  const saved=run.calls.saved,rendered=run.calls.rendered;
  run.send('challenge-drop','land',{itemId:'a'});
  assert.equal(run.calls.saved,saved+1);
  assert.equal(run.calls.rendered,rendered+1);
+ assert.deepEqual(run.state.research[1].answers[task.id],{a:'land',c:'air'},'linking a word that already has a line frees the other description');
+ assert.doesNotMatch(challengeScreen(run.state,1,'c'),/is-miss/,'the shake is not repeated on the next move');
+ run.send('challenge-drop','sea',{itemId:'b'});
  assert.ok(run.state.research[1].solved.includes(task.id));
  assert.equal(run.state.revised,1);
  run.send('challenge-pick','a');run.send('challenge-bin','sea');

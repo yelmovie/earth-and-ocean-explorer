@@ -48,7 +48,7 @@ import { handleChallenge, mountChallenges, judgeWalk, walkPlanLabel } from './ch
 import { teacherSummary } from './achievement.js';
 import './achievement.css';
 import { tideShot, tideShotAt, tideMiss, tideLook } from './upgrade-tide.js';
-import { lensRect, lensLand } from './upgrade-flat.js';
+import { lensRect, lensLand, flatMiss } from './upgrade-flat.js';
 import { mountActivityFlow, startActivityHeating, stageGuide, stageMistake, featureMistake, linkMistake, predictAsk, setPrediction } from './activity-flow.js';
 let cleanupActivityFlow;
 // 4장 적용 문제의 3D 탐사길 걷기 창. 필요할 때만 불러오고, 열 수 없으면 기존 고르기 화면으로 바꾼다.
@@ -360,7 +360,7 @@ function syncEarthObservation(){
   app.dispatchEvent(new Event('earth-observation-change'));
 }
 // 접힌 질문 단계(1·2)에 고를 답이 남아 있으면 그 단계를 다시 펼쳐 보여 준다(✓ 표시만 보고 지나치지 않게).
-function openWrongStep(n){if(![1,2,4].includes(n))return;const d=state.drafts[n],rise=tideHeight(d.b)>tideHeight(d.a),want=n===1?{conclusion:'sea',areaReason:'twice'}:n===2?{residue:'sea',reason:'dissolved'}:{direction:rise?'up':'down',concept:rise?'in':'out'};const field=Object.keys(want).find(k=>d[k]!==want[k]);if(field)app.querySelectorAll('.question-step').forEach(el=>{el.open=!!el.querySelector(`[data-field="${field}"]`);});}
+function openWrongStep(n){if(n===5)return flatMiss(app,state.drafts[5]);if(![1,2,4].includes(n))return;const d=state.drafts[n],rise=tideHeight(d.b)>tideHeight(d.a),want=n===1?{conclusion:'sea',areaReason:'twice'}:n===2?{residue:'sea',reason:'dissolved'}:{direction:rise?'up':'down',concept:rise?'in':'out'};const field=Object.keys(want).find(k=>d[k]!==want[k]);if(field)app.querySelectorAll('.question-step').forEach(el=>{el.open=!!el.querySelector(`[data-field="${field}"]`);});}
 function updateField(field,value){const m=/^s([1-5])/.exec(state.route);if(field==='linkReason'){state.finalDraft.reason=+value;save();render();autoLink();return;}if(!m)return;const n=+m[1],d=state.drafts[n],[key,sub]=field.split('.');if(!Object.hasOwn(d,key))return;if(typeof d[key]==='number')value=+value;if(key==='features')sound('click');if(n===2&&key==='prediction')recordPrediction(state,value);else if(sub)d[key][sub]=value;else d[key]=value;save();if(key==='time'||key==='pan'){render();}else if(['fresh','sea','heatFresh','heatSea'].includes(key)){d.prepared=false;d.heated=false;d.seenBefore=false;d.seenAfter=false;d.view='before';save();render();}else if(document.activeElement?.tagName!=='SELECT')render();}
 const paragraphs=lines=>lines.map(line=>`<p>${esc(line)}</p>`).join('');
 const details=(title,content)=>`<details><summary>${esc(title)}</summary><div class="settings-details-content">${content}</div></details>`;

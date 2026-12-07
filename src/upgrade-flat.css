@@ -52,6 +52,13 @@
 #app #main .learning .activity[data-chapter="5"] .guess-face { display: block; width: 100%; height: clamp(40px, 10vh, 92px); }
 #app #main .learning .activity[data-chapter="5"] .guess-face .specimen-image { width: 100%; height: 100%; object-fit: contain; }
 
+/* 틀리게 고른 특징(12-07 밤): 맞힌 것처럼 초록 ✓로 보이지 않게 '해 본 것'으로만 남기고, 한 번 흔든 뒤 다시 볼 그림을 빛낸다. */
+#app #main .learning .activity[data-chapter="5"] .creature-features:not(.trace-guesses) .choice.selected:not(.recorded) {
+  border: 2px dashed #b25a1f; background: #fffdf5d1; box-shadow: 0 3px 0 #173f4b20;
+}
+#app #main .learning .activity[data-chapter="5"] .creature-features:not(.trace-guesses) .choice.selected:not(.recorded) .choice-dot { border-color: #b25a1f; background: transparent; }
+#app #main .learning .activity[data-chapter="5"] .creature-notebook:has(.choice.selected:not(.recorded)) .creature-header .specimen:not(.trace-zoom) { animation: flat-look 1.1s ease-out 2; }
+
 /* 아직 흔적을 고르지 않았을 때는 빈 공책을 늘이지 않고 갯벌 풍경을 보여 준다. */
 #app #main .learning .activity[data-chapter="5"] .creature-notebook.is-waiting { align-self: start; height: auto; }
 #app #main .learning .activity[data-chapter="5"] .creature-notebook.is-waiting .creature-header { grid-column: 1 / -1; min-height: 0; }
@@ -59,6 +66,9 @@
 
 /* ── 비교(s5b): 첫 질문의 물음 ── */
 #app #main .learning .activity[data-chapter="5"] .flat-ask { margin: 0; color: var(--ink); font-family: var(--font-heading); font-size: var(--reading-size); font-weight: 400; line-height: 1.3; }
+
+/* 설명을 틀렸을 때(flatMiss): 어긋난 물음의 고른 보기만 흔들고, 도감 카드를 잠깐 빛낸다. */
+#app #main .learning .activity[data-chapter="5"] .creature-cards.flat-look article { animation: flat-look 1.1s ease-out 2; }
 
 @media (min-width: 900px) and (min-height: 700px) {
   /* 도감: 세 생물을 나란히 놓고 그림을 크게 보여 줘 특징을 견주게 한다. */
@@ -96,7 +106,20 @@
   #app #main .learning .activity[data-chapter="5"] .creature-notebook .mini-progress > div { grid-column: 2; grid-row: 1; margin: 0; }
   #app #main .learning .activity[data-chapter="5"] .creature-notebook .mini-progress > b { grid-column: 3; grid-row: 1; }
 }
+/* 전자칠판처럼 높은 화면: 공책 그림이 작게 묶여 그림과 보기 사이가 비지 않게 그림과 예상 카드를 키운다. */
+@media (min-width: 1400px) and (min-height: 960px) {
+  #app #main .learning .activity[data-chapter="5"] .creature-notebook .creature-header .specimen { max-height: 460px; }
+  #app #main .learning .activity[data-chapter="5"] .guess-face { height: 140px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #app #main .learning .activity[data-chapter="5"] .creature-features:not(.trace-guesses) .choice.selected:not(.recorded),
+  #app #main .learning .activity[data-chapter="5"] .choice.flat-miss { animation: flat-miss .38s ease-in-out; }
+}
+@keyframes flat-miss { 25% { transform: translateX(-7px); } 60% { transform: translateX(6px); } 85% { transform: translateX(-3px); } }
+@keyframes flat-look { 0% { box-shadow: 0 0 0 0 #e0a23fcc; } 100% { box-shadow: 0 0 0 16px #e0a23f00; } }
 @media (prefers-reduced-motion: reduce) {
   #app #main .learning .activity[data-chapter="5"] .survey-lens,
-  #app #main .learning .activity[data-chapter="5"] .lens-zoom { animation: none !important; transition: none; }
+  #app #main .learning .activity[data-chapter="5"] .lens-zoom,
+  #app #main .learning .activity[data-chapter="5"] .specimen,
+  #app #main .learning .activity[data-chapter="5"] .creature-cards article { animation: none !important; transition: none; }
 }

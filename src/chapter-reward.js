@@ -14,7 +14,7 @@ export function showChapterReward(n,{navigate,completed}={}){
    <h2 id="reward-title">${chapter.evidence} 복구!</h2>
    <p>${chapter.reward}</p>
    <p class="reward-roles"><small>${REWARD_ROLES}</small></p>
-   <div class="reward-track" role="progressbar" aria-label="복구한 기록" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${completed}">${chapters.map(c=>`<i class="${c.id<=completed?'filled':''}"></i>`).join('')}</div>
+   <div class="reward-track" role="progressbar" aria-label="복구한 기록" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${completed}">${chapters.map(c=>`<i class="${c.id<=completed?'filled':''}${c.id===completed?' new':''}"></i>`).join('')}</div>
  </div>
  <footer class="modal-footer">
    <button class="text-button" data-reward-route="hub">${icon('map')} 탐사 지도</button>

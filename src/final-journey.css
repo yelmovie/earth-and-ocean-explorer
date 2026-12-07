@@ -482,3 +482,34 @@ body dialog.settings-modal.record-modal {
   #app .ending-friends .character { max-width: 41vw; }
   body dialog.settings-modal.record-modal { max-height: 54dvh; }
 }
+
+/* 2026-12-07 학생 플레이 다듬기: 증거 연결은 고른 짝이 틀리면 함께 흔들리고, 맞히면 톡 튀어 오른다.
+   다음에 볼 곳(상황 글·기록 줄·이유 줄)은 숨 쉬듯 빛난다. 어느 쪽이 맞는지는 표시하지 않는다. */
+#app .link-page :is(.evidence-options button, .choices .choice).link-wrong {
+  border-color: #b4553f;
+  animation: link-shake .42s ease-in-out;
+}
+#app .link-page .link-just {
+  animation: link-pop .5s cubic-bezier(.2, .9, .3, 1.3);
+}
+#app .link-page :is(.case-copy.next-target, .link-choice-group:has(> .next-target) h3) {
+  animation: link-look 1.1s ease-in-out infinite alternate;
+}
+@keyframes link-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes link-pop { 0% { transform: scale(.94); } 60% { transform: scale(1.05); } 100% { transform: none; } }
+@keyframes link-look { from { box-shadow: 0 0 0 0 #bd813400; } to { box-shadow: 0 0 0 6px #bd813466; } }
+
+/* 장 완료 보상: 뒤 활동 글자가 비쳐 읽기 어려워 종이로 막고, 이번에 채운 칸이 차오른다. */
+body dialog.settings-modal.chapter-reward {
+  background: var(--paper);
+}
+body dialog.chapter-reward .reward-track .new {
+  transform-origin: left;
+  animation: reward-fill .7s .35s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+@keyframes reward-fill { from { transform: scaleX(0); background: var(--star-gold); } 70% { background: var(--star-gold); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #app .link-page :is(.link-wrong, .link-just, .case-copy.next-target, .link-choice-group h3),
+  body dialog.chapter-reward .reward-track .new { animation: none; }
+}

@@ -247,3 +247,6 @@
   .tide-walk .tw-aim { animation: tw-aim-pulse .9s ease-in-out infinite alternate; }
   @keyframes tw-aim-pulse { from { transform: scale(.82); } to { transform: scale(1.06); } }
 }
+/* 학생 플레이(2026-12-07 밤): 방향판의 빈 모서리 칸이 화면 누르기를 가로막아, 왼쪽 아래 데크를 눌러도 걷지 않았다. 버튼만 누름을 받는다. */
+.tide-walk .tw-pad { pointer-events: none; }
+.tide-walk .tw-pad button { pointer-events: auto; }

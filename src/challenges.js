@@ -196,7 +196,7 @@ export function challengeScreen(s,n,step){
    ?'<p class="replay-offer">'+button(icon('reset')+'다시 도전하기','challenge-replay','','text-button replay-switch')+'<small>내 기록 · '+esc(activityRecord(s,n,step))+'</small></p>':'';
  const explanation=solved&&!walkOn&&task.why
    ?`<p class="challenge-why-card" role="note">${esc(task.why)}</p>`:'';
- return `<section class="learning challenge-page">
+ return `<section class="learning challenge-page${step==='d'?' is-apply':''}">
    <div class="page-heading">
      <div><p class="stage-location">${chapter.title}</p><h1>${esc(task.title)}</h1><p class="challenge-prompt">${esc(prompt)}</p></div>
      <nav class="step-tabs" aria-label="탐사 단계">${tabs}</nav>

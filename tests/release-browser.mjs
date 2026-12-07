@@ -80,18 +80,19 @@ try {
         } else if (task.type === 'order') {
           for (const answer of task.answer) await click('challenge-order', answer);
         } else {
-          for (const [itemIndex, item] of task.items.entries()) {
-            let answer = item.answer;
-            if (chapter === 1 && start === 0 && index === 1 && itemIndex === 0) {
-              answer = task.bins.find(bin => bin.id !== answer).id;
-            }
-            await dropInBin(answer);
-          }
-          if (chapter === 1 && start === 0 && index === 1) {
+          const tryWrong = chapter === 1 && start === 0 && index === 1;
+          const answers = task.items.map(item => item.answer);
+          // 선 잇기는 말 하나에 선 하나라(2026-12-07) 틀린 답은 두 설명의 말을 맞바꿔 만든다. 같은 말에 이으면 앞 선이 풀린다.
+          const wrongBin = task.bins.find(bin => bin.id !== answers[0]).id, swap = task.type === 'match' ? answers.indexOf(wrongBin) : -1;
+          if (tryWrong) { if (swap > 0) answers[swap] = answers[0]; answers[0] = wrongBin; }
+          for (const answer of answers) await dropInBin(answer);
+          if (tryWrong) {
             assert.equal(await page.locator('.challenge-feedback.good').count(), 0);
+            if (task.type === 'match') assert.equal(await page.locator('.play-link.is-miss').count(), 1, 'a wrong match is judged and shaken');
             await shot('wrong-answer-guidance');
             await click('challenge-pick', task.items[0].id);
             await click('challenge-bin', task.items[0].answer);
+            if (swap > 0) await dropInBin(task.items[swap].answer);
           }
         }
         await page.locator('.challenge-feedback.good').waitFor();

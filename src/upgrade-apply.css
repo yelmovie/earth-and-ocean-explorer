@@ -1,9 +1,9 @@
-/* 2026-12-07 학생 플레이 다듬기(적용 단계 s1d~s5d만, .is-apply).
+/* 2026-12-07 학생 플레이 다듬기. 고른 카드의 「해 본 칸」 모양은 도전·적용 모두, 나머지는 적용 단계 s1d~s5d만(.is-apply).
    틀린 뒤 고른 카드가 맞힌 카드와 같은 청록색이라 맞은 줄 알았다 → 고른 카드는 모래색 점선으로 「해 본 칸」만 표시한다(어느 보기가 맞는지는 알리지 않는다).
    도움말이 오른쪽 아래 작은 칸에만 떠서 못 봤다 → 관찰 그림이 빛나 다시 볼 곳을 알리고, 도움말 칸도 같은 색으로 한 번 튀어나온다. */
-#app #main .learning.is-apply .play-pick.is-miss .challenge-option.selected { border: 2px dashed #b07a2a; background: #fff6e6; box-shadow: 0 3px 0 #173f4b24; }
-#app #main .learning.is-apply .play-pick.is-miss .selected .pick-mark { border-color: #b07a2a; background: radial-gradient(circle, #b07a2a 0 42%, #fff 46%); }
-#app #main .learning.is-apply .play-pick.is-miss[data-kind="multi"] .selected .pick-mark { background: linear-gradient(#b07a2a, #b07a2a) center / 52% 52% no-repeat #fff; }
+#app #main .learning .play-pick.is-miss .challenge-option.selected { border: 2px dashed #b07a2a; background: #fff6e6; box-shadow: 0 3px 0 #173f4b24; }
+#app #main .learning .play-pick.is-miss .selected .pick-mark { border-color: #b07a2a; background: radial-gradient(circle, #b07a2a 0 42%, #fff 46%); }
+#app #main .learning .play-pick.is-miss[data-kind="multi"] .selected .pick-mark { background: linear-gradient(#b07a2a, #b07a2a) center / 52% 52% no-repeat #fff; }
 #app #main .learning.is-apply:has(.challenge-play.is-miss, .play-link .recheck) .challenge-observation { box-shadow: 0 0 0 5px #ffd166, 0 10px 26px #173f4b30; }
 #app #main .learning.is-apply:has(.play-pick.is-miss) .challenge-feedback:not(.good) { border: 2px solid #e0a83a; background: #fff6e6; color: #4a2f0c; }
 /* 2장 가열 세기: 다시 볼 곳인 가열 세기 글자가 작아 그림 속에서 묻혔다 */

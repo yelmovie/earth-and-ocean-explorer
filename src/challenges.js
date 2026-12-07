@@ -287,7 +287,7 @@ export function handleChallenge(ctx){
  }
  if(action==='challenge-answer'){
   if(!task.options?.some(option=>option.id===value))return true;
-  if(task.type==='multi'){const a=Array.isArray(r.answers[task.id])?r.answers[task.id]:[];r.answers[task.id]=a.includes(value)?a.filter(x=>x!==value):[...a,value];}
+  if(task.type==='multi'){const a=Array.isArray(r.answers[task.id])?r.answers[task.id]:[];r.answers[task.id]=a.includes(value)?a.filter(x=>x!==value):a.length>=task.answer.length?[value]:[...a,value];}// 다 고른 뒤 새 보기를 누르면 새로 고르기 시작(틀린 뒤 한 장 더 눌러 바로 또 틀리던 문제, 2026-12-07)
   else if(task.type==='choice')r.answers[task.id]=value;
   changed=true;
  }

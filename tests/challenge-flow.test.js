@@ -203,3 +203,14 @@ test('lab preparation may precede prediction while both must precede heating and
  }
  for(const invalid of [['a','a','c','d'],['a','b','c'],['a','b','c','unknown']])assert.equal(correctResponse(task,invalid),false);
 });
+
+test('multi choice: tapping a new option after picking enough starts a fresh pick instead of judging a third card',()=>{
+ const run=session(),multi=challenges[1][0];run.visit(1,0);
+ const wrong=multi.options.map(o=>o.id).filter(id=>!multi.answer.includes(id));
+ run.send('challenge-answer',wrong[0]);run.send('challenge-answer',multi.answer[0]);
+ assert.ok(!run.state.research[1].solved.includes(multi.id));
+ run.send('challenge-answer',multi.answer[1]);
+ assert.deepEqual(run.state.research[1].answers[multi.id],[multi.answer[1]]);
+ run.send('challenge-answer',multi.answer[0]);
+ assert.ok(run.state.research[1].solved.includes(multi.id));
+});

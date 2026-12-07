@@ -1,5 +1,7 @@
 import { creatures, terrains, timeLabel } from './data.js';
 import { handleChallenge } from './challenges.js';
+import { icon } from './icons.js';
+import { mountTide, setWipe, showTideTime } from './upgrade-tide.js';
 
 // Pointer Events support pen, mouse and touch; a short press still uses the
 // existing two-tap/keyboard path. No learning credit is awarded by animation.
@@ -25,14 +27,13 @@ export function mountInteractions(app,ctx){
   const bin=e.target.closest('[data-sample-bin]');if(bin){const id=app.querySelector('[data-sample].selected')?.dataset.sample;if(id)assignSample(id,bin.dataset.sampleBin);else feedback('먼저 옮길 표본 카드를 골라 줘.');}
 
  },true);
- function preview(el){const field=el.dataset.field;if(field==='time'){
-   const t=+el.value;app.querySelector('.tide-live').innerHTML=tideScene(t);app.querySelector('.timeline output').textContent=timeLabel(t);
-   for(const slot of ['a','b']){const button=app.querySelector(`[data-action="tide-save"][data-value="${slot}"]`);if(button){button.disabled=d[slot]===t;button.textContent=button.disabled?'✓ 이 시각 저장됨':`이 순간을 ${slot.toUpperCase()}에 담기`;}}
+ function preview(el){const field=el.dataset.field;if(field==='time'){showTideTime(app,+el.value);
   }else if(['fresh','sea'].includes(field)){const index=field==='fresh'?0:1,beaker=app.querySelectorAll('.beaker')[index];beaker?.querySelector('.water')?.style.setProperty('height',`${el.value}%`);if(beaker)beaker.querySelector('.beaker-mark').textContent=`${el.value} mL`;}
   const output=el.closest('.range-field')?.querySelector('output');if(output)output.textContent=['heatFresh','heatSea'].includes(field)?(+el.value===1?'약하게':'세게'):`${el.value} mL`;
   if(['fresh','sea','heatFresh','heatSea'].includes(field))updateLabStatus();
  }
- on(app,'input',e=>{if(e.target.matches('input[data-field]'))preview(e.target);if(e.target.matches('[data-compare]')){app.querySelector('.tide-wipe').style.setProperty('--wipe',`${e.target.value}%`);markCompared(+e.target.value);}});
+ on(app,'input',e=>{if(e.target.matches('input[data-field]'))preview(e.target);if(e.target.matches('[data-compare]')){setWipe(app,+e.target.value);markCompared(+e.target.value);}});
+ mountTide(app,on);
  // Sliding the A·B line across the pole or the rock records that comparison; the buttons stay as a tap alternative.
  function markCompared(v){
   if(n!==4||step!=='b')return;const hit=v>=60&&v<=76?'pole':v>=22&&v<=46?'rock':null;
@@ -78,4 +79,4 @@ export function mountInteractions(app,ctx){
  return ()=>{listeners.forEach(fn=>fn());ghost?.remove();drag=null;};
 }
 
-export function tideComparison(a,b,scene){return `<div class="tide-wipe" style="--wipe:50%"><div class="tide-wipe-before">${scene(a)}</div><div class="tide-wipe-after">${scene(b)}</div><div class="wipe-line"></div><span class="wipe-label label-a">A · ${timeLabel(a)}</span><span class="wipe-label label-b">B · ${timeLabel(b)}</span></div><label class="compare-slider">A·B 비교선<input type="range" min="0" max="100" value="50" data-compare aria-label="A와 B 장면 비교선"></label>`;}
+export function tideComparison(a,b,scene){return `<div class="tide-wipe" style="--wipe:50%"><div class="tide-wipe-before">${scene(a)}</div><div class="tide-wipe-after">${scene(b)}</div><div class="wipe-line"><span class="wipe-handle" aria-hidden="true">${icon('back')}${icon('arrow')}</span></div><input class="wipe-range" type="range" min="0" max="100" value="50" data-compare aria-label="A와 B 장면 비교선. 좌우로 움직여요"><span class="wipe-label label-a">A · ${timeLabel(a)}</span><span class="wipe-label label-b">B · ${timeLabel(b)}</span></div>`;}

@@ -68,7 +68,6 @@
 #app #main .learning .lab-readiness{padding:8px;font-size:var(--label-size)}
 #app #main .learning .coast-observation{display:flex;flex-direction:column;gap:8px}
 #app #main .learning .coast-view{flex:1;height:0;min-height:0}
-#app #main .learning .coast-observation>.pan-control{position:static;margin:0;padding:4px 12px;flex:none}
 #app #main .learning .photo-slots{margin:0;gap:8px}
 #app #main .learning .photo-slots span{min-height:48px;padding:8px}
 #app #main .learning .album-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px}
@@ -337,8 +336,6 @@
   #app #main .learning .range-field{font-size:14px;gap:0 4px}
   #app #main .learning .lab-readiness{font-size:14px;padding:4px}
   #app #main .learning .status-chips{font-size:14px}
-  #app #main .learning .coast-observation>.pan-control{padding:0 8px}
-  #app #main .learning .coast-observation>.pan-control label{font-size:14px}
   #app #main .learning .album-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   #app #main .learning .photo-card{padding:4px;gap:2px}
   #app #main .learning .photo-card>b{font-size:14px}

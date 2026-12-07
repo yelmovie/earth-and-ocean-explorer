@@ -83,7 +83,7 @@ with sync_playwright() as p:
   cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
  route('s3a');box=page.locator('.coast-view').bounding_box()
  touch_drag(box['x']+box['width']*.3,box['y']+box['height']*.5,box['x']+box['width']*.1,box['y']+box['height']*.5)
- assert float(page.locator('[data-field="pan"]').input_value())>50
+ assert float(page.locator('.coast-view').evaluate("e=>parseFloat(e.style.backgroundPosition)"))>50
  for name in ['sand','cliff','cave','arch']:
   page.locator('[data-action="target"][data-value="'+name+'"]').click()
  route('s5a');lens=page.locator('.survey-lens').bounding_box();area=page.locator('.mudflat-view').bounding_box()

@@ -21,7 +21,7 @@ multi('coast-safety','안전한 탐사길','현장에서 지킬 약속 두 가�
 choice('new-cliff','처음 보는 해안','처음 보는 바닷가 사진이에요. 생김새를 보고 지형 이름을 골라요.',['동굴','절벽','모래사장'],1,'높고 가파른 바위 면인지, 안쪽 공간인지, 모래인지 비교해요.','cliff-new'),
 choice('coast-claim','사진의 설명을 고쳐요','친구가 바닷가는 모두 모래사장이라고 해요. 어떤 기록이 도움이 될까요?',['바닷가를 한 장만 찍은 사진','모래·가파른 바위·빈 공간이 담긴 여러 사진','사진의 색깔만 적은 기록'],1,'바닷가에는 모래사장도, 높은 바위도, 바위 구멍도 있어요. 여러 모습이 함께 담긴 기록을 찾아요.','coast')],
 4:[
-order('time-order','관측 기록을 시간순으로','기록 사진이 섞였어요. 빠른 시각부터 카드를 눌러 차례로 놓아요.',[['noon','18:00 물이 낮은 장면'],['dawn','06:00 물이 낮은 장면'],['morning','12:00 물이 높은 장면']],['dawn','morning','noon'],'물이 낮은 사진끼리도 시각이 다를 수 있어요. 시간과 물 높이를 따로 살펴봐요.','tide'),
+order('time-order','관측 기록을 시간순으로','기록 사진이 섞였어요. 빠른 시각부터 사진을 눌러 차례로 놓아요.',[['noon','18:00 물이 낮은 장면'],['dawn','06:00 물이 낮은 장면'],['morning','12:00 물이 높은 장면']],['dawn','morning','noon'],'물이 낮은 사진끼리도 시각이 다를 수 있어요. 시간과 물 높이를 따로 살펴봐요.','tide'),
 sort('water-scenes','같은 바위의 모습','물 높이가 높을 때와 낮을 때의 모습을 나누어요.',[['high','물 높이가 높을 때'],['low','물 높이가 낮을 때']],[['rock','바위의 드러난 부분이 작아요','high'],['wide','갯벌이 더 넓게 드러나요','low'],['pole','기둥의 더 높은 곳에 물이 닿아요','high'],['path','잠겼던 낮은 길이 드러나요','low']],'바위와 기둥은 움직이지 않아요. 물이 높을 때 바위가 더 잠길지, 더 드러날지 그림에서 찾아봐요.','tide'),
 choice('outgoing-proof','반대 변화도 관측해요','A 12:00보다 B 18:00에 바위가 더 많이 드러났어요. 어떤 변화일까요?',['물이 들어오는 밀물','물이 빠지는 썰물','바위가 사라진 것'],1,'A 그림과 B 그림을 차례로 봐요. 물 높이와 드러난 바위가 어떻게 달라졌나요?','outgoing'),
 multi('tide-safety','물이 들어오면','갯벌 탐사 중 물이 들어와요. 안전한 행동 두 가지를 골라요.',['안내에 따라 안전한 길로 돌아가요','낮은 바위에서 계속 놀아요','가기 전에 그날 그곳의 물때와 안내를 어른과 확인해요','게임 속 시각만 믿고 바다에 가요'],[0,2],'게임 속 시간은 연습용이에요. 진짜 바다에 가기 전에는 어른과 그날 그곳의 물때와 안내를 꼭 확인해요.','tide-safety')],
@@ -92,7 +92,7 @@ export function mistakeHint(task,response,tries=1){
  if(!cards&&response===undefined)return null;
  if(!cards&&task.type!=='choice'&&!Array.isArray(response))return null;
  if(tries>=3){
-  if(cards)return {wrong:task.items.filter(item=>response?.[item.id]&&response[item.id]!==item.answer).map(item=>item.id),text:'「다시 보기」가 붙은 카드만 다른 칸으로 옮겨요.'};
+  if(cards)return {wrong:task.items.filter(item=>response?.[item.id]&&response[item.id]!==item.answer).map(item=>item.id),text:task.type==='match'?'「다시 보기」가 붙은 설명만 다른 말과 이어요.':'「다시 보기」가 붙은 카드만 다른 칸으로 옮겨요.'};
   if(task.type==='order')return {wrong:[],text:`「${task.items.find(item=>item.id===task.answer[0]).label}」 카드를 맨 앞에 놓아요. 그다음 카드를 이어서 골라요.`};
   return {wrong:task.type==='multi'?response.filter(id=>!task.answer.includes(id)):[response],text:'「다시 보기」가 붙은 보기는 아니에요. 남은 보기에서 골라요.'};
  }
@@ -100,7 +100,7 @@ export function mistakeHint(task,response,tries=1){
  const picked=task.type==='multi'?response.find(id=>!task.answer.includes(id)):response;
  if(task.wrongWhy?.[picked])return {wrong:[],text:task.wrongWhy[picked]};
  if(cards)return {wrong:[],text:'카드에 적힌 말을 한 장씩 다시 읽어요. 어느 칸 이름과 어울리나요?'};
- if(task.type==='order')return {wrong:[],text:task.before?.length?'카드를 처음부터 다시 봐요. 가열하기 전에 할 일과 가열한 뒤에 할 일을 나눠요.':'왼쪽 그림을 다시 봐요. 가장 먼저 올 카드는 무엇일까요?'};
+ if(task.type==='order')return {wrong:[],text:task.before?.length?'카드를 처음부터 다시 봐요. 가열하기 전에 할 일과 가열한 뒤에 할 일을 나눠요.':'사진의 시각을 다시 봐요. 가장 먼저 올 사진은 무엇일까요?'};
  if(task.type==='multi')return {wrong:[],text:'왼쪽 그림을 다시 봐요. 그림과 맞지 않는 보기가 섞여 있어요.'};
  return {wrong:[],text:'왼쪽 그림을 다시 봐요. 고른 답이 그림과 맞나요?'};
 }

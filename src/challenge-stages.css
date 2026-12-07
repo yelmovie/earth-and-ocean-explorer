@@ -22,7 +22,7 @@
   border-bottom: 1px solid var(--line);
 }
 
-#app .challenge-page :is(.challenge-option, .challenge-item, .challenge-bin) {
+#app .challenge-page .challenge-option {
   min-width: 0;
   height: auto;
   white-space: normal;
@@ -70,77 +70,6 @@
 #app .challenge-page .challenge-instruction > svg {
   margin-top: 3px;
   flex: 0 0 24px;
-}
-
-#app .challenge-page .challenge-sort-area {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px;
-}
-
-#app .challenge-page .challenge-item {
-  padding: 12px;
-  gap: 8px;
-}
-
-#app .challenge-page .challenge-item > :is(span, small),
-#app .challenge-page .challenge-bin > :is(strong, span) {
-  max-width: 100%;
-  min-width: 0;
-}
-
-#app .challenge-page .challenge-item.assigned {
-  border-left: 5px solid var(--teal);
-  background: #f0f6ee;
-}
-
-#app .challenge-page .challenge-item.selected {
-  border-color: var(--teal);
-  background: #e0f0e5;
-  box-shadow: inset 0 0 0 1px var(--teal), 0 3px 0 #173f4b17;
-}
-
-#app .challenge-page .challenge-bin {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-  justify-items: start;
-  min-height: 104px;
-  padding: 14px;
-  gap: 8px;
-  background: #edf3e7;
-  border-color: #8fab93;
-}
-
-#app .challenge-page .challenge-bin > :is(strong, span) {
-  width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-#app .challenge-page .challenge-bin:disabled {
-  opacity: .85;
-}
-
-#app .challenge-page .challenge-sequence {
-  min-height: 88px;
-  gap: 10px;
-}
-
-#app .challenge-page .challenge-sequence > div {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
-  gap: 10px;
-  align-items: start;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-#app .challenge-page .challenge-sequence b {
-  position: static;
-  width: 30px;
-  height: 30px;
-  font-size: 17px;
 }
 
 #app .challenge-page .challenge-feedback {
@@ -262,19 +191,6 @@
   max-height: none;
   aspect-ratio: 260 / 170;
 }
-
-#app .challenge-page .challenge-tide-pair.three-records {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-#app .challenge-page .three-records figure {
-  display: grid;
-  grid-template-columns: minmax(70px, .42fr) minmax(0, 1fr);
-  gap: 10px;
-  align-items: center;
-}
-
-#app .challenge-page .three-records figcaption { margin-bottom: 0; }
 
 #app .challenge-page .challenge-creatures {
   padding: 8px 0;
@@ -455,15 +371,6 @@
   line-height: 1.45;
 }
 
-@media (max-width: 1200px) {
-  #app .challenge-page .challenge-sort-area,
-  #app .challenge-page .challenge-sort-area:has(.challenge-bin:nth-child(3)) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  #app .challenge-page .challenge-bins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
 @media (max-width: 600px) {
   #app .challenge-page .challenge-option {
     grid-template-columns: 30px minmax(0, 1fr) auto;
@@ -471,8 +378,6 @@
     padding: 12px;
   }
   #app .challenge-page .option-key { width: 30px; height: 30px; min-width: 30px; }
-  #app .challenge-page .challenge-bins { grid-template-columns: minmax(0, 1fr); }
-  #app .challenge-page .challenge-bin { min-height: 84px; }
   #app .challenge-page .challenge-tide-pair { gap: 8px; }
   #app .challenge-page .challenge-tide-pair figcaption { padding: 6px; }
   #app .challenge-page .challenge-lab { padding: 10px; }
@@ -481,12 +386,10 @@
 }
 
 /* 2026-11-09 오답 뒤 다시 볼 곳: 점선 테두리 + "다시 보기" 글자(색만으로 구분하지 않음). 정답은 알려 주지 않는다. */
-#app .challenge-page .challenge-item.recheck,
 #app .challenge-page .challenge-option.recheck {
   outline: 3px dashed #b25a1f;
   outline-offset: 3px;
 }
-#app .challenge-page .challenge-item.recheck small { color: #8a4214; font-weight: 800; }
 #app .challenge-page .challenge-option .option-recheck { margin-left: auto; padding-left: 8px; color: #8a4214; font-size: .82em; font-weight: 800; white-space: nowrap; }
 
 /* 4장 적용 문제의 출발 전 카드(3D 탐사길 걷기). */

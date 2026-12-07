@@ -1,1 +1,501 @@
 /* 2026-12-07 고도화: challenge 화면 전용 스타일. 이 화면 규칙은 여기에 둔다. */
+/* 카드 놀이 세 가지(선 잇기 .play-link, 분류 .play-sort, 순서 맞추기 .play-order)와 그 화면 배치.
+   색은 카드·바구니를 구별하는 데만 쓴다. 맞고 틀림은 색으로 알리지 않는다. */
+#app .challenge-page {
+  --play-tone-1: #0e7c7b;
+  --play-tone-2: #b86414;
+  --play-tone-3: #6a56b8;
+  --play-tone-4: #2d7fb8;
+  --play-radius: 16px;
+  --play-gap: 8px;
+}
+#app .challenge-page [data-tone="1"] { --tone: var(--play-tone-1); }
+#app .challenge-page [data-tone="2"] { --tone: var(--play-tone-2); }
+#app .challenge-page [data-tone="3"] { --tone: var(--play-tone-3); }
+#app .challenge-page [data-tone="4"] { --tone: var(--play-tone-4); }
+
+/* ── 공통: 놀이판과 카드 ── */
+#app #main .learning .challenge-play {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  gap: var(--play-gap);
+}
+#app #main .learning .challenge-play :is(.link-card, .sort-card, .order-card) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  min-height: var(--touch-min);
+  margin: 0;
+  padding: 8px 12px 8px 26px;
+  border: 2px solid #b9cfc4;
+  border-radius: var(--play-radius);
+  background: var(--paper);
+  box-shadow: 0 3px 0 #173f4b24, 0 8px 16px #173f4b12;
+  color: var(--ink);
+  font-size: var(--reading-size);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* 손잡이 점: 끌 수 있는 카드라는 표시 */
+#app #main .learning .challenge-play :is(.link-card, .sort-card, .order-card)::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 9px;
+  height: 22px;
+  transform: translateY(-50%);
+  background: radial-gradient(circle, #8fb0a3 1.6px, #0000 2px) 0 0 / 5px 8px;
+  opacity: .9;
+}
+#app #main .learning .challenge-play :is(.link-card, .sort-card, .order-card) > span:first-child { flex: 1 1 auto; min-width: 0; }
+#app #main .learning .challenge-play :is(.link-card, .sort-card).selected {
+  border-color: var(--teal);
+  background: var(--mint-pale);
+  box-shadow: 0 0 0 3px #086c6b33, 0 3px 0 #173f4b24;
+}
+#app #main .learning .challenge-play .is-dragging { opacity: .35; }
+#app #main .learning .challenge-play.is-dragging-card :is(.link-card, .sort-card, .order-card) { cursor: grabbing; }
+#app #main .learning .challenge-play .recheck { outline: 3px dashed #b25a1f; outline-offset: 2px; }
+#app #main .learning .challenge-play .play-recheck { flex: none; color: #8a4214; font-size: .82em; font-weight: 800; white-space: nowrap; }
+#app #main .learning .challenge-play :is(.link-word, .sort-bin):disabled { opacity: 1; cursor: default; }
+#app #main .learning .challenge-play .is-drop-target { box-shadow: 0 0 0 4px #086c6b55; border-color: var(--teal); border-style: solid; }
+/* 끄는 동안 손가락을 따라가는 카드 */
+.play-ghost {
+  position: fixed;
+  z-index: 40;
+  margin: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px 12px 8px 26px;
+  border: 3px solid var(--teal);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 14px 30px #173f4b40;
+  color: var(--ink);
+  font-size: var(--reading-size);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  word-break: keep-all;
+  transform: rotate(-2deg) scale(1.03);
+}
+.play-ghost .play-recheck, .play-ghost .sort-tag, .play-ghost .sr-only, .play-ghost .link-dot { display: none; }
+.play-ghost .photo-shot svg { display: block; width: 100%; height: auto; aspect-ratio: 260 / 170; border-radius: 8px; }
+.play-ghost:has(.photo-shot) { flex-direction: column; align-items: stretch; padding: 6px 6px 2px; background: #fff; }
+.play-ghost .photo-time { font-size: var(--label-size); font-weight: 800; text-align: center; }
+
+/* ── 선 잇기 ── */
+#app #main .learning .play-link {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  column-gap: clamp(40px, 11%, 110px);
+  align-items: stretch;
+}
+#app #main .learning .play-link :is(.link-from, .link-to) {
+  display: grid;
+  grid-auto-rows: minmax(var(--touch-min), 1fr);
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+#app #main .learning .play-link .link-to.next-target { border-radius: 16px; }
+#app #main .learning .play-link .link-card { padding-right: 22px; border-left: 6px solid var(--tone); }
+#app #main .learning .play-link .link-card::before { left: 7px; }
+#app #main .learning .play-link .link-word {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--touch-min);
+  margin: 0;
+  padding: 8px 10px 8px 18px;
+  border: 2px dashed #7fa493;
+  border-radius: var(--play-radius);
+  background: #fff;
+  box-shadow: 0 3px 0 #173f4b1a;
+  color: var(--ink);
+  font-size: var(--reading-size);
+  line-height: 1.25;
+  text-align: center;
+  word-break: keep-all;
+  touch-action: none;
+}
+#app #main .learning .play-link .link-word strong { font-weight: 800; }
+/* 이음 점: 선이 시작하고 끝나는 자리 */
+#app #main .learning .play-link .link-dot {
+  position: absolute;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 4px solid var(--tone, #47666b);
+  background: #fff;
+  transform: translateY(-50%);
+  box-shadow: 0 1px 3px #173f4b40;
+  pointer-events: none;
+  z-index: 3;
+}
+#app #main .learning .play-link .link-card .link-dot { right: -11px; }
+#app #main .learning .play-link .link-word .link-dot { left: -11px; }
+#app #main .learning .play-link .link-card.linked .link-dot { background: var(--tone); }
+#app #main .learning .play-link .link-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+#app #main .learning .play-link .link-lines path {
+  fill: none;
+  stroke: var(--tone, var(--play-tone-1));
+  stroke-width: 6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 1px #173f4b33);
+}
+#app #main .learning .play-link .link-lines .link-rubber { stroke-dasharray: 1 12; stroke-width: 7; }
+
+/* ── 분류: 바구니 위, 카드 더미 아래 ── */
+#app #main .learning .play-sort {
+  grid-template-columns: repeat(var(--bins), minmax(0, 1fr));
+  grid-template-rows: 44px repeat(var(--bin-rows), auto) 4px;
+  grid-auto-rows: auto;
+  gap: var(--play-gap) 12px;
+  align-content: start;
+}
+#app #main .learning .play-sort .sort-bin {
+  grid-column: var(--c);
+  grid-row: 1 / span calc(var(--bin-rows) + 2);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  min-height: calc(60px + var(--bin-rows) * 58px);
+  margin: 0;
+  padding: 8px;
+  border: 3px dashed var(--tone);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--tone) 10%, #fffdf5);
+  box-shadow: inset 0 -10px 18px color-mix(in srgb, var(--tone) 8%, #0000);
+  touch-action: none;
+}
+#app #main .learning .play-sort .sort-bin strong {
+  padding: 2px 16px;
+  border-radius: 999px;
+  background: var(--tone);
+  color: #fff;
+  font-size: var(--reading-size);
+  font-weight: 800;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+#app #main .learning .play-sort .sort-card { grid-column: var(--c); grid-row: var(--r); z-index: 1; }
+#app #main .learning .play-sort .sort-card.placed { margin-inline: 10px; border-left: 6px solid var(--tone); }
+#app #main .learning .play-sort .sort-tag { display: none; }
+
+/* ── 순서 맞추기: 번호 칸과 카드 더미 ── */
+#app #main .learning .play-order {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+#app #main .learning .play-order .order-slots {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  display: grid;
+  grid-auto-rows: minmax(var(--touch-min), 1fr);
+  gap: var(--play-gap);
+  min-width: 0;
+  min-height: 0;
+  border: 2px solid #b5cfc0;
+  border-radius: 20px;
+  background: #e2efe6d9;
+}
+#app #main .learning .play-order .order-slot {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 6px;
+  align-items: stretch;
+  min-width: 0;
+  min-height: var(--touch-min);
+  border-radius: var(--play-radius);
+}
+#app #main .learning .play-order .order-num {
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+}
+#app #main .learning .play-order .order-empty {
+  min-height: var(--touch-min);
+  border: 2px dashed #86a996;
+  border-radius: var(--play-radius);
+  background: #ffffff8c;
+}
+#app #main .learning .play-order .order-slot.next .order-empty { border-color: var(--teal); background: #fff; box-shadow: 0 0 0 3px #086c6b26; }
+#app #main .learning .play-order .order-slot.is-drop-target { box-shadow: 0 0 0 4px #086c6b55; }
+#app #main .learning .play-order .order-pile {
+  display: grid;
+  grid-auto-rows: minmax(var(--touch-min), 1fr);
+  gap: var(--play-gap);
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 0;
+  border-radius: 20px;
+}
+#app #main .learning .play-order .order-pile.is-drop-target { background: #ffffff8c; }
+#app #main .learning .play-order .order-gap { border: 2px dashed #c3d6cb; border-radius: var(--play-radius); opacity: .7; }
+#app #main .learning .play-order.is-done .order-pile { display: none; }
+#app #main .learning .play-order.is-done { grid-template-columns: minmax(0, 1fr); }
+
+/* 사진 카드(4장 관측 기록): 사진 자체를 번호 칸에 놓는다 */
+#app #main .learning .play-photos {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+}
+#app #main .learning .play-photos :is(.order-slots, .order-pile) {
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  grid-auto-rows: auto;
+  gap: 14px;
+  width: min(100%, calc(var(--count) * 26dvh * 1.4));
+}
+#app #main .learning .play-photos .order-slots { padding: 12px 12px 10px; }
+#app #main .learning .play-photos .order-pile { padding: 0 14px; }
+#app #main .learning .play-order.play-photos .order-slot { grid-template-columns: minmax(0, 1fr); gap: 0; }
+#app #main .learning .play-photos .order-num {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #173f4b40;
+  pointer-events: none;
+}
+/* 칸 사이의 화살표: 시간이 흐르는 방향 */
+#app #main .learning .play-photos .order-slot:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  right: -13px;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform: translateY(-50%);
+  border-block: 8px solid #0000;
+  border-left: 10px solid #5f8a78;
+}
+#app #main .learning .play-photos .order-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 6px 6px 2px;
+  background: #fff;
+  border-color: #d6e0d9;
+}
+#app #main .learning .play-photos .order-card::before { display: none; }
+#app #main .learning .play-photos .photo-shot svg { display: block; width: 100%; height: auto; aspect-ratio: 260 / 170; border-radius: 9px; }
+#app #main .learning .play-photos .photo-time {
+  font-size: var(--reading-size);
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+/* 빈 칸과 빠진 자리도 사진 한 장 크기를 지킨다 */
+#app #main .learning .play-photos :is(.order-empty, .order-gap)::before {
+  content: '';
+  display: block;
+  padding-top: calc((100% - 12px) * .654 + 1.5 * var(--reading-size) + 14px);
+}
+#app #main .learning .play-photos.is-done .order-pile { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #app #main .learning .challenge-play :is(.link-card, .sort-card, .order-card) { transition: border-color .16s ease, background .16s ease, box-shadow .16s ease, transform .16s ease; }
+  #app #main .learning .challenge-play :is(.link-card, .sort-card).selected { transform: translateY(-2px); }
+  #app #main .learning .play-order .order-card.placed,
+  #app #main .learning .play-sort .sort-card.placed { animation: play-settle .22s ease-out; }
+  #app #main .learning .play-link .link-lines path:not(.link-rubber) { animation: play-line .28s ease-out; }
+  #app #main .learning .play-order .order-slot.next .order-empty { animation: play-next 1.6s ease-in-out 3; }
+}
+@keyframes play-settle { from { transform: scale(1.06); } to { transform: none; } }
+@keyframes play-line { from { opacity: 0; stroke-width: 12; } to { opacity: 1; stroke-width: 6; } }
+@keyframes play-next { 50% { box-shadow: 0 0 0 7px #086c6b1f; } }
+
+/* ── 화면 배치: 그림과 문제판이 한 묶음으로 보이게 ── */
+#app #main .learning.challenge-page .challenge-layout:has(.challenge-play) { container-type: size; }
+#app #main .learning.challenge-page .challenge-layout.is-solo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+/* 장면 그림이 있는 문제: 그림에 사진 테를 두른다. 4:3 상자를 그림에 맞춰 그림이 잘리지 않는다. */
+#app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-observation:has(.challenge-scene) {
+  display: flex;
+  align-self: center;
+  justify-self: center;
+  width: min(100%, var(--scene-w, calc(100cqh * 4 / 3)));
+  height: auto;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 4px solid #fffdf5;
+  border-radius: 18px;
+  background: #fffdf5;
+  box-shadow: 0 10px 28px #123f4b2e;
+}
+#app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-scene { flex: 1 1 auto; align-self: stretch; width: auto; min-height: 0; margin: 0; border-radius: 13px; overflow: hidden; }
+#app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-scene img { object-fit: cover; }
+#app #main .learning .challenge-board .challenge-play ~ .challenge-why-card { flex: none; }
+
+@media (min-width: 700px) and (min-height: 621px) {
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) {
+    grid-template-columns: minmax(0, .45fr) minmax(0, .55fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+  }
+  #app #main .learning.challenge-page .challenge-layout.is-solo:has(.challenge-play) { grid-template-columns: minmax(0, 1fr); }
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-board {
+    align-self: stretch;
+    height: auto;
+    max-height: 100%;
+  }
+  /* 사진 테와 문제판의 높이를 맞춰 가운데에 나란히 둔다 */
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-observation:has(.challenge-scene) { justify-self: end; border-width: 5px; border-radius: 22px; }
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-scene { border-radius: 16px; }
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play):has(.challenge-scene) .challenge-board {
+    align-self: center;
+    min-height: min(100%, calc((100cqw - var(--ui-panel-gap)) * .45 * .75));
+  }
+  #app #main .learning.challenge-page .challenge-layout.is-solo .challenge-board { align-self: center; }
+  #app #main .learning .play-link :is(.link-from, .link-to) { grid-auto-rows: minmax(64px, 1fr); }
+  #app #main .learning .play-order:not(.play-photos) :is(.order-slots, .order-pile) { grid-auto-rows: minmax(60px, 92px); align-content: center; }
+  #app #main .learning .play-sort { align-content: center; }
+  #app #main .learning .play-sort .sort-card { min-height: 56px; }
+}
+/* 세로로 긴 태블릿: 그림을 위에, 문제판을 아래에 둔다 */
+@media (min-width: 700px) and (min-height: 621px) and (orientation: portrait) {
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play):not(.is-solo) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: start;
+  }
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-observation:has(.challenge-scene) { justify-self: center; --scene-w: calc(36cqh * 4 / 3); }
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-observation:not(:has(.challenge-scene)) { height: 42cqh; }
+  /* 비커는 폭으로 크기가 정해진다. 위 칸 높이에 들어가는 폭으로 묶는다 */
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .lab-model-glass { width: min(100%, calc((42cqh - 190px) * 383 / 520)); }
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-observation .challenge-creatures figure > div { height: min(380px, calc(42cqh - 104px)); }
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play):has(.challenge-scene) .challenge-board { align-self: start; min-height: 0; }
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-board { align-self: start; }
+}
+
+/* ── 낮은 가로 화면(폰 가로, 낮은 태블릿) ── */
+@media (max-height: 620px) and (min-width: 700px) {
+  #app .challenge-page { --play-gap: 4px; }
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-observation:has(.challenge-scene) { border-width: 3px; border-radius: 14px; }
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-scene { border-radius: 10px; }
+  #app #main .learning .challenge-play :is(.link-card, .sort-card, .order-card) { padding: 3px 8px 3px 22px; font-size: 17px; line-height: 1.2; }
+  #app #main .learning .challenge-play :is(.link-card, .sort-card, .order-card)::before { left: 7px; }
+  #app #main .learning .play-link { column-gap: clamp(36px, 9%, 72px); }
+  #app #main .learning .play-link :is(.link-from, .link-to) { gap: 4px; }
+  #app #main .learning .play-link .link-word { font-size: 17px; padding-block: 3px; }
+  /* 분류: 카드는 제자리에 두고 오른쪽 바구니 이름표를 단다 */
+  #app #main .learning .play-sort {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(118px, .62fr);
+    grid-template-rows: none;
+    grid-auto-rows: minmax(var(--touch-min), 1fr);
+    gap: 4px 6px;
+    align-content: stretch;
+  }
+  #app #main .learning .play-sort .sort-bin { grid-column: 3; grid-row: var(--c); min-height: var(--touch-min); align-items: center; padding: 4px; border-radius: var(--play-radius); }
+  #app #main .learning .play-sort .sort-bin strong { font-size: 17px; padding: 2px 10px; }
+  #app #main .learning .play-sort .sort-card { grid-column: var(--pc); grid-row: var(--pr); flex-wrap: wrap; align-content: center; }
+  #app #main .learning .play-sort .sort-card.placed { margin-inline: 0; }
+  #app #main .learning .play-sort .sort-tag {
+    display: inline-block;
+    flex: none;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--tone);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.4;
+  }
+  #app #main .learning .play-order { gap: 8px; }
+  #app #main .learning .play-order .order-slots { padding: 4px; border-radius: 16px; }
+  #app #main .learning .play-order .order-slot { grid-template-columns: 32px minmax(0, 1fr); gap: 4px; }
+  #app #main .learning .play-order .order-num { font-size: 19px; border-radius: 10px; }
+  #app #main .learning .play-order .order-pile { padding: 4px 0; }
+  /* 사진 카드: 번호 칸과 사진 더미를 옆으로 나란히 */
+  #app #main .learning .play-photos { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); grid-template-rows: minmax(0, auto); align-items: center; gap: 10px; }
+  #app #main .learning .play-photos :is(.order-slots, .order-pile) { width: min(100%, calc(var(--count) * 34dvh * 1.4)); gap: 10px; }
+  #app #main .learning .play-photos .order-slots { padding: 8px 8px 6px; }
+  #app #main .learning .play-photos .order-pile { padding: 0; }
+  #app #main .learning .play-photos .order-card { padding: 4px 4px 0; font-size: 17px; }
+  #app #main .learning .play-photos .photo-time { font-size: 17px; line-height: 1.4; }
+  #app #main .learning .play-photos :is(.order-empty, .order-gap)::before { padding-top: calc((100% - 8px) * .654 + 34px); }
+  #app #main .learning .play-photos .order-num { width: 30px; height: 30px; font-size: 17px; border-width: 2px; }
+  #app #main .learning .play-photos.is-done { grid-template-columns: minmax(0, 1fr); }
+  /* 다 맞힌 순서 문제: 번호 칸 옆에 핵심 개념을 둔다(아래에 두면 칸이 가려진다) */
+  #app #main .learning.challenge-page .challenge-board:has(.play-order.is-done) { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); grid-auto-rows: auto; align-content: center; align-items: center; gap: 6px 10px; }
+  #app #main .learning.challenge-page .challenge-board:has(.play-order.is-done) > .challenge-play { grid-column: 1; grid-row: 1 / span 3; align-self: stretch; }
+  #app #main .learning.challenge-page .challenge-board:has(.play-order.is-done) > :is(.challenge-why-card, .replay-offer, .walk-switch) { grid-column: 2; margin: 0; }
+}
+
+/* ── 좁은 세로 화면(폰 세로) ── */
+@media (max-width: 699px) {
+  #app .challenge-page { --play-gap: 6px; }
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play):not(.is-solo) { grid-template-rows: minmax(0, .3fr) minmax(0, 1fr); }
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-observation:has(.challenge-scene) { --scene-w: calc((100cqh - 8px) * .3 / 1.3 * 4 / 3); border-width: 3px; border-radius: 14px; }
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-scene { border-radius: 10px; }
+  #app #main .learning .challenge-play :is(.link-card, .sort-card, .order-card) { padding: 4px 8px 4px 22px; font-size: 17px; line-height: 1.25; }
+  #app #main .learning .challenge-play :is(.link-card, .sort-card, .order-card)::before { left: 7px; }
+  #app #main .learning .play-link { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); column-gap: 34px; }
+  #app #main .learning .play-link :is(.link-from, .link-to) { gap: 6px; }
+  #app #main .learning .play-link .link-word { font-size: 17px; padding: 4px 6px 4px 14px; }
+  #app #main .learning .play-sort { gap: 6px 8px; grid-template-rows: 40px repeat(var(--bin-rows), auto) 2px; }
+  #app #main .learning .play-sort .sort-bin { min-height: calc(52px + var(--bin-rows) * 44px); padding: 6px 4px; border-radius: 16px; }
+  #app #main .learning .play-sort .sort-bin strong { font-size: 17px; padding: 2px 12px; }
+  #app #main .learning .play-sort .sort-card.placed { margin-inline: 6px; }
+  #app #main .learning .play-order { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: start; gap: 8px; }
+  #app #main .learning .play-order .order-slots { padding: 6px; }
+  #app #main .learning .play-order .order-slot { grid-template-columns: 34px minmax(0, 1fr); }
+  #app #main .learning .play-order .order-num { font-size: 19px; }
+  #app #main .learning .play-order .order-pile { padding: 0 6px; }
+  /* 글 카드 네 장: 그림 줄을 줄이고 더미를 두 줄로 접어 번호 칸과 함께 한 화면에 넣는다 */
+  #app #main .learning.challenge-page .challenge-layout:has(.play-order:not(.play-photos)):not(.is-solo) { grid-template-rows: minmax(0, .16fr) minmax(0, 1fr); }
+  #app #main .learning .play-order:not(.play-photos) .order-slots { grid-auto-rows: minmax(var(--touch-min), auto); gap: 4px; }
+  #app #main .learning .play-order:not(.play-photos) .order-pile { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(var(--touch-min), auto); }
+  #app #main .learning .play-order:not(.play-photos) .order-gap { display: none; }
+  #app #main .learning .play-photos :is(.order-slots, .order-pile) { width: 100%; gap: 8px; }
+  #app #main .learning .play-photos .order-slots { padding: 10px 8px 6px; }
+  #app #main .learning .play-photos .order-pile { padding: 0 8px; }
+  #app #main .learning .play-photos .order-card { padding: 4px 4px 0; }
+  #app #main .learning .play-photos .photo-time { font-size: 17px; line-height: 1.4; }
+  #app #main .learning .play-photos :is(.order-empty, .order-gap)::before { padding-top: calc((100% - 8px) * .654 + 34px); }
+  #app #main .learning .play-photos .order-slot:not(:last-child)::after { right: -9px; border-block-width: 6px; border-left-width: 7px; }
+}

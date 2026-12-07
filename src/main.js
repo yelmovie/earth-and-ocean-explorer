@@ -1,6 +1,6 @@
 import {mountCertificateWax} from './certificate-wax.js';
 import { saveCertificatePng } from './certificate-png.js';
-import { playShutter } from './upgrade-coast.js';
+import { playShutter, coastMiss, coastNudge } from './upgrade-coast.js';
 let cleanupExpedition;
 import './npc-button.css';
 import { showChapterReward } from './chapter-reward.js';
@@ -204,7 +204,7 @@ async function render(){
   cleanupInteractions?.();cleanupInteractions=null;cleanupChallenges?.();cleanupChallenges=null;controller?.dispose();controller=null;const ticket=++epoch;const r=state.route,m=/^s([1-5])([abcd])$/.exec(r);
   if(r==='link')restoreLinkDraft();
   audioPlayer.music(r==='ending'||r==='certificate'?'final':'main');
-  let content=r==='home'?home(state):r==='hub'?hub(state):m?learning(state,+m[1],m[2],{areaReveal:local.areaReveal,areaCheck:local.areaCheck,traceGuess:local.traceGuess,featureMissed:local.featureMissed,predict:predictAsk(state)}):r==='report'?report(state):r==='link'?link(state,{caseIndex:state.finalDraft.caseIndex,linkStage:state.finalDraft.stage,linkReason:state.finalDraft.reason}):r==='ending'?ending(state):certificate(state);
+  let content=r==='home'?home(state):r==='hub'?hub(state):m?learning(state,+m[1],m[2],{areaReveal:local.areaReveal,areaCheck:local.areaCheck,traceGuess:local.traceGuess,featureMissed:local.featureMissed,coastMissed:local.coastMissed,predict:predictAsk(state)}):r==='report'?report(state):r==='link'?link(state,{caseIndex:state.finalDraft.caseIndex,linkStage:state.finalDraft.stage,linkReason:state.finalDraft.reason}):r==='ending'?ending(state):certificate(state);
   const bg=r==='home'?'home':m?chapters[+m[1]-1].asset:r==='ending'?'ending':'terrace';
   document.body.classList.toggle('title-font',r==='home');
   app.className=`app route-${r}`;app.style.setProperty('--scene',`url("${asset(bg)}")`);
@@ -569,7 +569,15 @@ document.addEventListener('click',async e=>{
   if(action==='voice-replay'){if(lastVoice)voice.play(lastVoice);return;}
   if(action==='travel'){controller?.travel?.(+value-1);return;}
   if(action==='enter'){navigate(`s${value}a`);return;}
-  if(action==='choose'){updateField(button.dataset.field,value);tone();return;}
+  if(action==='choose'){
+    // 3장 비교: 사진 특징은 고르는 즉시 맞고 틀림을 알려 준다(틀리면 그 보기와 사진만 흔들고 단계별 도움, 맞으면 쪽지가 살짝 튄다).
+    const field=button.dataset.field,coast=state.route==='s3b'&&field.startsWith('features.')&&value,miss=coast?coastMiss(local,field,value):0;
+    updateField(field,value);
+    if(miss){feedback(stageMistake(state,3,miss));coastNudge(app,`[data-field="${field}"][data-value="${value}"],.photo-card.is-focus .photo-image`,'is-wrong');}
+    else if(coast){tone(660);coastNudge(app,`.feature-chip[data-field="${field}"]`,'is-pop');}
+    else tone();
+    return;
+  }
   if(action==='area-cell'){const cells=state.drafts[1].cells,i=cells.indexOf(value);if(i<0)cells.push(value);else cells.splice(i,1);if(local.areaCheck)local.areaCheck=local.areaCheck.filter(cell=>String(cell)!==value);save();render();sound('paint');return;}
   if(action==='site'){observeSite(value,e.isTrusted&&e.detail===0);return;}
   if(action==='earth-close'){closeEarthCard(true);return;}
@@ -590,8 +598,8 @@ document.addEventListener('click',async e=>{
   }
   if(action==='heat'){startActivityHeating();return;}
   if(action==='experiment-view'){sound('click');if(value==='before')d.seenBefore=true;else d.seenAfter=true;d.view=value;save();render();return;}
-  if(action==='target'){const terrain=terrains.find(t=>t.id===value);if(!terrain)return;d.target=value;const fresh=!d.photos.includes(value);if(fresh)d.photos.push(value);save();render();if(fresh){feedback(d.photos.length===4?stageGuide(state)[0]:`${terrain.name} 촬영 완료 · ${d.photos.length} / 4`,true);sound('camera');playShutter(app,value);}return;}
-  if(action==='pin'){sound('drop');const r=button.getBoundingClientRect();d.pins[value]={x:e.detail===0?50:Math.min(95,Math.max(5,(e.clientX-r.left)/r.width*100)),y:e.detail===0?50:Math.min(95,Math.max(5,(e.clientY-r.top)/r.height*100))};save();render();return;}
+  if(action==='target'){const terrain=terrains.find(t=>t.id===value);if(!terrain)return;d.target=value;const fresh=!d.photos.includes(value);if(fresh)d.photos.push(value);save();render();if(fresh){feedback(d.photos.length===4?stageGuide(state)[0]:`${terrain.name} 촬영 완료 · ${d.photos.length} / 4`,true);sound('camera');playShutter(app,value);}else coastNudge(app,`.photo-slots [data-photo="${value}"]`,'is-bumped');return;}
+  if(action==='pin'){sound('drop');const r=button.getBoundingClientRect();d.pins[value]={x:e.detail===0?50:Math.min(95,Math.max(5,(e.clientX-r.left)/r.width*100)),y:e.detail===0?50:Math.min(95,Math.max(5,(e.clientY-r.top)/r.height*100))};save();render();coastNudge(app,`[data-action="pin"][data-value="${value}"] .photo-pin`,'is-landing');return;}
   if(action==='tide-save'){
     const result=recordTideObservation(state,value,d.time);
     // 마지막 시각(18:00)에 찍은 A는 받아 주되, 그 뒤로 B를 찍을 시각이 없다는 것을 바로 알려 준다.
@@ -619,7 +627,7 @@ document.addEventListener('click',async e=>{
       local.areaCheck=local.areaFails>=2?wrong:[];save();render();feedback(stageMistake(state,1,local.areaFails));if(!wrong.length)openWrongStep(1);return;
     }
     if(n===1&&!(baseStageValid(state,1)&&areaReasonOk(state,1))){if(local.areaReveal)return;state.revised++;local.areaCheck=[];noteMiss(state,'1b',3);local.areaReveal=revealArea(state.drafts[1]);save();render();feedback('정답을 보여 줄게. 반짝이는 칸과 질문이 고친 곳이야.');const route=state.route;setTimeout(()=>{if(state.route===route)navigate('s1c');},matchMedia('(prefers-reduced-motion: reduce)').matches?1500:3200);return;}
-    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;const failKey=stageMistake(state,n,1);local.failCounts??={};local.stageFails=local.failCounts[failKey]=(local.failCounts[failKey]??0)+1;noteMiss(state,n+state.route.at(-1),local.stageFails);save();feedback(stageMistake(state,n,local.stageFails));openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);if(n===4)tideLook(app);return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
+    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;const failKey=stageMistake(state,n,1);local.failCounts??={};local.stageFails=local.failCounts[failKey]=(local.failCounts[failKey]??0)+1;noteMiss(state,n+state.route.at(-1),local.stageFails);save();feedback(stageMistake(state,n,local.stageFails));openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);if(n===4)tideLook(app);if(n===3&&state.drafts[3].compare!=='through'){coastNudge(app,'.coast-feature-panel .choice.selected','is-wrong');coastNudge(app,'[data-action="pin"]:is([data-value="cave"],[data-value="arch"])','is-look');}return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
   }
   if(action==='case'){clearTimeout(linkTimer);if(selectFinalCase(state,+value)){save();render();}return;}
   if(action==='link-stage'){state.finalDraft.stage=+value;save();render();autoLink();return;}

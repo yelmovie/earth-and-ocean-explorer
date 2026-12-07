@@ -227,7 +227,8 @@ export function link(s,local) {
   const linked=allLinked(s);
   // 처음 고른 답으로 맞힌 상황에 별(F4 보너스, 2026-12-05). 틀려도 진행은 그대로다.
   const first=k=>s.links[k]&&s.achievement.linkFirst?.includes(k),stars=finalCases.filter((_,k)=>first(k)).length;
-  const choices=chapters.map(x=>{
+  // 상황 번호와 기록 카드 자리가 늘 같으면(1번 상황 → 첫 카드) 순서만 보고 짐작할 수 있어 상황마다 섞는다.
+  const choices=shuffled(chapters,'link-evidence:'+i).map(x=>{
     const selected=local.linkStage===x.id;
     return `<button type="button" data-action="link-stage" data-value="${x.id}" aria-pressed="${selected}" class="${selected?'selected':''}">
       <span class="evidence-thumbnail" aria-hidden="true" style="background-image:url('${asset(x.asset)}')">${icon(evidenceIcons[x.id-1],'evidence-symbol')}</span>

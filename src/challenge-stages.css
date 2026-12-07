@@ -39,17 +39,6 @@
   text-align: left;
 }
 
-#app .challenge-page .option-key {
-  position: static;
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
-  margin: 0;
-  line-height: 1;
-  font-size: var(--label-size);
-  transform: none;
-}
-
 #app .challenge-page .challenge-option > svg {
   width: 24px;
   height: 24px;
@@ -377,7 +366,6 @@
     gap: 8px;
     padding: 12px;
   }
-  #app .challenge-page .option-key { width: 30px; height: 30px; min-width: 30px; }
   #app .challenge-page .challenge-tide-pair { gap: 8px; }
   #app .challenge-page .challenge-tide-pair figcaption { padding: 6px; }
   #app .challenge-page .challenge-lab { padding: 10px; }

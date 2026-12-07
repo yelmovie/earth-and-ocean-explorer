@@ -75,8 +75,6 @@
 }
 @keyframes why-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #app .challenge-page .challenge-why-card { animation: none; } }
-/* 핵심 개념 카드가 생기면 분류 카드는 가장 긴 카드에 맞춰 늘이지 않고 글 높이만큼만 차지해 카드가 판 밖으로 밀리지 않게 한다. */
-#app #main .learning .challenge-board:has(.challenge-why-card) .challenge-sort-area :is(.challenge-items, .challenge-bins) { grid-auto-rows: minmax(48px, auto); align-content: start; }
 
 /* 자동으로 넘어가는 버튼은 차오르는 띠로 남은 시간을 보여 준다. 눌러도 바로 넘어간다. */
 #app .auto-advance { position: relative; overflow: hidden; isolation: isolate; }
@@ -176,7 +174,7 @@
 /* 세로 폰에서는 장면 그림이 납작해지지 않도록 높이를 따로 준다. */
 @media (max-width: 600px) {
   #app #main .learning .challenge-layout:has(.challenge-scene) { grid-template-rows: minmax(0, .45fr) minmax(0, 1fr); }
-  #app #main .learning .challenge-layout:has(.challenge-scene):has(.challenge-sort-area, .challenge-why-card) { grid-template-rows: minmax(0, .36fr) minmax(0, 1fr); }
+  #app #main .learning .challenge-layout:has(.challenge-scene):has(.challenge-why-card) { grid-template-rows: minmax(0, .36fr) minmax(0, 1fr); }
   #app #main .learning .challenge-observation:has(.challenge-scene) > .visual-caption { display: none; }
 }
 /* 낮은 가로 화면에서도 그림이 너무 작아지지 않게 최소 높이를 둔다. */
@@ -191,28 +189,17 @@
 /* 세로 폰에서 정답 뒤에는 문제 제목만 남기고 장 이름 줄과 문제 설명 문장을 접어 판과 핵심 개념 카드에 높이를 준다. */
 @media (max-width: 600px) {
   #app #main .learning.challenge-page:has(.challenge-why-card) .page-heading > div:first-child > :is(.eyebrow, h1 ~ p) { display: none; }
-  /* 분류 문제는 카드를 두 줄로, 상자를 그 아래 한 줄로 놓는다. */
-  #app #main .learning.challenge-page .challenge-board:has(.challenge-why-card) .challenge-sort-area { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: start; }
-  #app #main .learning.challenge-page .challenge-board:has(.challenge-why-card) .challenge-sort-area .challenge-items { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(48px, auto); }
-  #app #main .learning.challenge-page .challenge-board:has(.challenge-why-card) .challenge-sort-area .challenge-bins { grid-template-columns: none; grid-template-rows: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-auto-rows: minmax(48px, auto); }
 }
 /* 낮은 가로 화면(폰 가로)에서는 보기 버튼을 두 줄로 나란히 놓아 핵심 개념 카드가 들어갈 높이를 만든다. */
 @media (max-height: 560px) and (min-width: 601px) {
   #app #main .learning.challenge-page .challenge-board:has(.challenge-why-card) .challenge-options { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(48px, auto); align-content: start; }
-  /* 분류 문제는 카드를 한 줄, 상자를 그 아래 한 줄로 놓아 세로 길이를 줄인다. */
-  #app #main .learning.challenge-page .challenge-board:has(.challenge-why-card) .challenge-sort-area { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: start; }
-  #app #main .learning.challenge-page .challenge-board:has(.challenge-why-card) .challenge-sort-area :is(.challenge-items, .challenge-bins) { grid-template-columns: none; grid-template-rows: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-auto-rows: minmax(48px, auto); }
 }
 /* 실험 장(2장)은 비커 그림 칸이 넓은데, 실험 장치 그림이 없는 문제는 정답 뒤 보통 장과 같은 비율로 판에 폭을 더 준다. */
 @media (max-height: 620px) and (min-width: 700px) {
-  #app:is(.route-s2c, .route-s2d) #main .learning .challenge-layout:has(.challenge-why-card):not(:has(.challenge-sequence, .challenge-lab)) { grid-template-columns: minmax(0, .6fr) minmax(0, 1.7fr); }
-  /* 순서 문제: 다 쓴(비활성) 카드 칸은 접고 그 자리에 핵심 개념 카드를 둔다. 만든 순서는 왼쪽에 그대로 보인다. */
-  #app #main .learning.challenge-page .challenge-board:has(.challenge-sequence):has(.challenge-why-card) > .challenge-items:not(:has(.challenge-item:enabled)) { display: none; }
-  #app #main .learning.challenge-page .challenge-board:has(.challenge-sequence) > .challenge-why-card { grid-column: 2; grid-row: 1; align-self: start; flex-direction: column; align-items: flex-start; margin: 0; }
+  #app:is(.route-s2c, .route-s2d) #main .learning .challenge-layout:has(.challenge-why-card):not(:has(.challenge-lab)) { grid-template-columns: minmax(0, .6fr) minmax(0, 1.7fr); }
 }
 
 /* 실험 비커·가열판·소금: 물 높이와 눈금은 코드로 정확히 두고, 유리와 기구는 그림으로 올린다. */
-#app .activity[data-chapter="2"] .beaker-vessel,
 #app .challenge-page .lab-model-glass {
   border: 0;
   border-radius: 0 0 22px 22px;
@@ -220,12 +207,7 @@
   box-shadow: none;
   overflow: visible;
 }
-#app .activity[data-chapter="2"] .beaker-vessel::after { content: none; }
-#app .activity[data-chapter="2"] .evaporated .beaker-vessel { background: none; }
 /* 물과 눈금은 같은 안쪽 칸(유리 바닥~입구 아래)을 기준으로 해서 mL 눈금과 물 높이가 일치한다. */
-#app .activity[data-chapter="2"] .beaker-fill { position: absolute; top: 14%; bottom: 6%; left: 9%; right: 9%; z-index: 1; }
-#app .activity[data-chapter="2"] .beaker-fill .water { left: 0; right: 0; bottom: 0; width: auto; border-radius: 0 0 16px 16px; }
-#app .activity[data-chapter="2"] .beaker-fill .beaker-scale { inset: 0 4px 0 auto; z-index: 3; }
 #app .challenge-page .lab-model-water {
   left: 9%;
   right: 9%;
@@ -245,18 +227,7 @@
   pointer-events: none;
   user-select: none;
 }
-#app .activity[data-chapter="2"] .beaker-unit,
 #app .challenge-page :is(.lab-model-ticks, .lab-model-glass b) { z-index: 3; }
-#app .activity[data-chapter="2"] .salt-pile {
-  position: absolute;
-  left: 18%;
-  right: 18%;
-  bottom: 6%;
-  width: 64%;
-  z-index: 1;
-  pointer-events: none;
-}
-#app .activity[data-chapter="2"] .beaker-item .hotplate,
 #app .challenge-page .lab-model-plate {
   height: auto;
   border: 0;
@@ -264,9 +235,7 @@
   background: none;
   box-shadow: none;
 }
-#app .activity[data-chapter="2"] .hotplate img,
 #app .challenge-page .lab-model-plate img { display: block; width: 100%; height: auto; pointer-events: none; }
-#app .activity[data-chapter="2"] .is-heating .hotplate img { filter: drop-shadow(0 -6px 10px #ff9d4dcc) saturate(1.2); }
 
 /* 장마다 다른 그림 배지와 인증서 인장. 받은 배지는 컬러, 아직 받지 않은 배지는 흐리게. */
 .chapter-reward .chapter-badge-art {
@@ -309,23 +278,12 @@
   #app .certificate-seal { width: 60px; height: 60px; margin: 4px auto; }
   #app .certificate-evidence img { width: 22px; height: 22px; }
 }
-#app .activity[data-chapter="2"] .beaker-item .hotplate { width: min(124px, 74%); margin: -8px auto 0; position: relative; z-index: 0; }
 #app .challenge-page .lab-model-plate { width: min(96px, 74%); margin: -6px auto 0; }
 @media (max-height: 560px), (max-width: 600px) {
-  #app .activity[data-chapter="2"] .beaker-item .hotplate { width: min(84px, 60%); }
   #app .challenge-page .lab-model-plate { width: min(64px, 60%); }
 }
 /* 비커 그림이 찌그러지지 않도록 칸을 그림 비율로 고정하고, 높이는 기존 반응형 규칙을 따른다. */
-#app .activity[data-chapter="2"] .beaker-vessel { width: auto; max-width: 100%; aspect-ratio: 383 / 520; margin-inline: auto; }
 #app .challenge-page .lab-model-glass { width: auto; max-width: 100%; aspect-ratio: 383 / 520; }
-#app .activity[data-chapter="2"] .beaker-unit { top: 15%; right: 14%; }
-/* 비커가 작아지는 화면에서는 눈금 글자를 비커 높이에 맞춰 줄이고, 가열판은 비커 아래에 더 겹쳐 놓는다. */
-#app .activity[data-chapter="2"] .beaker-vessel { container-type: size; }
-#app .activity[data-chapter="2"] .beaker-fill .beaker-scale { font-size: min(var(--label-size), 13cqh); }
-@media (max-width: 800px) {
-  #app .activity[data-chapter="2"] .beaker-item .hotplate { width: min(76px, 48%); margin-top: -16px; }
-}
-#app #main .activity[data-chapter="2"] .beaker-fill .beaker-scale i { font-size: min(var(--label-size), 12cqh); line-height: 1.05; }
 /* 「다시 고르기」 14px 글자 대신 되돌리기 그림(읽기용 이름은 버튼 aria-label에 있다). */
 #app #main .learning .feature-chip small.chip-redo { display: inline-grid; place-items: center; text-decoration: none; }
 #app #main .learning .feature-chip small.chip-redo .ui-icon { width: 22px; height: 22px; }
@@ -342,7 +300,6 @@
    2장 비커 눈금 4.36, 「더 알아보기」 4.06. */
 #app .activity[data-chapter="3"] .photo-slots span:not(.filled) { color: #4f6157; }
 #app :is(.report-page, .link-page) .page-heading :is(.eyebrow, p:not(.eyebrow)) { color: var(--ink); }
-#app .activity[data-chapter="2"] .beaker-scale { color: #1b4050; }
 #app #main .learning .field-note { color: #065958; }
 /* 잠긴 단계 탭(C13): 흐린 색만이 아니라 자물쇠로도 알린다. */
 #app .step-tabs .tab-lock { width: 18px; height: 18px; margin: -4px 4px -4px 0; vertical-align: middle; }

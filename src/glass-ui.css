@@ -25,7 +25,6 @@ body dialog::backdrop{background:var(--scrim)}
  #app #main .learning .challenge-page-count{display:none}
  #app #main .learning :is(.challenge-card,.work-panel){padding:4px 8px}
  #app #main .learning .challenge-option{padding:4px 6px;font-size:17px}
- #app #main .learning .challenge-item{font-size:17px;line-height:1.25}
  #app #main .learning .challenge-observation .visual-caption{font-size:15px;line-height:1.2}
 }
 @media(max-width:699px){
@@ -37,8 +36,6 @@ body dialog::backdrop{background:var(--scrim)}
 #app .photo-restoration summary{gap:var(--space-2);padding:var(--space-2) var(--space-3);font-size:18px}
 @media(max-height:620px) and (min-width:700px){
  #app:is(.route-s2c,.route-s2d) #main .learning .challenge-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
- #app #main .learning .challenge-observation .beaker-vessel{min-height:54px;height:54px}
- #app #main .learning .challenge-observation .beaker-pair{gap:8px;margin:0}
  #app #main .learning .challenge-observation .visual-caption{font-size:14px;line-height:1.15;padding:4px}
 }
 @media(max-width:699px){
@@ -63,7 +60,7 @@ body dialog::backdrop{background:var(--scrim)}
 #app .ending-records span{background:#28684f}
 /* Card family: one radius and consistent sibling spacing, without shrinking evidence. */
 :root{--ui-card-radius:18px;--ui-card-gap:8px;--ui-panel-gap:12px}
-#app :is(.work-panel,.observation-panel,.challenge-card,.evidence-card,.link-board,.photo-card,.record-slot,.inset,.range-field,.ending-records>div,.creature-cards article,.choice,.sample-token,.challenge-item,.challenge-bin,.challenge-option,.evidence-options button){border-radius:var(--ui-card-radius)}
+#app :is(.work-panel,.observation-panel,.challenge-card,.evidence-card,.link-board,.photo-card,.inset,.ending-records>div,.creature-cards article,.choice,.sample-token,.challenge-bin,.challenge-option,.evidence-options button){border-radius:var(--ui-card-radius)}
 #app :is(.icon-button,.step-tabs button,.activity-playback button,.activity-playback select){border-radius:14px}
 #app :is(.evidence-grid,.ending-records){gap:var(--ui-panel-gap);align-items:stretch}
 #app .evidence-card>div:last-child{padding:16px;display:flex;flex-direction:column;flex:1;min-width:0}
@@ -71,7 +68,7 @@ body dialog::backdrop{background:var(--scrim)}
 #app .evidence-art{border-radius:17px 17px 0 0}
 #app #main .learning :is(.activity,.challenge-layout){gap:var(--ui-panel-gap)}
 #app #main .learning :is(.choices,.site-grid,.sample-tray,.album-grid,.photo-slots,.creature-cards,.challenge-options){gap:var(--ui-card-gap)}
-#app :is(.choice,.site,.sample-token,.challenge-item,.challenge-bin,.challenge-option):not(.active):not(.selected):not(.collected):not(.assigned):not([aria-pressed=true]){background:rgba(255,253,245,.82)}
+#app :is(.choice,.site,.sample-token,.challenge-bin,.challenge-option):not(.active):not(.selected):not(.collected):not(.assigned):not([aria-pressed=true]){background:rgba(255,253,245,.82)}
 @media(min-width:700px) and (min-height:621px){#app #main .learning :is(.work-panel,.observation-panel,.challenge-card){padding:12px}}
 @media(max-height:620px),(max-width:699px){:root{--ui-card-gap:4px;--ui-panel-gap:8px}#app .evidence-card>div:last-child{padding:12px}}
 /* Answer boards need only their content height; spare space reveals the scenery. */
@@ -80,8 +77,7 @@ body dialog::backdrop{background:var(--scrim)}
 #app #main .learning .panel-label{color:var(--ink)}
 #app #main .learning #globe-mode{color:var(--paper);background:var(--navy)}
 @media(min-width:1100px) and (min-height:621px){#app #main .learning .challenge-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media(min-width:700px) and (min-height:621px){#app #main .learning .challenge-board{height:auto;max-height:100%;align-self:start}#app #main .learning .challenge-board .challenge-sort-area{flex:none}}
-@media(min-width:700px) and (min-height:621px){#app #main .learning .challenge-sort-area :is(.challenge-items,.challenge-bins){grid-auto-rows:minmax(48px,1fr);align-content:stretch}}
+@media(min-width:700px) and (min-height:621px){#app #main .learning .challenge-board{height:auto;max-height:100%;align-self:start}}
 
 /* Pulse only the next-destination arrow. The label and tap target stay still. */
 @media (prefers-reduced-motion: no-preference) {

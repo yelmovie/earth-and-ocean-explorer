@@ -29,7 +29,8 @@
 
 남은 것:
 - 실제 iPad 손가락 조작과 소리는 확인하지 않았다(헤드리스 크롬으로만 확인).
-- 도전 고도화 뒤 안 쓰는 CSS 규칙과 `interactions.js`의 옛 끌기 코드가 남아 있다. 옛 파이썬 테스트(`browser_smoke.py`, `experience_check.py`)는 없어진 `.challenge-item`을 쓴다.
+- (12-07 밤 정리함) 고도화로 안 쓰게 된 CSS 규칙(옛 비커·가열판, 옛 도전 카드·분류 상자, 비교 슬라이더, 해안 이동 막대 등 30개 클래스)과 `interactions.js`의 옛 도전 카드 끌기·표본 카드 코드를 지웠다. 해안 사진 밀기와 5장 돋보기 끌기는 그대로다. `:not(.three-records)`, `:not(.assigned)`, `:not(:has(.experiment-fields))` 세 곳은 선택자 우선순위를 지키려고 남겼다. 그 전부터 안 쓰이던 클래스 120여 개는 조합형 이름이 섞여 있어 건드리지 않았다.
+- 옛 파이썬 테스트(`browser_smoke.py`, `experience_check.py`, `flow_polish.py`, `responsive_browser.py`)와 `release-safety.mjs`는 없어진 `.challenge-item`·`[data-sample]`·`.drag-ghost`를 쓴다.
 - 375 세로 1장 비교에서 틀린 뒤 안내가 길면 칸이 약 38px이 된다. 높이 700px 미만 폰 세로는 2장 적용 비커 그림이 위쪽만 보인다.
 - 4장 관찰은 4:3 화면에서 위아래에 남색 띠가 생긴다.
 

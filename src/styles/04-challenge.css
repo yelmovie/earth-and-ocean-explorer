@@ -112,30 +112,10 @@
   min-width: 0;
 }
 
-.option-key {
-  display: grid;
-  place-items: center;
-  flex: 0 0 30px;
-  width: 30px;
-  height: 30px;
-  border: 1px solid #bdd0c5;
-  border-radius: 50%;
-  background: #f0f4e9;
-  color: var(--muted);
-  font-size: 16px;
-}
-
-.challenge-option.selected,
-.challenge-item.selected {
+.challenge-option.selected {
   border-color: var(--teal);
   background: var(--mint-pale);
   box-shadow: inset 0 0 0 1px var(--teal);
-}
-
-.challenge-option.selected .option-key {
-  border-color: var(--teal);
-  background: var(--teal);
-  color: var(--paper);
 }
 
 .challenge-option svg,
@@ -153,45 +133,6 @@
   color: var(--muted);
   font-size: 18px;
   line-height: 1.65;
-}
-
-.challenge-sort-area {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-
-.challenge-items,
-.challenge-bins {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-
-.challenge-item {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 64px;
-  padding: 14px;
-  text-align: left;
-  font-size: 18px;
-  line-height: 1.5;
-}
-
-.challenge-item small {
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.5;
-}
-
-.challenge-item.assigned {
-  border-left: 4px solid var(--teal);
-  padding-left: 11px;
 }
 
 .challenge-bin {
@@ -220,48 +161,6 @@
   border-color: var(--teal);
   background: #e7f2e6;
 }}
-
-.challenge-sequence {
-  display: grid;
-  gap: 10px;
-  min-height: 92px;
-  margin: 0 0 16px;
-  padding: 14px;
-  border: 2px dashed #b9cdbb;
-  border-radius: var(--radius-medium);
-  background: #f1f5e9;
-}
-
-.challenge-sequence:empty::before {
-  content: '아래 카드를 눌러 순서를 만들어요';
-  color: var(--muted);
-  align-self: center;
-  text-align: center;
-  font-size: 16px;
-}
-
-.challenge-sequence > div {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid #d1dfd0;
-  border-radius: 10px;
-  background: var(--paper);
-  font-size: 18px;
-  line-height: 1.5;
-}
-
-.challenge-sequence b {
-  display: grid;
-  place-items: center;
-  flex: 0 0 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--teal);
-  color: var(--paper);
-  font-size: 14px;
-}
 
 .challenge-feedback {
   margin-top: 20px;
@@ -597,11 +496,6 @@
     padding: 20px;
   }
 
-  .challenge-sort-area {
-    gap: 12px;
-  }
-
-  .challenge-item,
   .challenge-bin {
     padding: 12px;
   }
@@ -690,16 +584,6 @@
 
   .challenge-art {
     aspect-ratio: 16 / 9;
-  }
-
-  .challenge-sort-area {
-    grid-template-columns: 1fr;
-  }
-
-  .challenge-bins {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-top: 1px solid var(--line);
-    padding-top: 14px;
   }
 
   .challenge-option {

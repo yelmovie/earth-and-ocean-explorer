@@ -95,16 +95,6 @@
   .case-card>p {
     font-size: 17px;
   }
-  .beaker {
-    width: 125px;
-    height: 160px;
-  }
-  .hotplate {
-    width: 145px;
-  }
-  .beaker-pair {
-    gap: 20px;
-  }
   .sample-row {
     gap: 8px;
   }
@@ -478,27 +468,6 @@
     flex-basis: 100%;
     font-size: 16px;
   }
-  .beaker {
-    width: 115px;
-    height: 145px;
-  }
-  .hotplate {
-    width: 125px;
-    margin-left: -5px;
-  }
-  .beaker-pair {
-    padding: 25px 0 18px;
-    gap: 15px;
-  }
-  .beaker-item h3 {
-    font-size: 16px;
-  }
-  .beaker-mark {
-    font-size: 13px;
-  }
-  .experiment-fields {
-    gap: 13px;
-  }
   .select-label {
     font-size: 16px;
   }
@@ -778,9 +747,6 @@
   }
   .coast-view,.mudflat-view {
     min-height: 415px;
-  }
-  .experiment .beaker-pair {
-    padding: 22px 10px 18px;
   }
   .work-panel>p {
     font-size: 18px;

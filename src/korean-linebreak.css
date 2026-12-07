@@ -22,7 +22,7 @@
 /* 10 earthsea: 2~4줄 짧은 글은 끝줄에 한두 낱말만 떨어지지 않게 줄 길이를 고르게 한다.
    (pretty는 2줄 글의 짧은 끝줄을 고치지 않는다) 그림 설명·핵심 개념 카드·모아 도움말·분류 카드·
    지도 도착 안내·보고서 증거 카드·인증서 다짐 문장 */
-:where(.visual-caption, .challenge-why-card, .moa-bubble p, .challenge-item span, #arrival, .evidence-card p,
+:where(.visual-caption, .challenge-why-card, .moa-bubble p, #arrival, .evidence-card p,
   .challenge-residue small, .coast-feature-panel .focus-help, .certificate-promise, .report-bottom p) {
   text-wrap: balance;
 }

@@ -1,5 +1,4 @@
 import { creatures, terrains, timeLabel } from './data.js';
-import { handleChallenge } from './challenges.js';
 import { icon } from './icons.js';
 import { mountTide, setWipe, showTideTime } from './upgrade-tide.js';
 import { syncLabStation } from './upgrade-lab.js';
@@ -9,14 +8,11 @@ import { lensPeek, lensRect, lensLand } from './upgrade-flat.js';
 // Pointer Events support pen, mouse and touch; a short press still uses the
 // existing two-tap/keyboard path. No learning credit is awarded by animation.
 export function mountInteractions(app,ctx){
- const {state,save,render,feedback,sound,tideScene}=ctx,m=/^s([1-5])([abcd])$/.exec(state.route);
+ const {state,save,render,sound,tideScene}=ctx,m=/^s([1-5])([abcd])$/.exec(state.route);
  if(!m)return ()=>{};const n=+m[1],step=m[2],d=state.drafts[n];
- let drag=null,ghost=null,suppressUntil=0;
- const listeners=[];const on=(el,type,fn,options)=>{el?.addEventListener(type,fn,options);listeners.push(()=>el?.removeEventListener(type,fn,options));};
+ let drag=null,suppressUntil=0;
  app.querySelectorAll('[data-challenge-item]').forEach(el=>el.draggable=false);
- function selectSample(pick){app.querySelectorAll('[data-sample]').forEach(el=>{el.classList.toggle('selected',el===pick);el.setAttribute('aria-pressed',String(el===pick));});}
- selectSample(app.querySelector('[data-sample].recheck')||[...app.querySelectorAll('[data-sample]')].find(el=>!['육지','바다'].includes(d.classifications?.[el.dataset.sample])));
- function assignSample(id,type){d.classifications[id]=type;save();render();sound('drop');}
+ const listeners=[];const on=(el,type,fn,options)=>{el?.addEventListener(type,fn,options);listeners.push(()=>el?.removeEventListener(type,fn,options));};
  function updateLabStatus(){
   const status=app.querySelector('[data-lab-status]');if(!status)return;
   const inputs=['fresh','sea','heatFresh','heatSea'].map(field=>app.querySelector(`input[data-field="${field}"]`));if(inputs.some(input=>!input))return;
@@ -25,10 +21,7 @@ export function mountInteractions(app,ctx){
  }
  updateLabStatus();
  on(app,'click',e=>{
-  if(performance.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();return;}
-  const pick=e.target.closest('[data-sample]');if(pick){selectSample(pick);return;}
-  const bin=e.target.closest('[data-sample-bin]');if(bin){const id=app.querySelector('[data-sample].selected')?.dataset.sample;if(id)assignSample(id,bin.dataset.sampleBin);else feedback('먼저 옮길 표본 카드를 골라 줘.');}
-
+  if(performance.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();}
  },true);
  function preview(el){const field=el.dataset.field;if(field==='time'){showTideTime(app,+el.value);
   }else if(['fresh','sea','heatFresh','heatSea'].includes(field)){syncLabStation(el);sound(field.startsWith('heat')?'click':'drop');updateLabStatus();}
@@ -44,20 +37,15 @@ export function mountInteractions(app,ctx){
   app.querySelector('[data-compare]')?.dispatchEvent(new Event('change',{bubbles:true}));
  }
  on(app,'pointerdown',e=>{
-  if(e.button!==0||drag||e.isPrimary===false)return;const source=e.target.closest('[data-challenge-item],[data-sample],[data-action="challenge-order"]');const coast=e.target.closest('.coast-view'),lens=e.target.closest('.survey-lens');
-  if(!source&&!lens&&(!coast||e.target.closest('button,input,label')))return;
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,source,coast,lens,startPan:d.pan,moved:false};
-  (source||coast||lens).setPointerCapture?.(e.pointerId);
+  if(e.button!==0||drag||e.isPrimary===false)return;const coast=e.target.closest('.coast-view'),lens=e.target.closest('.survey-lens');
+  if(!lens&&(!coast||e.target.closest('button,input,label')))return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,coast,lens,startPan:d.pan,moved:false};
+  (coast||lens).setPointerCapture?.(e.pointerId);
  });
  on(app,'pointermove',e=>{
   if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(!drag.moved&&Math.hypot(dx,dy)<9)return;drag.moved=true;e.preventDefault();
-  if(drag.source){
-   if(!ghost){ghost=document.createElement('div');ghost.className='drag-ghost';ghost.textContent=drag.source.querySelector('span')?.textContent||drag.source.textContent;document.body.append(ghost);drag.source.classList.add('is-dragging');}
-   ghost.style.left=`${e.clientX}px`;ghost.style.top=`${e.clientY}px`;
-   app.querySelectorAll('.is-drop-target').forEach(el=>el.classList.remove('is-drop-target'));
-   document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-action="challenge-bin"],[data-sample-bin],.challenge-sequence')?.classList.add('is-drop-target');
-  }else if(drag.coast){
+  if(drag.coast){
    const box=drag.coast.getBoundingClientRect();const pan=Math.max(0,Math.min(100,drag.startPan-dx/box.width*100));d.pan=pan;drag.coast.style.backgroundPosition=`${pan}% center`;
    drag.coast.querySelectorAll('.hotspot').forEach((el,i)=>{const initial=terrains[i].x;el.style.left=`${Math.max(6,Math.min(94,initial*1.2-pan*.2))}%`;});
   }else if(drag.lens){
@@ -67,19 +55,14 @@ export function mountInteractions(app,ctx){
   }
  });
  function end(e,cancelled=false){
-  if(!drag||drag.id!==e.pointerId)return;const old=drag;drag=null;ghost?.remove();ghost=null;old.source?.classList.remove('is-dragging');app.querySelectorAll('.is-drop-target').forEach(el=>el.classList.remove('is-drop-target'));
+  if(!drag||drag.id!==e.pointerId)return;const old=drag;drag=null;
   if(!old.moved||cancelled)return;suppressUntil=performance.now()+200;
-  if(old.source){const bin=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-action="challenge-bin"],[data-sample-bin],.challenge-sequence');if(!bin)return;
-   if(old.source.dataset.sample&&bin.dataset.sampleBin)assignSample(old.source.dataset.sample,bin.dataset.sampleBin);
-   else if(old.source.dataset.challengeItem&&bin.dataset.action==='challenge-bin'){
-    handleChallenge({...ctx,action:'challenge-drop',value:bin.dataset.value,itemId:old.source.dataset.challengeItem});
-   }else if(old.source.dataset.action==='challenge-order'&&bin.classList.contains('challenge-sequence')){handleChallenge({...ctx,action:'challenge-order',value:old.source.dataset.value});}
-  }else if(old.coast){save();sound('scan');}
+  if(old.coast){save();sound('scan');}
   else if(old.near){const from=lensRect(app);d.selected=old.near.id;save();render();lensLand(app,from);sound('scan');}
   else if(old.lens&&d.selected){const from=lensRect(app);render();lensLand(app,from);}   // 빈 곳에 놓으면 고른 흔적으로 돌아온다
  }
  on(app,'pointerup',end);on(app,'pointercancel',e=>end(e,true));on(app,'lostpointercapture',e=>end(e,true));
- return ()=>{listeners.forEach(fn=>fn());ghost?.remove();drag=null;};
+ return ()=>{listeners.forEach(fn=>fn());drag=null;};
 }
 
 export function tideComparison(a,b,scene){return `<div class="tide-wipe" style="--wipe:50%"><div class="tide-wipe-before">${scene(a)}</div><div class="tide-wipe-after">${scene(b)}</div><div class="wipe-line"><span class="wipe-handle" aria-hidden="true">${icon('back')}${icon('arrow')}</span></div><input class="wipe-range" type="range" min="0" max="100" value="50" data-compare aria-label="A와 B 장면 비교선. 좌우로 움직여요"><span class="wipe-label label-a">A · ${timeLabel(a)}</span><span class="wipe-label label-b">B · ${timeLabel(b)}</span></div>`;}

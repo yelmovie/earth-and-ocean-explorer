@@ -24,7 +24,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 :is(#app,body) .work-panel,:is(#app,body) .challenge-card{padding:var(--panel-pad);background:#fffdf5f5;min-width:0;border:2px solid #c7d8ce;box-shadow:0 6px 20px #173f4b14}
 :is(#app,body) .work-panel h2{font-size:clamp(24px,1.9vw,36px);margin:6px 0 12px;line-height:1.3}
 :is(#app,body) .work-panel h3{font-size:var(--reading-size);margin:14px 0 10px}
-:is(#app,body) .work-panel>p,:is(#app,body) .choice,:is(#app,body) .select-label,body select,:is(#app,body) .inset,:is(#app,body) .site,:is(#app,body) .segment button,:is(#app,body) .timeline,:is(#app,body) .record-slot,:is(#app,body) .challenge-option,:is(#app,body) .challenge-item,:is(#app,body) .challenge-bin,:is(#app,body) .challenge-feedback{font-size:var(--reading-size);line-height:1.4}
+:is(#app,body) .work-panel>p,:is(#app,body) .choice,:is(#app,body) .select-label,body select,:is(#app,body) .inset,:is(#app,body) .site,:is(#app,body) .segment button,:is(#app,body) .challenge-option,:is(#app,body) .challenge-bin,:is(#app,body) .challenge-feedback{font-size:var(--reading-size);line-height:1.4}
 :is(#app,body) .work-panel>p{margin:8px 0 12px}
 :is(#app,body) .panel-label,:is(#app,body) .tag,:is(#app,body) .mini-progress,:is(#app,body) .status-chips,:is(#app,body) .photo-slots,:is(#app,body) .photo-card>b{font-size:var(--label-size);line-height:1.35;letter-spacing:0}
 :is(#app,body) .choice{padding:12px;min-height:56px}
@@ -60,18 +60,7 @@ body #globe{min-height:210px;height:clamp(210px,31vh,400px);flex:none}
 .manipulation-tip{font-size:var(--label-size)!important;color:var(--muted);margin:8px 0!important}
 :is(#app,body) .earth-ratio{height:95px;margin:12px 0}
 :is(#app,body) .earth-ratio span{font-size:var(--label-size);padding:10px}
-.range-field{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:var(--label-size);font-weight:700}
-.range-field input{grid-column:1/-1;width:100%;min-height:48px;margin:0;accent-color:var(--teal)}
-.range-field output{color:var(--teal);font-variant-numeric:tabular-nums}
-:is(#app,body) .experiment-fields{gap:12px;margin-top:16px}
-:is(#app,body) .beaker-pair{margin:16px 0 10px;gap:20px}
-:is(#app,body) .beaker{height:clamp(135px,21vh,230px);width:min(170px,100%)}
-:is(#app,body) .beaker-mark{font-size:var(--label-size)}
-:is(#app,body) .beaker-item h3{font-size:var(--reading-size);margin:0 0 10px}
-:is(#app,body) .beaker-item .hotplate{max-width:190px;width:100%}
 .is-heating .water{animation:evaporate 2.4s ease-in forwards}
-.is-heating .hotplate{background:#e1a14c;box-shadow:0 0 20px #efbd6e80}
-.is-heating .beaker:after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 70%,#f4ffffaa 0 4px,transparent 5px),radial-gradient(circle at 65% 80%,#f4ffffaa 0 6px,transparent 7px);animation:steam 900ms linear infinite}
 @keyframes evaporate{to{height:0}}
 @keyframes steam{to{transform:translateY(-70px);opacity:.2}}
 :is(#app,body) .coast-view,:is(#app,body) .mudflat-view{height:clamp(330px,47vh,590px);min-height:0;touch-action:none}
@@ -87,10 +76,6 @@ body #globe{min-height:210px;height:clamp(210px,31vh,400px);flex:none}
 :is(#app,body) .photo-card select{font-size:var(--label-size);min-height:48px;padding:8px 24px 8px 8px}
 :is(#app,body) .pin-help{font-size:var(--label-size)}
 :is(#app,body) .tide-scene{width:100%;max-height:350px;display:block}
-:is(#app,body) .timeline{margin-top:8px}
-:is(#app,body) .timeline input{min-height:48px}
-:is(#app,body) .record-slot{padding:12px;margin:10px 0;gap:8px}
-:is(#app,body) .record-slot button{font-size:var(--label-size)}
 .timelapse-button{display:block;margin:8px auto;font-size:var(--label-size);min-height:48px}
 .tide-wipe{position:relative;overflow:hidden;isolation:isolate;border-radius:14px}
 .tide-wipe-before,.tide-wipe-after{width:100%}
@@ -98,8 +83,6 @@ body #globe{min-height:210px;height:clamp(210px,31vh,400px);flex:none}
 .wipe-line{position:absolute;top:0;bottom:0;left:var(--wipe);width:4px;background:var(--paper);box-shadow:0 0 0 2px var(--teal);transform:translateX(-2px)}
 .wipe-label{position:absolute;top:10px;background:#fffdf5ec;padding:6px 10px;border-radius:8px;font-size:var(--label-size);font-weight:700}
 .label-a{left:10px}.label-b{right:10px}
-.compare-slider{display:block;margin:10px 0;font-size:var(--label-size);font-weight:700}
-.compare-slider input{display:block;width:100%;min-height:48px;margin:0;accent-color:var(--teal)}
 .survey-lens{position:absolute;width:112px;height:112px;min-width:112px;min-height:112px;padding:0;transform:translate(-50%,-50%);border:6px solid #efd39c;border-radius:50%;background-size:260%;box-shadow:0 0 0 3px var(--ink),0 6px 20px #173f4b55;z-index:2;touch-action:none;cursor:grab}
 .survey-lens:after{content:'';position:absolute;width:18px;height:48px;right:0;bottom:-32px;transform:rotate(-35deg);border-radius:8px;background:var(--ink);pointer-events:none}
 .survey-lens:active:not(:disabled){transform:translate(-50%,-50%)}@media (hover:hover) and (pointer:fine){.survey-lens:hover:not(:disabled){transform:translate(-50%,-50%)}}
@@ -123,18 +106,11 @@ body #globe{min-height:210px;height:clamp(210px,31vh,400px);flex:none}
 :is(#app,body) .challenge-feedback{margin-top:12px;padding:10px 12px}
 :is(#app,body) .challenge-actions{position:static;gap:10px;padding:10px 0 4px;margin-top:10px}
 :is(#app,body) .challenge-actions button{min-height:52px;font-size:var(--reading-size)}
-:is(#app,body) .challenge-sort-area{gap:12px}
-:is(#app,body) .challenge-sort-area .challenge-items,:is(#app,body) .challenge-bins{gap:8px}
-:is(#app,body) .challenge-item{touch-action:none;user-select:none;padding:10px 12px;min-height:64px}
-:is(#app,body) .challenge-item small,:is(#app,body) .challenge-bin span{font-size:var(--label-size);line-height:1.3}
+:is(#app,body) .challenge-bin span{font-size:var(--label-size);line-height:1.3}
 :is(#app,body) .challenge-bin{border-style:dashed;min-height:94px}
 :is(#app,body) .challenge-instruction{font-size:var(--label-size);margin:4px 0 12px}
-:is(#app,body) .challenge-sequence{min-height:110px;padding:12px;background:#edf4e6;border:2px dashed #8ab099;border-radius:14px;margin-bottom:12px}
-:is(#app,body) .challenge-sequence:empty:before{content:'여기에 순서대로 놓아 줘';font-size:var(--label-size);color:var(--muted)}
-:is(#app,body) .challenge-sequence>div{font-size:var(--label-size)}
 :is(#app,body) .challenge-page-count{font-size:var(--label-size);margin:0}
 :is(#app,body) .challenge-page .mission-footer>p:last-child:not(.challenge-page-count){display:none}
-.drag-ghost{position:fixed;z-index:25;pointer-events:none;transform:translate(-50%,-65%);max-width:340px;padding:16px 24px;border:3px solid var(--teal);border-radius:16px;background:var(--paper);box-shadow:0 12px 30px #173f4b44;font-size:var(--reading-size);font-weight:700}
 :is(#app,body) .is-dragging{opacity:.4}
 :is(#app,body) .is-drop-target{background:#d5ebcd!important;border-color:var(--teal)!important;box-shadow:0 0 0 4px #79a98d55}
 .companion-tools{display:flex;align-items:center;gap:10px;flex-shrink:0}
@@ -184,7 +160,7 @@ body dialog.settings-modal::backdrop{background:var(--scrim);backdrop-filter:non
 :is(#app,body) .report-bottom p,:is(#app,body) .link-board h3{font-size:var(--reading-size)}
 @media(min-width:1600px){:is(#app,body) .topbar{height:82px}:is(#app,body) .learning,:is(#app,body) .report-page,:is(#app,body) .link-page{padding-top:24px}:is(#app,body) .activity{gap:24px}:is(#app,body) .work-panel,:is(#app,body) .challenge-card{padding:26px}:is(#app,body) .page-heading{margin-bottom:20px}:is(#app,body) .guide-mini p{font-size:24px}:is(#app,body) .mission-footer{margin-top:20px}}
 @media(min-width:801px) and (max-height:760px){:is(#app,body) .topbar{height:60px}:is(#app,body) .learning{padding-top:12px}:is(#app,body) .page-heading{margin-bottom:10px}:is(#app,body) .work-panel,:is(#app,body) .challenge-card{padding:14px}body #globe{height:230px;min-height:200px}:is(#app,body) .coast-view,:is(#app,body) .mudflat-view{height:340px}:is(#app,body) .challenge-art{height:170px}:is(#app,body) .mission-footer{margin-top:10px}.moa-hint img{height:52px}.concept-player video,.concept-poster{max-height:48dvh}:is(#app,body) .settings-modal .modal-head{padding:12px 20px}}
-@media(max-width:1100px) and (min-width:801px){:is(#app,body) .page-heading{align-items:start}:is(#app,body) .step-tabs{display:grid;grid-template-columns:1fr 1fr}:is(#app,body) .step-tabs button{padding:6px 10px}:is(#app,body) .activity{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}:is(#app,body) .guide-mini{display:none}:is(#app,body) .challenge-layout{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)}:is(#app,body) .challenge-sort-area{grid-template-columns:1fr}:is(#app,body) .challenge-bins{grid-template-columns:1fr 1fr;display:grid}:is(#app,body) .challenge-progress button span{display:none}:is(#app,body) .site-grid{grid-template-columns:1fr 1fr}:is(#app,body) .site{font-size:18px}:is(#app,body) .album-grid{gap:8px}}
+@media(max-width:1100px) and (min-width:801px){:is(#app,body) .page-heading{align-items:start}:is(#app,body) .step-tabs{display:grid;grid-template-columns:1fr 1fr}:is(#app,body) .step-tabs button{padding:6px 10px}:is(#app,body) .activity{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}:is(#app,body) .guide-mini{display:none}:is(#app,body) .challenge-layout{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)}:is(#app,body) .challenge-progress button span{display:none}:is(#app,body) .site-grid{grid-template-columns:1fr 1fr}:is(#app,body) .site{font-size:18px}:is(#app,body) .album-grid{gap:8px}}
 @media(max-width:800px){:root{--reading-size:20px;--label-size:17px}:is(#app,body) .learning,:is(#app,body) .report-page,:is(#app,body) .link-page{padding:16px}:is(#app,body) .activity,:is(#app,body) .challenge-layout{grid-template-columns:1fr}:is(#app,body) .page-heading{align-items:start;flex-direction:column}:is(#app,body) .step-tabs{width:100%;display:grid;grid-template-columns:repeat(4,1fr)}:is(#app,body) .step-tabs button{font-size:18px;padding:8px 4px}:is(#app,body) .guide-mini{display:none}:is(#app,body) .mission-footer{position:sticky!important;bottom:0;z-index:4;padding:8px!important}:is(#app,body) .mission-footer>.primary{width:100%;margin:0}:is(#app,body) .companion-tools{flex:1}:is(#app,body) .challenge-progress button span{display:none}.moa-hint img{height:48px}.moa-hint>summary{min-height:48px}.moa-bubble{left:0;max-width:calc(100vw - 52px)}:is(#app,body) .coast-view,:is(#app,body) .mudflat-view{height:360px}:is(#app,body) .settings-replays{grid-template-columns:1fr}body dialog.settings-modal{max-height:calc(100dvh - 24px);width:calc(100vw - 24px)}:is(#app,body) .settings-modal .modal-head,:is(#app,body) .settings-modal .modal-footer{padding:14px 16px}:is(#app,body) .settings-modal .settings-body{padding:0 16px 16px}.concept-controls{padding:10px}.concept-controls span{display:none}.concept-caption{font-size:22px;left:2%;right:2%;padding:8px;bottom:7%}.concept-player video,.concept-poster{max-height:45dvh}:is(#app,body) .concept-dialog .modal-footer{align-items:stretch;flex-direction:column;gap:10px}:is(#app,body) .concept-dialog .modal-footer span{display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.is-heating .water{height:0!important}.concept-timeline i{transition:none}.photo-captured:after{display:none}}
 @media print{.companion-tools,.concept-replay,.moa-hint{display:none!important}}
@@ -200,44 +176,28 @@ body dialog.settings-modal::backdrop{background:var(--scrim);backdrop-filter:non
 :is(#app,body) .app:has(.admin-label) .learning>.practice-banner{display:none}
 :is(#app,body) .guide-mini{display:none}
 :is(#app,body) .mission-footer{justify-content:space-between}
-:is(#app,body) .beaker-item{width:42%}
-:is(#app,body) .beaker{width:145px;max-width:100%;margin:auto}
-:is(#app,body) .beaker-pair{padding:8px 10px 4px!important}
-:is(#app,body) .beaker-mark{white-space:nowrap;left:50%;transform:translateX(-50%);width:max-content;max-width:100%;font-size:var(--label-size)}
 :is(#app,body) .prediction-recall{font-size:var(--label-size)!important;line-height:1.3!important;margin:8px 0!important}
 :is(#app,body) .status-chips span{padding:4px 8px}
 :is(#app,body) .photo-card .select-title{display:none}
 :is(#app,body) .photo-card>b{margin:6px 0}
 :is(#app,body) .tide-wipe .tide-scene{height:240px;max-height:240px;min-height:0}
-:is(#app,body) .challenge-sort-area{display:flex;flex-direction:column}
-:is(#app,body) .challenge-sort-area .challenge-items{display:grid;grid-template-columns:1fr 1fr;width:100%}
-:is(#app,body) .challenge-bins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
-:is(#app,body) .challenge-item small{color:var(--muted)}
 :is(#app,body) .challenge-bin{min-height:74px;padding:10px}
-:is(#app,body) .challenge-sequence>div{padding:8px 12px}
-@media(min-width:801px) and (max-width:1599px){:is(#app,body) .photo-image{height:105px}:is(#app,body) .beaker{height:145px}:is(#app,body) .work-panel .beaker-pair{margin:10px 0}:is(#app,body) .challenge-layout{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr)}:is(#app,body) .challenge-progress button span{display:none}:is(#app,body) .challenge-item{font-size:19px;min-height:70px;padding:10px}:is(#app,body) .challenge-item small{font-size:17px}:is(#app,body) .challenge-feedback{font-size:18px;line-height:1.4}:is(#app,body) .challenge-observation>.tag{margin-bottom:10px}:is(#app,body) .challenge-earth{padding:8px}:is(#app,body) .challenge-earth svg{height:175px}:is(#app,body) .challenge-page .page-heading{gap:12px}:is(#app,body) .mission-footer{min-height:76px}}
-@media(min-width:801px) and (max-height:760px){:is(#app,body) .tide-wipe .tide-scene{height:210px;max-height:210px}:is(#app,body) .beaker{height:125px}:is(#app,body) .field-note summary{padding:8px 0}:is(#app,body) .challenge-card{padding:12px}:is(#app,body) .challenge-item{min-height:64px;padding:8px}:is(#app,body) .challenge-instruction{margin-bottom:8px}:is(#app,body) .challenge-actions button{min-height:48px}:is(#app,body) .challenge-feedback{padding:8px}:is(#app,body) .mission-footer{min-height:68px}:is(#app,body) .challenge-page .mission-footer{margin-top:8px}}
+@media(min-width:801px) and (max-width:1599px){:is(#app,body) .photo-image{height:105px}:is(#app,body) .challenge-layout{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr)}:is(#app,body) .challenge-progress button span{display:none}:is(#app,body) .challenge-feedback{font-size:18px;line-height:1.4}:is(#app,body) .challenge-observation>.tag{margin-bottom:10px}:is(#app,body) .challenge-earth{padding:8px}:is(#app,body) .challenge-earth svg{height:175px}:is(#app,body) .challenge-page .page-heading{gap:12px}:is(#app,body) .mission-footer{min-height:76px}}
+@media(min-width:801px) and (max-height:760px){:is(#app,body) .tide-wipe .tide-scene{height:210px;max-height:210px}:is(#app,body) .field-note summary{padding:8px 0}:is(#app,body) .challenge-card{padding:12px}:is(#app,body) .challenge-instruction{margin-bottom:8px}:is(#app,body) .challenge-actions button{min-height:48px}:is(#app,body) .challenge-feedback{padding:8px}:is(#app,body) .mission-footer{min-height:68px}:is(#app,body) .challenge-page .mission-footer{margin-top:8px}}
 
 :is(#app,body) .challenge-board-heading{display:none}
-:is(#app,body) .challenge-sort-area:has(.challenge-bin:nth-child(3)){display:grid;grid-template-columns:1fr 1fr}
-:is(#app,body) .challenge-sort-area:has(.challenge-bin:nth-child(3)) .challenge-items,:is(#app,body) .challenge-sort-area:has(.challenge-bin:nth-child(3)) .challenge-bins{grid-template-columns:1fr}
 :is(#app,body) .challenge-page .mission-footer .primary{margin-left:auto}
 :is(#app,body) .tide-work .tide-scene{max-height:260px;margin:8px 0}
-:is(#app,body) .timeline input{margin:0}
 :is(#app,body) .creature-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
 :is(#app,body) .creature-cards article{display:flex;flex-direction:column;align-items:start;gap:8px;min-width:0;padding:10px}
 :is(#app,body) .creature-cards .creature-icon{width:70px;height:60px;min-width:0}
 :is(#app,body) .creature-cards p{margin:6px 0 0}
 :is(#app,body) .creature-cards article b{font-size:var(--reading-size)}
-@media(max-height:760px) and (min-width:801px){:is(#app,body) .tide-work .tide-scene{max-height:220px}:is(#app,body) .challenge-page .page-heading p{font-size:19px}:is(#app,body) .challenge-sequence{min-height:74px}}
+@media(max-height:760px) and (min-width:801px){:is(#app,body) .tide-work .tide-scene{max-height:220px}:is(#app,body) .challenge-page .page-heading p{font-size:19px}}
 
 .coast-observation{min-width:0}
 @media(min-width:801px) and (max-width:1599px){:is(#app,body) .coast-observation .coast-view{height:330px}}
-
-:is(#app,body) .challenge-board:has(.challenge-sequence)>.challenge-items{grid-template-columns:1fr 1fr}
-:is(#app,body) .challenge-sequence:not(:empty){grid-template-columns:1fr 1fr}
-:is(#app,body) .challenge-item:not(.assigned) small{display:none}
-@media(min-width:801px) and (max-width:1599px){:is(#app,body) .challenge-tide-pair svg{height:150px;min-height:0}:is(#app,body) .challenge-tide-pair{gap:10px}:is(#app,body) .challenge-item{min-height:60px}}
+@media(min-width:801px) and (max-width:1599px){:is(#app,body) .challenge-tide-pair svg{height:150px;min-height:0}:is(#app,body) .challenge-tide-pair{gap:10px}}
 
 :is(#app,body) .challenge-bin{flex-direction:row;align-items:center;justify-content:space-between;min-height:60px;gap:8px}
 :is(#app,body) .challenge-bin span{white-space:nowrap}

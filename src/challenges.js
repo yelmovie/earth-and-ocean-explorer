@@ -17,6 +17,8 @@ const selected=new Map();const errors=new Set();
 const fails=new Map();
 // 세 번째부터 가려 준 보기(고르기 문제). 답을 바꿔도 표시가 남아야 남은 보기에서 고를 수 있다.
 const ruledOut=new Map();
+// 카드 놀이에서 틀린 답을 낸 바로 그 화면만 놓인 카드를 한 번 흔든다(어느 카드가 틀렸는지는 알리지 않는다). 다음 조작에서 지운다.
+let shake=null;
 // 다시 도전(F5, 2026-12-05): 끝낸 장의 도전·적용을 저장된 답과 따로 새 판(보기 순서도 새로)으로 푼다. 판은 저장하지 않는다.
 // 끝내면 더 나은 기록만 성취 기록에 남기고(state.js recordReplay), 배지·카드·완료는 다시 주지 않는다.
 let replay=null;
@@ -64,6 +66,17 @@ function walkStart(s){
 const tideSvg=(h,box,label)=>'<svg viewBox="'+box+'" '+(label?'role="img" aria-label="'+label+'"':'aria-hidden="true"')+'><image class="tide-foreshore" href="'+asset('tide-foreshore')+'" width="260" height="170" preserveAspectRatio="xMidYMid slice"/><image href="'+illustration('tide-rock')+'" x="22" y="88" width="148" height="68"/><image href="'+illustration('tide-pole')+'" x="180" y="30" width="16" height="132" preserveAspectRatio="none"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#2a3f3a" stroke-width="4.5" opacity=".55"/><path d="M181 50h14m-14 20h14m-14 20h14m-14 20h14m-14 20h14" stroke="#fff7df" stroke-width="2.5"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'V170H0Z" fill="#3299ad" opacity=".83"/><path d="M0 '+(156-h)+'Q70 '+(146-h)+' 135 '+(156-h)+'T260 '+(156-h)+'" fill="none" stroke="#e2ffff" stroke-width="3"/><path d="M14 155h27m85-10h33m54 12h25" stroke="#a1dadc" stroke-width="2"/></svg>';
 // 4장 「관측 기록을 시간순으로」는 기록 사진 자체가 카드다. 따로 놓인 그림은 두지 않는다.
 const tideRecord={dawn:[30,'06:00'],morning:[75,'12:00'],noon:[30,'18:00']};
+// 2026-12-07 학생 플레이 다듬기: 바구니·이을 말에 이미 있는 관찰 그림을 붙여 카드를 그림 위에 직접 놓게 한다.
+// 그림 칸은 넓은 화면에서만 보인다(upgrade-challenge.css). artInTargets는 옆 관찰 그림이 칸 안으로 옮겨 가 넓은 화면에서 접히는 문제.
+// targetCrop: 한 장면 그림에서 그 칸에 해당하는 곳을 확대해 보여 줄 자리(가로 세로 %).
+const targetCrop={'earth-words':{land:'14% 50%',sea:'92% 66%',air:'50% 22%'},'coast-material':{sand:'0% 100%',rock:'92% 8%'}};
+const artInTargets=new Set(['water-scenes','life-match']);
+function targetPhoto(task,id){
+ const inner=task.id==='water-scenes'?tideSvg(id==='high'?75:30,'0 26 260 140','').replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ')
+  :task.id==='life-match'?specimen(id).replace(/alt="[^"]*"/,'alt=""')
+  :targetCrop[task.id]?.[id]?'<img src="'+illustration('challenge-'+task.art)+'" alt="" class="target-crop" style="object-position:'+targetCrop[task.id][id]+';transform-origin:'+targetCrop[task.id][id]+'" decoding="async" draggable="false">':'';
+ return inner?'<span class="target-photo" aria-hidden="true">'+inner+'</span>':'';
+}
 function visual(task,n){
  if(task.id==='time-order')return '';
  if(scenes[task.art])return '<figure class="challenge-scene"><img src="'+illustration('challenge-'+task.art)+'" alt="'+scenes[task.art]+'" width="1200" height="900" decoding="async"></figure>';
@@ -120,7 +133,7 @@ export function linkBins(task,key){
 }
 // cue: 아직 못 푼 문제에서 지금 누를 묶음 하나에 테두리(next-target)를 그린다(2026-12-01).
 function interaction(task,response,key,wrong=new Set(),cue=false,solved=false){
- const t=cue?' next-target':'',done=solved?' is-done':'';
+ const t=cue?' next-target':'',done=solved?' is-done':'',missed=!solved&&shake===key?' is-miss':'';
  // 답 카드: 하나 고르기는 동그란 칸, 여러 개 고르기는 네모 칸. 고른 칸은 점으로 채우고, 체크 표시는 맞힌 뒤에만 보인다(고른 것과 맞은 것을 섞지 않는다).
  if(task.type==='choice'||task.type==='multi')return '<div class="challenge-options challenge-play play-pick'+done+(!solved&&errors.has(key)?' is-miss':'')+t+'" data-kind="'+task.type+'" role="group" aria-label="보기">'+shuffled(task.options,'opt:'+key).map(o=>{
   const chosen=task.type==='multi'?(response??[]).includes(o.id):response===o.id;
@@ -129,19 +142,19 @@ function interaction(task,response,key,wrong=new Set(),cue=false,solved=false){
  if(task.type==='order'){
   const photos=task.id==='time-order',slots=slotsOf(task,response,key),next=slots.indexOf(null);
   const face=item=>photos?'<span class="photo-shot">'+tideSvg(tideRecord[item.id][0],'0 0 260 170','')+'</span><span class="photo-time">'+tideRecord[item.id][1]+'</span>':'<span>'+esc(item.label)+'</span>';
-  return '<div class="challenge-play play-order'+(photos?' play-photos':'')+done+'" data-play="order" style="--count:'+task.items.length+'"><ol class="order-slots" aria-label="내가 만든 순서">'+slots.map((id,i)=>{
+  return '<div class="challenge-play play-order'+(photos?' play-photos':'')+done+missed+'" data-play="order" style="--count:'+task.items.length+'"><ol class="order-slots" aria-label="내가 만든 순서">'+slots.map((id,i)=>{
    const item=task.items.find(x=>x.id===id);
    return '<li class="order-slot'+(item?' filled':i===next?' next':'')+'" data-order-slot="'+i+'"><b class="order-num" aria-hidden="true">'+(i+1)+'</b>'+(item?'<button class="order-card placed" data-action="challenge-unplace" data-value="'+esc(item.id)+'" aria-label="'+(i+1)+'번 칸 · '+esc(item.label)+' · 누르면 빠져요">'+face(item)+'</button>':'<span class="order-empty" aria-label="'+(i+1)+'번 칸 · 비어 있어요"></span>')+'</li>';
   }).join('')+'</ol><div class="order-pile'+t+'" role="group" aria-label="아직 놓지 않은 '+(photos?'사진':'카드')+'">'+shuffled(task.items,'ord:'+key).map(item=>slots.includes(item.id)?'<i class="order-gap" aria-hidden="true"></i>':'<button class="order-card" data-action="challenge-order" data-value="'+esc(item.id)+'"'+(photos?' aria-label="'+esc(item.label)+'"':'')+'>'+face(item)+'</button>').join('')+'</div></div>';
  }
  const current=activeItem(task,response,key),recheck=item=>wrong.has(item.id)?'<small class="play-recheck">다시 보기</small>':'';
- if(task.type==='match')return '<div class="challenge-play play-link'+done+'" data-play="link"><svg class="link-lines" aria-hidden="true"></svg><div class="link-from" role="group" aria-label="설명">'+task.items.map((item,i)=>{
+ if(task.type==='match')return '<div class="challenge-play play-link'+done+missed+'" data-play="link"><svg class="link-lines" aria-hidden="true"></svg><div class="link-from" role="group" aria-label="설명">'+task.items.map((item,i)=>{
   const to=task.bins.find(bin=>bin.id===response?.[item.id]);
   return '<button class="link-card'+(current===item.id?' selected':'')+(to?' linked':'')+(wrong.has(item.id)?' recheck':'')+'" data-tone="'+(i%4+1)+'" data-challenge-item="'+esc(item.id)+'" data-action="challenge-pick" data-value="'+esc(item.id)+'"'+(to?' data-link="'+esc(to.id)+'"':'')+' aria-pressed="'+(current===item.id)+'"><span>'+esc(item.label)+'</span>'+recheck(item)+'<span class="sr-only">'+(to?' · 이은 말: '+esc(to.label):' · 아직 잇지 않았어요')+'</span><i class="link-dot" aria-hidden="true"></i></button>';
- }).join('')+'</div><div class="link-to'+t+'" role="group" aria-label="이을 말">'+linkBins(task,key).map(bin=>button('<i class="link-dot" aria-hidden="true"></i><strong>'+esc(bin.label)+'</strong>','challenge-bin',bin.id,'link-word',!current)).join('')+'</div></div>';
+ }).join('')+'</div><div class="link-to'+t+'" role="group" aria-label="이을 말">'+linkBins(task,key).map(bin=>button('<i class="link-dot" aria-hidden="true"></i>'+targetPhoto(task,bin.id)+'<strong>'+esc(bin.label)+'</strong>','challenge-bin',bin.id,'link-word',!current)).join('')+'</div></div>';
  // 분류: 바구니 두 칸이 위에, 아직 안 담은 카드가 아래에 있다. 담은 카드는 그 바구니 안으로 옮겨 그린다(자리는 CSS 변수로 넘긴다).
  const bins=task.bins,inBin=bin=>task.items.filter(item=>response?.[item.id]===bin.id),rows=Math.max(2,...bins.map(bin=>inBin(bin).length));
- return '<div class="challenge-play play-sort'+done+'" data-play="sort" style="--bins:'+bins.length+';--bin-rows:'+rows+'">'+bins.map((bin,b)=>'<button class="sort-bin" data-tone="'+(b+1)+'" style="--c:'+(b+1)+'" data-action="challenge-bin" data-value="'+esc(bin.id)+'"'+(current?'':' disabled')+'><strong>'+esc(bin.label)+'</strong><span class="sr-only"> 바구니 · 담은 카드 '+inBin(bin).length+'장</span></button>').join('')+task.items.map((item,i)=>{
+ return '<div class="challenge-play play-sort'+done+missed+'" data-play="sort" style="--bins:'+bins.length+';--bin-rows:'+rows+'">'+bins.map((bin,b)=>'<button class="sort-bin" data-tone="'+(b+1)+'" style="--c:'+(b+1)+'" data-action="challenge-bin" data-value="'+esc(bin.id)+'"'+(current?'':' disabled')+'>'+targetPhoto(task,bin.id)+'<strong>'+esc(bin.label)+'</strong><span class="sr-only"> 바구니 · 담은 카드 '+inBin(bin).length+'장</span></button>').join('')+task.items.map((item,i)=>{
   const b=bins.findIndex(bin=>bin.id===response?.[item.id]),bin=bins[b];
   return '<button class="sort-card'+(current===item.id?' selected':'')+(bin?' placed':'')+(wrong.has(item.id)?' recheck':'')+'"'+(bin?' data-tone="'+(b+1)+'" data-in="'+esc(bin.id)+'"':'')+' style="--c:'+(bin?b+1:i%bins.length+1)+';--r:'+(bin?inBin(bin).indexOf(item)+2:rows+3+Math.floor(i/bins.length))+';--pc:'+(i%2+1)+';--pr:'+(Math.floor(i/2)+1)+'" data-challenge-item="'+esc(item.id)+'" data-action="challenge-pick" data-value="'+esc(item.id)+'" aria-pressed="'+(current===item.id)+'"><span>'+esc(item.label)+'</span>'+(bin?'<small class="sort-tag">'+esc(bin.label)+'</small>':'')+recheck(item)+'</button>';
  }).join('')+'</div>';
@@ -203,7 +216,7 @@ export function challengeScreen(s,n,step){
    </div>
    ${practice?'<div class="practice-banner">연습 · 관찰과 비교를 마치면 내 기록으로 저장돼요.</div>':''}
    ${again?'<div class="practice-banner replay-banner">다시 도전 '+replay.round+'번째 · 배지와 카드는 이미 받았어요. 더 나은 기록만 남아요. '+button('그만하기','challenge-replay-stop','','text-button')+'</div>':''}
-   <div class="challenge-layout${picture?'':' is-solo'}">
+   <div class="challenge-layout${picture?'':' is-solo'}${artInTargets.has(task.id)?' art-in-targets':''}">
      ${picture?'<aside class="challenge-card challenge-observation" aria-label="관찰 자료">'+picture+'</aside>':''}
      <div class="challenge-board challenge-card">
        <div class="challenge-board-heading"><nav class="challenge-progress" aria-label="현재 활동의 문제">${problems}</nav></div>
@@ -233,6 +246,7 @@ function scheduleAutoAdvance(ctx,n,step,route){
 export function handleChallenge(ctx){
  const {action,value,state:s,save,render,feedback,navigate}=ctx;
  if(action!=='challenge-check')cancelAutoAdvance();
+ shake=null;
  const base=/^s([1-5])b$/.exec(s.route);
  if(action==='complete'&&base&&baseStageValid(s,+base[1])&&areaReasonOk(s,+base[1])){save();ctx.sound?.('ding');navigate('s'+base[1]+'c');feedback(stageRecap(s,+base[1]),true);return true;}
  if(!action.startsWith('challenge-'))return false;
@@ -291,7 +305,9 @@ export function handleChallenge(ctx){
   if(!['sort','match'].includes(task.type)||!task.bins.some(bin=>bin.id===value))return true;
   const item=action==='challenge-drop'?ctx.itemId:activeItem(task,r.answers[task.id],key);
   if(!task.items.some(candidate=>candidate.id===item)){feedback('고칠 카드를 골라 주세요.');return true;}
-  r.answers[task.id]={...r.answers[task.id],[item]:value};selected.delete(key);changed=true;
+  const next={...r.answers[task.id],[item]:value};
+  if(task.type==='match')for(const other of Object.keys(next))if(other!==item&&next[other]===value)delete next[other];
+  r.answers[task.id]=next;selected.delete(key);changed=true;
  }
  function check(){
   if(correctResponse(task,r.answers[task.id])){
@@ -300,7 +316,7 @@ export function handleChallenge(ctx){
    errors.delete(key);fails.delete(key);ruledOut.delete(key);return true;
   }
   firstTryMark(r,task.id,false);
-  errors.add(key);fails.set(key,(fails.get(key)??0)+1);miss(s,n,step,fails.get(key));
+  errors.add(key);fails.set(key,(fails.get(key)??0)+1);miss(s,n,step,fails.get(key));shake=key;
   if(['choice','multi'].includes(task.type))ruledOut.set(key,new Set([...(ruledOut.get(key)??[]),...(mistakeHint(task,r.answers[task.id],fails.get(key))?.wrong??[])]));
   return false;
  }

@@ -27,6 +27,7 @@ import './upgrade-challenge.css';
 import './upgrade-lab.css';
 import './upgrade-coast.css';
 import './upgrade-tide.css';
+import './upgrade-flat.css';
 // 저사양 기기(메모리 4GB 이하 또는 코어 4개 이하)는 넓은 면의 흐림(backdrop-filter)을 끄고 불투명 면을 쓴다(glass-ui.css `.lite-glass`).
 if((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4))document.documentElement.classList.add('lite-glass');
 const loadConcepts = () => import('./concepts.js');
@@ -46,6 +47,7 @@ import { handleChallenge, mountChallenges, judgeWalk, walkPlanLabel } from './ch
 import { teacherSummary } from './achievement.js';
 import './achievement.css';
 import { tideShot, tideShotAt } from './upgrade-tide.js';
+import { lensRect, lensLand } from './upgrade-flat.js';
 import { mountActivityFlow, startActivityHeating, stageGuide, stageMistake, featureMistake, linkMistake, predictAsk, setPrediction } from './activity-flow.js';
 let cleanupActivityFlow;
 // 4장 적용 문제의 3D 탐사길 걷기 창. 필요할 때만 불러오고, 열 수 없으면 기존 고르기 화면으로 바꾼다.
@@ -585,11 +587,11 @@ document.addEventListener('click',async e=>{
     feedback(messages[result]||'서로 다른 물 높이를 A와 B 사진에 담아요.');return;
   }
   if(action==='marker'){const line=app.querySelector('[data-compare]');if(line)line.value=value==='pole'?68:34;if(!d.markers.includes(value))d.markers.push(value);save();render();return;}
-  if(action==='creature'){sound('scan');d.selected=value;save();render();return;}
+  if(action==='creature'){sound('scan');const from=lensRect(app);d.selected=value;save();render();lensLand(app,from);return;}
   // 흔적을 보고 한 예상은 맞든 틀리든 받아 주고 생물을 보여 준다(저장하지 않음).
   if(action==='predict'){if(setPrediction(state,value)){sound('reveal');render();}return;}
-  if(action==='trace-guess'){if(!creatures.some(c=>c.id===value)||!d.selected)return;local.traceGuess={...local.traceGuess,[d.selected]:value};local.guessAt=performance.now();render();sound('reveal');return;}
-  if(action==='observe-feature'){const creature=creatures.find(c=>c.id===button.dataset.creature);if(!creature||d.selected!==creature.id)return;if(performance.now()-(local.guessAt??-1e9)<450)return;const id=creature.id;if(d.features[id]===value&&(value!==creature.feature||d.found.includes(id)))return;d.features[id]=value;if(value!==creature.feature){d.found=d.found.filter(found=>found!==id);state.revised++;const missed=[...(local.featureMissed?.[id]??[]),value];local.featureMissed={...local.featureMissed,[id]:missed};noteMiss(state,'5a',missed.length);save();render();feedback(featureMistake(id,missed.length));return;}if(!d.found.includes(id))d.found.push(id);save();render();feedback(d.found.length===3?`${creature.name}까지 세 생물을 모두 도감에 적었어!`:`${creature.name}: ${creature.feature}. 도감에 적고 다른 흔적도 찾아봐.`,true);return;}
+  if(action==='trace-guess'){if(!creatures.some(c=>c.id===value)||!d.selected)return;local.traceGuess={...local.traceGuess,[d.selected]:value};local.guessAt=performance.now();render();lensLand(app,null,'just-revealed');sound('reveal');return;}
+  if(action==='observe-feature'){const creature=creatures.find(c=>c.id===button.dataset.creature);if(!creature||d.selected!==creature.id)return;if(performance.now()-(local.guessAt??-1e9)<450)return;const id=creature.id;if(d.features[id]===value&&(value!==creature.feature||d.found.includes(id)))return;d.features[id]=value;if(value!==creature.feature){d.found=d.found.filter(found=>found!==id);state.revised++;const missed=[...(local.featureMissed?.[id]??[]),value];local.featureMissed={...local.featureMissed,[id]:missed};noteMiss(state,'5a',missed.length);save();render();feedback(featureMistake(id,missed.length));return;}if(!d.found.includes(id))d.found.push(id);save();render();lensLand(app,null,'just-recorded');feedback(d.found.length===3?`${creature.name}까지 세 생물을 모두 도감에 적었어!`:`${creature.name}: ${creature.feature}. 도감에 적고 다른 흔적도 찾아봐.`,true);return;}
   if(action==='complete'){
     if(!aReady(state,n)){feedback('연습 화면이야. 앞의 관찰을 완료해야 실제 증거로 저장할 수 있어.');return;}
     // 1장 비교는 틀려도 정답을 한 번 반짝여 보여 주고 도전으로 넘어간다.

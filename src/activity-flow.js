@@ -92,7 +92,7 @@ export function stageGuide(state) {
   if(route==='s5a') {
     if(d.selected&&!d.found.includes(d.selected))return ['그림에서 보이는 특징을 직접 골라요.','[data-action="observe-feature"]'];
     const next=creatures.find(c=>!d.found.includes(c.id));
-    if(next)return ['돋보기 표시를 눌러 흔적을 가까이 봐요.',`[data-action="creature"][data-value="${next.id}"]`];
+    if(next)return ['돋보기를 흔적 위로 끌거나 돋보기 표시를 눌러 가까이 봐요.',`[data-action="creature"][data-value="${next.id}"]`];
   }
   if(route==='s5b') {
     if(!d.value)return ['도감을 보고 갯벌을 설명하는 보기를 골라요.',choice('value')];

@@ -4,6 +4,7 @@ import { icon } from './icons.js';
 import { mountTide, setWipe, showTideTime } from './upgrade-tide.js';
 import { syncLabStation } from './upgrade-lab.js';
 import { mountAreaPaint } from './upgrade-earth.js';
+import { lensPeek, lensRect, lensLand } from './upgrade-flat.js';
 
 // Pointer Events support pen, mouse and touch; a short press still uses the
 // existing two-tap/keyboard path. No learning credit is awarded by animation.
@@ -62,7 +63,7 @@ export function mountInteractions(app,ctx){
   }else if(drag.lens){
    const area=drag.lens.closest('.mudflat-view'),box=area.getBoundingClientRect(),x=Math.max(8,Math.min(92,(e.clientX-box.left)/box.width*100)),y=Math.max(15,Math.min(85,(e.clientY-box.top)/box.height*100));
    drag.lens.style.left=`${x}%`;drag.lens.style.top=`${y}%`;drag.lens.style.backgroundPosition=`${x}% ${y}%`;drag.near=creatures.find(c=>Math.hypot(c.x-x,(c.y-y)*box.height/box.width)<13);
-   drag.lens.classList.toggle('has-trace',!!drag.near);
+   lensPeek(drag.lens,drag.near,d.found);
   }
  });
  function end(e,cancelled=false){
@@ -74,7 +75,8 @@ export function mountInteractions(app,ctx){
     handleChallenge({...ctx,action:'challenge-drop',value:bin.dataset.value,itemId:old.source.dataset.challengeItem});
    }else if(old.source.dataset.action==='challenge-order'&&bin.classList.contains('challenge-sequence')){handleChallenge({...ctx,action:'challenge-order',value:old.source.dataset.value});}
   }else if(old.coast){save();sound('scan');}
-  else if(old.near){d.selected=old.near.id;save();render();sound('scan');}
+  else if(old.near){const from=lensRect(app);d.selected=old.near.id;save();render();lensLand(app,from);sound('scan');}
+  else if(old.lens&&d.selected){const from=lensRect(app);render();lensLand(app,from);}   // 빈 곳에 놓으면 고른 흔적으로 돌아온다
  }
  on(app,'pointerup',end);on(app,'pointercancel',e=>end(e,true));on(app,'lostpointercapture',e=>end(e,true));
  return ()=>{listeners.forEach(fn=>fn());ghost?.remove();drag=null;};

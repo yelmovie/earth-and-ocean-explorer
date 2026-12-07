@@ -48,3 +48,9 @@ test('the lab guide tells how to handle the bench, not which value to pick', () 
   Object.assign(state.drafts[2], { heatSea: 1, prediction: 'same', prepared: true }); state.route = 's2b';
   assert.deepEqual(stageGuide(state), ['가열판 다이얼을 돌려 두 그릇을 함께 가열해요.', '[data-action="heat"]']);
 });
+
+test('the bench marks matched amount and heat, and whether it has been heated', () => {
+  assert.match(labBench(draft(), 'set'), /data-heated="false">/);
+  assert.match(labBench(draft({ sea: 40 }), 'set'), /data-heated="false" data-same-level>/);
+  assert.match(labBench(draft({ sea: 40, heatSea: 1, heated: true }), 'heat'), /data-heated="true" data-same-level data-same-heat>/);
+});

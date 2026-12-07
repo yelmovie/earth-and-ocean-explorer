@@ -25,6 +25,7 @@ import './upgrade-earth.css';
 import './activity-polish.css';
 import './upgrade-challenge.css';
 import './upgrade-lab.css';
+import { labMistake } from './upgrade-lab.js';
 import './upgrade-coast.css';
 import './upgrade-tide.css';
 import './upgrade-flat.css';
@@ -601,7 +602,7 @@ document.addEventListener('click',async e=>{
       local.areaCheck=local.areaFails>=2?wrong:[];save();render();feedback(stageMistake(state,1,local.areaFails));if(!wrong.length)openWrongStep(1);return;
     }
     if(n===1&&!(baseStageValid(state,1)&&areaReasonOk(state,1))){if(local.areaReveal)return;state.revised++;local.areaCheck=[];noteMiss(state,'1b',3);local.areaReveal=revealArea(state.drafts[1]);save();render();feedback('정답을 보여 줄게. 반짝이는 칸과 질문이 고친 곳이야.');const route=state.route;setTimeout(()=>{if(state.route===route)navigate('s1c');},matchMedia('(prefers-reduced-motion: reduce)').matches?1500:3200);return;}
-    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;local.stageFails=(local.stageFails??0)+1;noteMiss(state,n+state.route.at(-1),local.stageFails);save();feedback(stageMistake(state,n,local.stageFails));openWrongStep(n);return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
+    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;local.stageFails=(local.stageFails??0)+1;noteMiss(state,n+state.route.at(-1),local.stageFails);save();feedback(stageMistake(state,n,local.stageFails));openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
   }
   if(action==='case'){clearTimeout(linkTimer);if(selectFinalCase(state,+value)){save();render();}return;}
   if(action==='link-stage'){state.finalDraft.stage=+value;save();render();autoLink();return;}

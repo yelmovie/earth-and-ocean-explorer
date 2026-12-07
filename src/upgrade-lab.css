@@ -164,6 +164,20 @@
 #app .lab-lens i:nth-child(3) { --x: 64%; --b: 22%; }
 @keyframes lab-lens { from { scale: .2; opacity: 0; } }
 
+/* ---------- 조작 반응(2026-12-07 학생 플레이 다듬기) ---------- */
+/* 두 물의 양(세기)이 같아지면 그 읽기 칸이 초록으로 바뀌고 물 높이 점선이 실선이 된다. */
+#app .lab-bench[data-same-level] .lab-readout b, #app .lab-bench[data-same-heat] .lab-readout [data-lab-heat] { padding: 0 8px; border-radius: 99px; background: #d4f1e3; color: #0b6a4c; }
+#app .lab-bench[data-same-heat] .lab-readout b + span::before { content: none; }
+#app .lab-bench[data-same-level] .lab-reach::before { border-top-style: solid; opacity: 1; }
+/* 가열하기 전에는 물음 띠를 흐리게 해 다이얼에 먼저 눈이 가게 한다(눌러도 된다). */
+#app #main .learning .activity[data-chapter="2"]:has(.lab-heat[data-heated="false"]) .lab-ask { opacity: .55; transition: opacity .3s; }
+/* 틀리면 고른 보기만 흔들고, 다시 볼 곳을 빛낸다. */
+#app #main .learning .lab-ask .choice.lab-shake { animation: lab-shake .45s ease-in-out; }
+#app #main .learning .lab :is(button, .lab-lens).lab-look { box-shadow: 0 0 0 4px #ffcf3d, 0 0 18px #ffcf3dcc; animation: lab-look .9s ease-in-out infinite alternate; }
+#app #main .learning .lab .lab-lens.lab-look { animation: lab-lens .5s cubic-bezier(.3, 1.4, .5, 1) both, lab-look .9s ease-in-out .5s infinite alternate; }
+@keyframes lab-shake { 20%, 60% { translate: -7px 0; } 40%, 80% { translate: 7px 0; } }
+@keyframes lab-look { from { box-shadow: 0 0 0 3px #ffcf3d, 0 0 8px #ffcf3d99; } to { box-shadow: 0 0 0 7px #ffcf3d, 0 0 24px #ffcf3dcc; } }
+
 /* ---------- 화면이 낮거나 좁을 때 ---------- */
 @container (max-width: 620px) { #app .lab-lamps { display: none; } #app .lab-body { padding-inline: 2%; } }
 @media (max-height: 620px) and (min-width: 700px) {
@@ -201,7 +215,7 @@
   #app #main .learning .lab-name { margin-bottom: calc(var(--s) * .03 + 2px); font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #app :is(.lab-bubbles i, .lab-steam i, .lab-surface, .lab-grip, .lab-knob, .lab-lens), #app .lab-crust::after { animation: none !important; }
+  #app :is(.lab-bubbles i, .lab-steam i, .lab-surface, .lab-grip, .lab-knob, .lab-lens, .lab-shake, .lab-look), #app .lab-crust::after { animation: none !important; }
   #app .playback-heating .lab-bubbles i { opacity: .8; bottom: var(--x); }
   #app :is(.playback-heating, .lab-after) .lab-steam i { opacity: .5; translate: 0 -40%; }
 }

@@ -45,7 +45,24 @@ function station(key, name, d, mode) {
 
 // mode: 'set'(s2a, 물 양·세기 맞추기) · 'heat'(s2b 가열 전) · 'after'(s2b 가열 후)
 export function labBench(d, mode) {
-  return `<div class="lab-bench lab-${mode}" id="experiment-visual">${station('fresh', '육지의 물', d, mode)}${station('sea', '바닷물', d, mode)}</div>`;
+  return `<div class="lab-bench lab-${mode}" id="experiment-visual" data-heated="${Boolean(d.heated)}"${evenMarks(d.fresh === d.sea, d.heatFresh === d.heatSea)}>${station('fresh', '육지의 물', d, mode)}${station('sea', '바닷물', d, mode)}</div>`;
+}
+
+// 두 물의 양·세기가 같아지면 읽기 칸이 초록으로 맞았다는 표시를 한다(어느 값으로 맞출지는 정하지 않는다).
+const evenMarks = (level, heat) => `${level ? ' data-same-level' : ''}${heat ? ' data-same-heat' : ''}`;
+function markEven(bench) {
+  const v = f => bench.querySelector(`input[data-field="${f}"]`)?.value;
+  bench.toggleAttribute('data-same-level', v('fresh') === v('sea'));
+  bench.toggleAttribute('data-same-heat', v('heatFresh') === v('heatSea'));
+}
+// 비교(s2b)에서 틀린 설명을 냈을 때: 고른 보기만 흔들고, 다시 볼 곳(바닥 돋보기 또는 가열 전·후 단추)을 빛낸다. 정답 보기는 건드리지 않는다.
+export function labMistake(app, d) {
+  const residue = d.residue !== 'sea', field = residue ? 'residue' : 'reason';
+  const look = residue ? (d.view === 'after' ? '.lab-lens' : '[data-action="experiment-view"][data-value="after"]') : '[data-action="experiment-view"][data-value="before"]';
+  app.querySelectorAll('.lab-shake, .lab-look').forEach(el => el.classList.remove('lab-shake', 'lab-look'));
+  const picked = app.querySelector(`[data-field="${field}"].selected`);
+  if (picked) { void picked.offsetWidth; picked.classList.add('lab-shake'); }
+  app.querySelectorAll(look).forEach(el => el.classList.add('lab-look'));
 }
 
 // 숨은 입력의 값이 바뀌면(끌기·키보드·자동재생) 그림과 읽기 칸을 맞춘다.
@@ -55,6 +72,7 @@ export function syncLabStation(input) {
   input.setAttribute('aria-valuetext', text);
   if (heat) el.dataset.heat = input.value; else if (!el.classList.contains('is-dragging')) el.style.setProperty('--level', input.value);
   const out = el.querySelector(heat ? '[data-lab-heat]' : '[data-lab-amount]'); if (out) out.textContent = text;
+  markEven(el.closest('.lab-bench'));
 }
 
 let drag = null, blockClick = 0;

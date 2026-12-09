@@ -150,18 +150,11 @@
 #app .lab-salt { position: absolute; left: 3%; bottom: 6%; width: 94%; height: auto; filter: drop-shadow(0 2px 2px #6f8ea340) brightness(1.04); }
 #app .lab-after .lab-crust::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, #fff 0 1.5px, #0000 2.5px) 18% 40% / 34% 50% repeat; animation: lab-glint 1.8s ease-in-out infinite alternate; }
 @keyframes lab-glint { from { opacity: .15; } to { opacity: .9; } }
-/* 육지의 물: 흰 점이 아주 조금만 남는다. */
-#app .lab-specks i { position: absolute; bottom: var(--b, 3%); left: var(--x, 30%); width: max(3px, calc(var(--s) * .012)); aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: 0 0 2px #9db4c2; opacity: clamp(0, (var(--boil) - .7) * 3, .85); }
-#app .lab-specks i:nth-child(2) { --x: 52%; --b: 5%; }
-#app .lab-specks i:nth-child(3) { --x: 68%; --b: 2%; }
 #app .lab-after { --boil: 1; }
 /* 가열 후: 비커 바닥을 크게 보여 주는 돋보기. 무엇이 얼마나 남았는지는 눈으로 견준다. */
 #app .lab-lens { position: absolute; z-index: 6; left: calc(var(--s) * -.2); top: 16%; width: calc(var(--s) * .36); aspect-ratio: 1; border-radius: 50%; border: max(3px, calc(var(--s) * .014)) solid #2f5560; background: radial-gradient(circle at 50% 120%, #d8ecf2 0 48%, #b7d6e0 49% 56%, #6fa3b4 57% 100%); box-shadow: 0 4px 12px #123f4b59, inset 0 0 0 3px #ffffff80; overflow: visible; animation: lab-lens .5s cubic-bezier(.3, 1.4, .5, 1) both; }
 #app .lab-lens::after { content: ''; position: absolute; left: 78%; top: 84%; width: 12%; height: 44%; border-radius: 99px; background: #2f5560; rotate: -42deg; transform-origin: 50% 0; z-index: -1; }
 #app .lab-lens .lab-salt { left: 7%; bottom: 20%; width: 86%; }
-#app .lab-lens i { position: absolute; left: var(--x, 30%); bottom: var(--b, 24%); width: max(4px, calc(var(--s) * .02)); aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: 0 0 2px #7f9aa8; }
-#app .lab-lens i:nth-child(2) { --x: 50%; --b: 27%; }
-#app .lab-lens i:nth-child(3) { --x: 64%; --b: 22%; }
 @keyframes lab-lens { from { scale: .2; opacity: 0; } }
 
 /* ---------- 조작 반응(2026-12-07 학생 플레이 다듬기) ---------- */

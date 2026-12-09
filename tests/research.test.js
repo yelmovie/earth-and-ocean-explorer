@@ -58,8 +58,8 @@ test('content revisions preserve recorded character lines and final answer keys'
   assert.deepEqual(finalCases.map(item => item.answer), [1, 2, 0, 1, 2]);
   assert.match(finalCases[1].problem, /육지의 물과 바닷물/);
   const unknownWater = challenges[2].find(task => task.id === 'unknown-water');
-  assert.match(unknownWater.prompt, /같은 양.*같은 조건.*모두 증발/);
-  assert.match(unknownWater.options.find(option => option.id === unknownWater.answer).label, /수 있어요/);
+  assert.match(unknownWater.prompt, /염전.*바닷물.*증발/);
+  assert.match(unknownWater.options.find(option => option.id === unknownWater.answer).label, /녹아 있던 소금/);
   const outgoing = challenges[4].find(task => task.id === 'outgoing-proof');
   assert.match(outgoing.prompt, /A 12:00보다 B 18:00/);
   assert.match(outgoing.why, /썰물/);

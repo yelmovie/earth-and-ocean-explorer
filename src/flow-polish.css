@@ -228,14 +228,19 @@
   user-select: none;
 }
 #app .challenge-page :is(.lab-model-ticks, .lab-model-glass b) { z-index: 3; }
+/* 가열판(2026-12-09): 비커보다 넓은 받침이 되게 비커와 한 틀(.lab-model-glass) 안에 둔다. 틀 폭 = 가열판 폭, 비커는 그 76%.
+   생김새는 실험 활동의 가열판(upgrade-lab.css의 .lab-hot·.lab-body·.lab-knob)을 그대로 쓰고, 크기 기준(--s)만 가열판 폭에 맞춘다. */
+#app .challenge-page .lab-model-beaker { position: absolute; z-index: 2; top: 0; left: 12%; width: 76%; aspect-ratio: 383 / 520; }
 #app .challenge-page .lab-model-plate {
-  height: auto;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
+  position: absolute; z-index: 1; left: 0; bottom: 0; width: 100%; height: auto; margin: 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none; container-type: inline-size;
 }
-#app .challenge-page .lab-model-plate img { display: block; width: 100%; height: auto; pointer-events: none; }
+#app .challenge-page .lab-model-plate > div { --s: 125cqw; --rest: -40deg; --glow: .3; padding-bottom: 5px; }
+#app .challenge-page .lab-model-plate[data-heat="2"] > div { --rest: 40deg; --glow: .85; }
+#app .challenge-page .lab-model-plate .lab-body { height: calc(var(--s) * .2); }
+#app .challenge-page .lab-model-dial { display: grid; place-items: center; width: calc(var(--s) * .15); aspect-ratio: 1; }
+/* 작은 화면의 가열판에는 14px 글자가 들어가지 않는다. 다이얼만 남긴다(세기는 아래 글로도 읽힌다). 표시등은 upgrade-lab.css가 좁은 칸에서 이미 감춘다. */
+@container (max-width: 170px) { #app .challenge-page .lab-model-plate .lab-mark { display: none; } }
 
 /* 장마다 다른 그림 배지와 인증서 인장. 받은 배지는 컬러, 아직 받지 않은 배지는 흐리게. */
 .chapter-reward .chapter-badge-art {
@@ -278,12 +283,8 @@
   #app .certificate-seal { width: 60px; height: 60px; margin: 4px auto; }
   #app .certificate-evidence img { width: 22px; height: 22px; }
 }
-#app .challenge-page .lab-model-plate { width: min(96px, 74%); margin: -6px auto 0; }
-@media (max-height: 560px), (max-width: 600px) {
-  #app .challenge-page .lab-model-plate { width: min(64px, 60%); }
-}
-/* 비커 그림이 찌그러지지 않도록 칸을 그림 비율로 고정하고, 높이는 기존 반응형 규칙을 따른다. */
-#app .challenge-page .lab-model-glass { width: auto; max-width: 100%; aspect-ratio: 383 / 520; }
+/* 비커와 가열판이 찌그러지지 않도록 틀을 둘을 합친 비율로 고정하고, 크기는 기존 반응형 규칙을 따른다. */
+#app .challenge-page .lab-model-glass { width: auto; max-width: 100%; aspect-ratio: 100 / 138; }
 /* 「다시 고르기」 14px 글자 대신 되돌리기 그림(읽기용 이름은 버튼 aria-label에 있다). */
 #app #main .learning .feature-chip small.chip-redo { display: inline-grid; place-items: center; text-decoration: none; }
 #app #main .learning .feature-chip small.chip-redo .ui-icon { width: 22px; height: 22px; }

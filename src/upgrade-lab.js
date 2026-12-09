@@ -19,7 +19,7 @@ function station(key, name, d, mode) {
     ? `<span class="lab-mark" aria-hidden="true">약</span><span class="lab-dial"><span class="lab-knob" aria-hidden="true"></span><input class="lab-input" type="range" data-field="${heatKey}" data-lab-drag="dial" aria-label="${name} 가열 세기" aria-valuetext="${HEAT_LABEL[heat]}" min="1" max="2" step="1" value="${heat}"></span><span class="lab-mark" aria-hidden="true">세</span>`
     : `<span class="lab-mark" aria-hidden="true">끔</span><button type="button" class="lab-dial" data-action="heat" data-value="${key}" data-lab-drag="heat" aria-label="${name} 가열판 다이얼을 돌려 ${d.heated ? '다시 가열하기' : '가열하기'}"><span class="lab-knob" aria-hidden="true"></span></button><span class="lab-mark" aria-hidden="true">켬</span>`;
   // 가열 뒤 글자로 답을 말하지 않는다. 눈으로 보는 것과 같은 관찰만 화면 낭독용으로 적는다.
-  const seen = sea ? '물이 모두 날아갔고, 바닥에 흰 알갱이가 두껍게 쌓여 있음' : '물이 모두 날아갔고, 바닥에 흰 점이 아주 조금 보임';
+  const seen = sea ? '물이 모두 날아갔고, 바닥에 흰 알갱이가 두껍게 쌓여 있음' : '물이 모두 날아갔고, 바닥에 눈에 띄는 것이 없음';
   const readout = after
     ? `<output class="lab-readout">가열 후</output><p class="sr-only">${seen}</p>`
     : `<output class="lab-readout"><b data-lab-amount>${amount} mL</b><span data-lab-heat>${HEAT_LABEL[heat]}</span></output>`;
@@ -29,11 +29,11 @@ function station(key, name, d, mode) {
       <span class="lab-steam" aria-hidden="true">${many(7)}</span>
       <div class="lab-fill" aria-hidden="true">
         <div class="lab-water"><i class="lab-surface"></i><span class="lab-bubbles">${many(11)}</span></div>
-        ${sea ? `<span class="lab-rings">${many(3)}</span><span class="lab-crust">${picture('lab-salt', 'lab-salt')}</span>` : `<span class="lab-specks">${many(3)}</span>`}
+        ${sea ? `<span class="lab-rings">${many(3)}</span><span class="lab-crust">${picture('lab-salt', 'lab-salt')}</span>` : ''}
         <span class="lab-scale">${[60, 40, 20].map(v => `<i style="--at:${v}">${v}</i>`).join('')}</span><span class="lab-unit">mL</span>
       </div>
       ${picture('lab-beaker', 'lab-beaker')}
-      ${level}${after ? `<span class="lab-lens" aria-hidden="true">${sea ? picture('lab-salt', 'lab-salt') : many(3)}</span>` : ''}
+      ${level}${after ? `<span class="lab-lens" aria-hidden="true">${sea ? picture('lab-salt', 'lab-salt') : ''}</span>` : ''}
     </div>
     <div class="lab-plate">
       <span class="lab-hot" aria-hidden="true"></span>

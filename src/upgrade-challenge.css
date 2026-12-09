@@ -406,7 +406,7 @@
   #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-observation:has(.challenge-scene) { justify-self: center; --scene-w: calc(36cqh * 4 / 3); }
   #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-observation:not(:has(.challenge-scene)) { height: 42cqh; }
   /* 비커는 폭으로 크기가 정해진다. 위 칸 높이에 들어가는 폭으로 묶는다 */
-  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .lab-model-glass { width: min(100%, calc((42cqh - 190px) * 383 / 520)); }
+  #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .lab-model-glass { width: min(100%, calc((42cqh - 146px) * 100 / 138)); }
   #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-observation .challenge-creatures figure > div { height: min(380px, calc(42cqh - 104px)); }
   #app #main .learning.challenge-page .challenge-layout:has(.challenge-play):has(.challenge-scene) .challenge-board { align-self: start; min-height: 0; }
   #app #main .learning.challenge-page .challenge-layout:has(.challenge-play) .challenge-board { align-self: start; }
@@ -571,7 +571,7 @@
   #app #main .learning.challenge-page .challenge-layout:has(.play-pick):has(.challenge-lab):not(.is-solo) { grid-template-rows: minmax(0, .66fr) minmax(0, 1fr); }
   #app #main .learning.challenge-page .challenge-layout:has(.play-pick) .challenge-lab .visual-caption { display: none; }
   /* 비커는 폭으로 크기가 정해진다. 그림 줄 높이(약 39cqh)에서 이름·가열판·가열 세기 글자를 뺀 높이에 맞춘다 */
-  #app #main .learning.challenge-page .challenge-layout:has(.play-pick) .lab-model-glass { width: min(100%, calc((39cqh - 116px) * 383 / 520)); }
+  #app #main .learning.challenge-page .challenge-layout:has(.play-pick) .lab-model-glass { width: min(100%, calc((39cqh - 89px) * 100 / 138)); }
   /* 친구의 지도: 띠 모양으로 잘리지 않게 지도 전체(2:1)를 그림 줄 높이에 맞춘다. 핀도 제자리에 온다 */
   #app #main .learning.challenge-page .challenge-layout:has(.play-pick):has(.friend-map):not(.is-solo) { grid-template-rows: minmax(0, .5fr) minmax(0, 1fr); }
   #app #main .learning.challenge-page .challenge-layout:has(.play-pick) .friend-map-inner { width: min(100%, calc((33cqh - 78px) * 2)); max-height: none; }

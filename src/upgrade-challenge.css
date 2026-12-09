@@ -667,3 +667,15 @@
   /* 문제판을 넓게 쓰는 화면이라 설명 글씨를 키워 빈 카드 면을 줄인다 */
   #app #main .learning .art-in-targets .play-link .link-card { font-size: max(var(--reading-size), min(2vw, 26px)); }
 }
+@media (min-width: 700px) and (min-height: 621px) and (orientation: landscape) {
+  /* 2026-12-09 그림이 칸 안으로 옮겨 간 분류(같은 바위의 모습): 위쪽 띠 그림은 가로로 길게 잘려 물 높이가 안 보였다.
+     바구니 왼쪽에 그림을 크게 두고 오른쪽에 카드를 담는다. 아직 안 담은 카드는 두 바구니 사이 아래에 모아 어느 바구니 것도 아니게 보인다
+     세로 화면은 바구니가 좁아 그림이 길쭉하게 잘리므로 위쪽 그림 배치를 그대로 쓴다 */
+  #app #main .learning.challenge-page .challenge-layout.art-in-targets .play-sort { --photo-w: 46%; --bin-h: clamp(190px, 42cqh, 280px); grid-template-rows: 0 repeat(var(--bin-rows), auto) minmax(0, 1fr); }
+  /* 카드가 남아 있는 동안은 더미 두 줄 자리를 지켜, 카드를 담을 때마다 바구니가 위아래로 움직이지 않게 한다 */
+  #app #main .learning.challenge-page .challenge-layout.art-in-targets .play-sort:has(.sort-card:not(.placed)) { grid-template-rows: 0 repeat(var(--bin-rows), auto) minmax(0, 1fr) repeat(2, minmax(56px, auto)); }
+  #app #main .learning.challenge-page .challenge-layout.art-in-targets .play-sort .sort-bin { display: grid; grid-template-columns: var(--photo-w) minmax(0, 1fr); justify-items: center; align-items: start; min-height: var(--bin-h); }
+  #app #main .learning.challenge-page .challenge-layout.art-in-targets .play-sort .sort-bin .target-photo { inset: 6px auto auto 6px; width: calc(var(--photo-w) - 8px); height: calc(var(--bin-h) - 18px); } /* 바구니가 길어져도 그림 크기는 그대로: 길쭉해지면 바위와 기둥이 잘린다 */
+  #app #main .learning.challenge-page .challenge-layout.art-in-targets .play-sort .sort-card.placed { margin-inline: calc(var(--photo-w) + 6px) 10px; }
+  #app #main .learning.challenge-page .challenge-layout.art-in-targets .play-sort .sort-card:not(.placed) { margin-inline: calc((2 - var(--c)) * 34%) calc((var(--c) - 1) * 34%); }
+}

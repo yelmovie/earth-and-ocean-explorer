@@ -102,7 +102,9 @@
 
 /* ── 선 잇기 ── */
 #app #main .learning .play-link {
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  /* 설명 카드는 글 길이만큼만 차지하고, 남는 폭은 가운데 선 긋는 자리가 된다 */
+  grid-template-columns: fit-content(56%) minmax(0, 28%);
+  justify-content: space-between;
   column-gap: clamp(40px, 11%, 110px);
   align-items: stretch;
 }
@@ -662,4 +664,6 @@
   #app #main .learning.challenge-page .challenge-layout.art-in-targets .challenge-board { align-self: center; }
   #app #main .learning.challenge-page .challenge-layout.art-in-targets .challenge-board:has(.play-link) { align-self: stretch; }
   #app #main .learning .art-in-targets .play-link :is(.link-from, .link-to) { grid-auto-rows: minmax(64px, 190px); align-content: center; }
+  /* 문제판을 넓게 쓰는 화면이라 설명 글씨를 키워 빈 카드 면을 줄인다 */
+  #app #main .learning .art-in-targets .play-link .link-card { font-size: max(var(--reading-size), min(2vw, 26px)); }
 }

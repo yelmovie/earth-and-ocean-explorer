@@ -212,7 +212,7 @@ export function report(s) {
     const subject=icon(evidenceIcons[c.id-1],'evidence-symbol');
     const artwork=photos
       ? `<span class="evidence-art evidence-collage" aria-hidden="true">${terrains.map(t=>`<span style="${coastPhotoStyle(t,photos)}"></span>`).join('')}${subject}</span>`
-      : `<span class="evidence-art" aria-hidden="true" style="background-image:url('${asset(c.asset)}')">${subject}</span>`;
+      : `<span class="evidence-art" aria-hidden="true" style="background-image:url('${asset('illustrations/evidence-'+c.id)}')">${subject}</span>`;
     return `<button type="button" class="evidence-card" data-action="view-record" data-value="${c.id}" aria-haspopup="dialog">
       ${artwork}
       <span class="evidence-caption"><b>${c.evidence}</b>${icon('expand')}<small>${record?evidenceSummary(s,c.id):'예시 기록'}</small></span>
@@ -236,7 +236,7 @@ export function link(s,local) {
   const choices=shuffled(chapters,'link-evidence:'+i).map(x=>{
     const selected=local.linkStage===x.id;
     return `<button type="button" data-action="link-stage" data-value="${x.id}" aria-pressed="${selected}" class="${selected?'selected':''}">
-      <span class="evidence-thumbnail" aria-hidden="true" style="background-image:url('${asset(x.asset)}')">${icon(evidenceIcons[x.id-1],'evidence-symbol')}</span>
+      <span class="evidence-thumbnail" aria-hidden="true" style="background-image:url('${asset('illustrations/evidence-'+x.id)}')">${icon(evidenceIcons[x.id-1],'evidence-symbol')}</span>
       <b>${x.evidence}</b>
     </button>`;
   }).join('');

@@ -112,7 +112,9 @@ try {
         await click('challenge-finish');
         await page.locator('.chapter-reward[open]').waitFor();
         const next = chapter < 5 ? `s${chapter + 1}a` : 'report';
-        await page.locator(`[data-reward-route="${next}"]`).click();
+        await page.locator('[data-reward-route="hub"]').click();
+        await route('hub');
+        await page.goto(`${base}/#${next}`, { waitUntil: 'domcontentloaded' });
         await route(next);
       }
     }

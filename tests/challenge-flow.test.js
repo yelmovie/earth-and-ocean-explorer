@@ -106,7 +106,7 @@ test('invalid drag targets and unfinished replies cannot advance or create credi
  assert.deepEqual(run.calls.routes,[]);assert.deepEqual(run.calls.rewards,[]);
 });
 
-test('completed pages continue directly and a badge still requires original observation evidence',()=>{
+test('completed chapters return to the map and a badge still requires original observation evidence',()=>{
  const run=session();
  challenges[1].forEach((task,index)=>{run.visit(1,index);solve(run,task);});
  run.state.route='s1c';run.send('challenge-continue');assert.deepEqual(run.calls.routes,['s1d']);
@@ -125,7 +125,7 @@ test('completed pages continue directly and a badge still requires original obse
  run.send('challenge-finish');
  assert.deepEqual(run.calls.rewards,[1],'revisiting a completed chapter must not replay its reward');
  assert.deepEqual(run.calls.sounds.filter(name=>name==='reward'),['reward']);
- assert.equal(run.calls.routes.at(-1),'s2a','completed practice can continue to the next chapter');
+ assert.equal(run.calls.routes.at(-1),'hub','a completed chapter returns to the map, never straight into the next one');
  assert.deepEqual(run.state.evidence[1],evidence,'the first investigation record is preserved');
 });
 

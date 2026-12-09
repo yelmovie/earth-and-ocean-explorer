@@ -82,7 +82,8 @@ with sync_playwright() as p:
     assert page.locator('.chapter-reward video').count()==0
     if n==1:shot('reward-v3-1280.png')
     destination='s'+str(n+1)+'a' if n<5 else 'report'
-    click('reward-close',destination);route(destination)
+    click('reward-close','hub');route('hub')
+    page.goto(BASE+'/#'+destination,wait_until='domcontentloaded');route(destination)
   print('STAGE',n,'complete',flush=True)
  extensions(1)
  for n in range(2,6):

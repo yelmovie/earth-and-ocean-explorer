@@ -167,7 +167,7 @@ function challengeAdvance(s,n,step,tasks,task,solved,done){
   if(step==='c')return button('다음 · 적용하기 →','challenge-continue','',readyClass+' auto-advance');
   if(needsTideReview(s,n))return button('관찰 다시 하기 →','go','s4a',readyClass);
   if(!baseStageValid(s,n))return button(aReady(s,n)?'비교 이어 하기 →':'관찰 이어 하기 →','go','s'+n+(aReady(s,n)?'b':'a'),readyClass);
-  return button(s.completed.includes(n)?(n<5?'다음 탐사로 →':'최종 보고서로 →'):'탐사 배지 받기 →','challenge-finish','',readyClass);
+  return button(s.completed.includes(n)?'탐사 지도로 →':'탐사 배지 받기 →','challenge-finish','',readyClass);
  }
  if(!solved){
   // A saved answer from the previous version can still be confirmed once.
@@ -183,7 +183,7 @@ function successGuide(s,n,step){
  if(step==='c')return '도전 완료! 핵심 개념을 읽고 새 상황에 적용해요.';
  if(needsTideReview(s,n))return '적용 완료! 관찰에서 두 순간을 다시 골라요.';
  if(!baseStageValid(s,n))return '적용 완료! 앞의 '+(aReady(s,n)?'비교':'관찰')+'를 이어 가요.';
- if(s.completed.includes(n))return n<5?'이번 장 완료! 다음 탐사로를 눌러요.':'다섯 장 완료! 최종 보고서로를 눌러요.';
+ if(s.completed.includes(n))return (n<5?'이번 장 완료!':'다섯 장 완료!')+' 탐사 지도로를 눌러요.';
  return '적용 완료! 탐사 배지 받기를 눌러요.';
 }
 export function challengeScreen(s,n,step){
@@ -350,8 +350,8 @@ export function handleChallenge(ctx){
   if(replayOn(s,n,step))return true;
   if(needsTideReview(s,n)){feedback('1. 관찰에서 물이 한 방향으로 변하는 두 순간을 다시 골라요.');return true;}
   if(!baseStageValid(s,n)){feedback('앞선 관찰과 비교를 마치면 내 탐구 배지를 받을 수 있어요.');return true;}
-  if(researchReady(s,n)&&s.completed.includes(n)){navigate(n<5?'s'+(n+1)+'a':'report');return true;}
-  if(researchReady(s,n)&&completeStage(s,n)){save();ctx.sound?.('reward');ctx.finishChapter(n);}
+  if(researchReady(s,n)&&s.completed.includes(n)){navigate('hub');return true;}
+  if(researchReady(s,n)&&completeStage(s,n)){save();render();ctx.sound?.('reward');ctx.finishChapter(n);}
   return true;
  }
  return true;

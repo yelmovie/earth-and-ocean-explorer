@@ -74,6 +74,9 @@ async function holdPad(page, direction, until, timeout = 20000) {
 // 카드가 막 뜬 0.6초 동안은 카드 단추를 받지 않는다(걷던 손가락 연타 막기). 학생처럼 잠깐 본 뒤 누른다.
 const cardButton = async (page, name) => { await page.waitForTimeout(650); await page.locator(`dialog.tide-walk [data-tw-action="${name}"]`).click(); };
 const away = page => page.locator('dialog.tide-walk .tw-action[disabled]');
+// 부리가 그 노란 원 앞에 서 있다.
+const at = (page, id) => page.locator(`dialog.tide-walk[data-near="${id}"]`);
+const bookCount = page => page.locator('dialog.tide-walk [data-tw="count"]').textContent();
 // 다시 시작하면 시계가 06:00으로 돌아간다(다음 프레임에 그려진다).
 const restarted = page => page.waitForFunction(() => document.querySelector('dialog.tide-walk [data-tw="clock"]').textContent === '06:00' && document.querySelector('dialog.tide-walk .tw-card').hidden);
 const spotCardGone = page => page.waitForFunction(() => document.querySelector('dialog.tide-walk .tw-card')?.hidden);
@@ -93,6 +96,11 @@ try {
     assert.equal(await page.locator('dialog.tide-walk .tw-action').isVisible(), false, '노란 원 앞에 서기 전에는 살펴보기 버튼이 없다');
     assert.equal(await walk(page).getAttribute('data-step'), 'go');
     assert.equal(await clock(page), '06:00');
+    // 임무 문장과 빈 조사수첩 6칸이 처음부터 보인다. 임무는 안내판이 가르치는 것(경고 눈금)을 말하지 않는다.
+    const mission = await page.locator('dialog.tide-walk .tw-mission').textContent();
+    assert.match(mission, /조사수첩 재료 6가지/); assert.doesNotMatch(mission, /경고 눈금|안내판/);
+    assert.equal(await page.locator('dialog.tide-walk .tw-book [data-seen]').count(), 6); assert.equal(await bookCount(page), '0');
+    assert.equal(await page.locator('dialog.tide-walk .tw-seen').count(), 0, '이름표 대신 수첩을 쓴다');
     await page.screenshot({ path: path.join(out, 'walk-deck-1280.png') });
     await holdKey(page, 'ArrowRight', actionReady(page));
     assert.equal(await actionLabel(page), '살펴보기');
@@ -106,6 +114,8 @@ try {
     await page.screenshot({ path: path.join(out, 'walk-reed-1280.png') });
     await page.keyboard.press('Space'); await spotCardGone(page);
     assert.equal(await page.locator('dialog.tide-walk [data-seen="reed"].is-seen').count(), 1);
+    assert.equal(await bookCount(page), '1');
+    assert.match(await page.locator('dialog.tide-walk [data-seen="reed"]').getAttribute('aria-label'), /갈대: 수첩에 담았어요/);
     await holdKey(page, 'KeyA', page.locator('dialog.tide-walk .tw-result-card'));
     assert.match(await card(page).textContent(), /다시 살펴봐요/);
     assert.match(await card(page).textContent(), /내 예상\s*10:00쯤에 돌아오기/);
@@ -116,9 +126,11 @@ try {
     await page.screenshot({ path: path.join(out, 'walk-retry-1280.png') });
     note('키보드 · 안내판을 보지 않고 다녀옴 → 틀림, 기존 필드에 [0,3] 기록');
 
-    // ── 2. 화면 버튼으로 안내판을 보고 세 곳을 살펴본 뒤 돌아오면 맞다 ─────────────
+    // ── 2. 화면 버튼으로 안내판을 보고 수첩 6칸을 채운 뒤 돌아오면 맞다 ─────────────
     await cardButton(page, 'retry');
     await restarted(page);
+    assert.equal(await bookCount(page), '0', '다시 걸으면 수첩은 비운 채 시작한다');
+    assert.equal(await page.locator('dialog.tide-walk .tw-book .is-seen').count(), 0);
     await holdPad(page, 'left', actionReady(page));
     assert.equal(await actionLabel(page), '안내판 살펴보기');
     await page.locator('dialog.tide-walk .tw-action').click({ force: true });
@@ -130,21 +142,29 @@ try {
     await page.screenshot({ path: path.join(out, 'walk-board-1280.png') });
     const paused = await clock(page); await page.waitForTimeout(2600); assert.equal(await clock(page), paused, '카드가 떠 있는 동안 시계가 멈춘다');
     await cardButton(page, 'card-close');
-    for (const id of ['reed', 'crab', 'skipper']) {
-      await holdPad(page, 'right', away(page), 6000).catch(() => {});
-      await holdPad(page, 'right', actionReady(page));
+    const look = async id => {
       await page.locator('dialog.tide-walk .tw-action').click({ force: true });
       await page.locator('dialog.tide-walk .tw-spot-card').waitFor();
-      if (id === 'skipper') await page.screenshot({ path: path.join(out, 'walk-skipper-1280.png') });
+      if (['skipper', 'barnacle', 'gull'].includes(id)) await page.screenshot({ path: path.join(out, `walk-${id}-1280.png`) });
       await card(page).click(); await spotCardGone(page);
-      assert.equal(await page.locator(`dialog.tide-walk [data-seen="${id}"].is-seen`).count(), 1, `${id} 살펴봄`);
-    }
+      assert.equal(await page.locator(`dialog.tide-walk [data-seen="${id}"].is-seen`).count(), 1, `${id} 수첩에 담음`);
+    };
+    for (const id of ['reed', 'seablite', 'crab', 'skipper', 'barnacle']) { await holdPad(page, 'right', at(page, id)); await look(id); }
+    assert.equal(await bookCount(page), '5');
+    assert.match(await page.locator('dialog.tide-walk [data-tw="guide"]').textContent(), /하나가 남았어요/);
+    assert.doesNotMatch(await page.locator('dialog.tide-walk [data-tw="guide"]').textContent(), /돌아가|물이 들어/, '남은 하나를 어디서 찾을지만 말한다');
+    // 갈매기는 07:00에 데크 가까운 말뚝으로 내려앉는다. 돌아오는 길에 만난다.
+    await page.waitForFunction(() => document.querySelector('dialog.tide-walk [data-tw="clock"]').textContent >= '07:00');
+    await holdPad(page, 'left', at(page, 'gull')); await look('gull');
+    assert.equal(await bookCount(page), '6');
+    assert.equal(await page.locator('dialog.tide-walk .tw-book.is-full').count(), 1);
     const turned = await clock(page);
     await holdPad(page, 'left', page.locator('dialog.tide-walk .tw-result-card'));
     const text = await card(page).textContent();
-    assert.match(text, /안전하게 돌아왔어요/); assert.match(text, /핵심 개념/); assert.match(text, /어른과 함께/); assert.match(text, /내 예상.*실제/);
+    assert.match(text, /안전하게 돌아왔어요/); assert.match(text, /핵심 개념/); assert.match(text, /어른과 함께/); assert.match(text, /내 예상.*실제/); assert.match(text, /조사수첩 6 \/ 6/);
     // 결과 카드가 떠 있으면 같은 시각·생물 수를 보여 주는 HUD는 감춰져 한 번만 보인다.
     assert.equal(await page.locator('dialog.tide-walk .tw-guide').evaluate(el => getComputedStyle(el).visibility), 'hidden');
+    assert.deepEqual(await page.locator('dialog.tide-walk .tw-book').evaluate(el => [el, ...el.querySelectorAll('span')].map(x => getComputedStyle(x).visibility).filter(v => v !== 'hidden')), [], '수첩도 이름까지 함께 감춰진다');
     assert.equal(await page.locator('dialog.tide-walk .tw-instruments').evaluate(el => getComputedStyle(el).visibility), 'hidden');
     s = await saved(page);
     assert.deepEqual(s.research[4].answers['tide-safety'], ['0', '2']);
@@ -161,7 +181,7 @@ try {
     await walk(page).waitFor({ state: 'detached' });
     assert.equal(await page.locator('.challenge-why-card').count(), 1);
     assert.equal(await page.locator('[data-action="challenge-answer"][aria-pressed="true"]').count(), 2);
-    note('화면 버튼 · 안내판 확인 + 세 생물 + 제때 돌아옴 → 맞음, [0,2]와 solved 기록', `돌아선 시각 ${turned}`);
+    note('화면 버튼 · 안내판 확인 + 수첩 6칸 + 제때 돌아옴 → 맞음, [0,2]와 solved 기록', `돌아선 시각 ${turned}`);
 
     // 장 완료 기록도 기존 형식 그대로 남는다.
     await page.locator('.chapter-reward[open]').waitFor();
@@ -185,7 +205,8 @@ try {
       const found = [], rect = el => el.getBoundingClientRect(), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
       const root = document.querySelector('dialog.tide-walk'), pick = selector => [...root.querySelectorAll(selector)].filter(el => el.getClientRects().length);
       for (const el of pick('.tw-pad button,.tw-action,.tw-tools button')) { const r = rect(el); if (r.width < 52 || r.height < 52) found.push(`작은 버튼 ${el.getAttribute('aria-label') || el.textContent} ${Math.round(r.width)}x${Math.round(r.height)}`); if (!el.getAttribute('aria-label') && !el.textContent.trim()) found.push('이름 없는 버튼'); }
-      const blocks = pick('.tw-instruments,.tw-guide,.tw-tools,.tw-pad,.tw-action,.tw-note');
+      const blocks = pick('.tw-instruments,.tw-guide,.tw-tools,.tw-book,.tw-pad,.tw-action,.tw-note');
+      for (const el of pick('.tw-mission,.tw-book h2,.tw-book li span,.tw-guide p')) if (parseFloat(getComputedStyle(el).fontSize) < 14) found.push(`작은 글자 ${el.className}`);
       for (const el of blocks) { const r = rect(el); if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) found.push(`화면 밖 ${el.className}`); }
       for (let i = 0; i < blocks.length; i++) for (let j = i + 1; j < blocks.length; j++) if (hit(rect(blocks[i]), rect(blocks[j]))) found.push(`겹침 ${blocks[i].className} / ${blocks[j].className}`);
       const canvas = root.querySelector('canvas'); if (Math.abs(canvas.clientWidth - innerWidth) > 2 || Math.abs(canvas.clientHeight - innerHeight) > 2) found.push('캔버스가 화면을 채우지 않음');
@@ -204,7 +225,7 @@ try {
     await actionReady(page).waitFor();   // 카드가 닫히면 안내판 앞에서 다시 살펴볼 수 있다.
     await holdKey(page, 'ArrowRight', away(page)); await holdKey(page, 'ArrowRight', actionReady(page)); await page.keyboard.press('Space');
     await page.locator('dialog.tide-walk .tw-spot-card').waitFor();
-    const covered = await page.evaluate(() => { const rect = el => el.getBoundingClientRect(), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1, root = document.querySelector('dialog.tide-walk'), cardRect = rect(root.querySelector('.tw-card')); return [...root.querySelectorAll('.tw-pad,.tw-action,.tw-instruments,.tw-guide,.tw-tools')].filter(el => hit(cardRect, rect(el))).map(el => el.className).concat(cardRect.left < -1 || cardRect.right > innerWidth + 1 || cardRect.bottom > innerHeight + 1 ? ['화면 밖'] : []); });
+    const covered = await page.evaluate(() => { const rect = el => el.getBoundingClientRect(), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1, root = document.querySelector('dialog.tide-walk'), cardRect = rect(root.querySelector('.tw-card')); return [...root.querySelectorAll('.tw-pad,.tw-action,.tw-instruments,.tw-guide,.tw-tools,.tw-book')].filter(el => hit(cardRect, rect(el))).map(el => el.className).concat(cardRect.left < -1 || cardRect.right > innerWidth + 1 || cardRect.bottom > innerHeight + 1 ? ['화면 밖'] : []); });
     await page.screenshot({ path: path.join(out, `spot-${viewport.width}x${viewport.height}.png`) });
     assert.deepEqual(covered, [], `생물 카드 ${viewport.width}x${viewport.height}`);
     // Esc는 걷기를 그만두고 문제 화면으로 돌아간다. 기록은 바뀌지 않는다.
@@ -288,11 +309,11 @@ try {
       await cardButton(page, 'card-close');
       await holdKey(page, 'ArrowRight', actionReady(page));
       await holdKey(page, 'ArrowRight', away(page), 6000).catch(() => {});
-      await holdKey(page, 'ArrowRight', actionReady(page));   // 게 지점에서 기다린다.
+      await holdKey(page, 'ArrowRight', actionReady(page));   // 칠면초 지점에서 기다린다.
       await page.locator('dialog.tide-walk [data-tw="speech"]:not([hidden])').waitFor({ timeout: 70000 });
       assert.equal(await clock(page), '10:00');
       assert.match(await page.locator('dialog.tide-walk [data-tw="speech"]').textContent(), /안전한 길로 돌아와요/);
-      assert.equal(await page.evaluate(() => { const rect = el => el.getBoundingClientRect(), root = document.querySelector('dialog.tide-walk'), s = rect(root.querySelector('.tw-speech')); return [...root.querySelectorAll('.tw-pad,.tw-action,.tw-instruments,.tw-guide,.tw-tools,.tw-note')].filter(el => { const r = rect(el); return s.left < r.right && r.left < s.right && s.top < r.bottom && r.top < s.bottom; }).length; }), 0, '모아의 말풍선이 다른 표시를 가리지 않는다');
+      assert.equal(await page.evaluate(() => { const rect = el => el.getBoundingClientRect(), root = document.querySelector('dialog.tide-walk'), s = rect(root.querySelector('.tw-speech')); return [...root.querySelectorAll('.tw-pad,.tw-action,.tw-instruments,.tw-guide,.tw-tools,.tw-book,.tw-note')].filter(el => { const r = rect(el); return s.left < r.right && r.left < s.right && s.top < r.bottom && r.top < s.bottom; }).length; }), 0, '모아의 말풍선이 다른 표시를 가리지 않는다');
       await page.screenshot({ path: path.join(out, 'walk-called-1280.png') });
       await page.locator('dialog.tide-walk .tw-result-card').waitFor({ timeout: 20000 });
       assert.match(await card(page).textContent(), /모아가 불러서 돌아왔어요/);

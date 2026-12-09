@@ -4,7 +4,7 @@ import { tideHeight } from '../src/data.js';
 import { challenges, correctResponse, pageReady } from '../src/challenge-data.js';
 import { challengeScreen, handleChallenge, judgeWalk } from '../src/challenges.js';
 import { freshState, normalize } from '../src/state.js';
-import { WALK_TASK, WALK_NOTE, SLOT_SECONDS, course, walkHeight, walkClock, mudY, waterY, spotCovered, warned, walkResponse, walkHint } from '../src/tide-walk-rules.js';
+import { WALK_TASK, WALK_NOTE, WALK_MISSION, WALK_FINDS, WALK_SPEED, WALK_REACH, WALK_WARN_SLOT, SLOT_SECONDS, course, walkHeight, walkClock, mudY, waterY, spotCovered, spotOpen, spotCoverSlot, nearSpot, warned, walkResponse, walkHint } from '../src/tide-walk-rules.js';
 
 const task = challenges[4].find(item => item.id === WALK_TASK);
 const spot = id => course.spots.find(item => item.id === id);
@@ -44,6 +44,77 @@ test('rising water covers the far mudflat first and never the walkway', () => {
   assert.ok(waterY(tideHeight(0)) <= mudY(course.end.x1), 'the whole walk is exposed at the lowest water');
   assert.equal(warned(1.99), false);
   assert.equal(warned(2), true);
+});
+
+// ── 2단계(2026-12-09): 조사수첩 재료 6가지 ─────────────────────────────────────
+test('the notebook has six finds with a look-and-habitat fact that gives no answer away', () => {
+  assert.deepEqual(course.spots.map(item => item.id), ['reed', 'seablite', 'crab', 'skipper', 'barnacle', 'gull']);
+  assert.deepEqual(Object.keys(WALK_FINDS).sort(), course.spots.map(item => item.id).sort());
+  for (const [id, find] of Object.entries(WALK_FINDS)) {
+    assert.ok(find.name.length >= 1 && find.fact.length >= 12, `${id} has a name and a fact`);
+    assert.doesNotMatch(find.fact, /밀물|썰물|물때|시각|돌아|경고|안내판/, `${id} fact stays away from the judged behaviour`);
+  }
+  assert.match(WALK_MISSION, /6가지/); assert.match(WALK_MISSION, /데크/);
+  assert.doesNotMatch(WALK_MISSION, /경고 눈금|안내판|10:00/, 'the mission does not say what the board teaches');
+});
+
+test('each yellow ring has its own stretch of the walkway', () => {
+  const reach = item => [item.x - WALK_REACH, item.x + 1];
+  const sorted = [...course.spots].sort((a, b) => a.x - b.x);
+  for (let i = 0; i < sorted.length; i++) {
+    const [from, to] = reach(sorted[i]);
+    assert.ok(from > 0 && to < course.path.x1, `${sorted[i].id} is reached from the walkway`);
+    if (i) assert.ok(from > reach(sorted[i - 1])[1], `${sorted[i].id} does not share a spot with ${sorted[i - 1].id}`);
+    assert.equal(nearSpot(sorted[i].x, 3)?.id, sorted[i].id);
+  }
+  assert.equal(nearSpot(-1, 3), null, 'nothing to look at from the deck side');
+  assert.ok(course.spots.some(item => item.front) && course.spots.some(item => !item.front), 'finds sit on both sides of the walkway');
+});
+
+test('the gull comes to the stake by the deck at 07:00 and only the two mud animals get covered', () => {
+  const gull = spot('gull');
+  assert.equal(spotOpen(gull, 0), false); assert.equal(spotOpen(gull, 0.49), false); assert.equal(spotOpen(gull, 0.5), true);
+  assert.equal(nearSpot(gull.x, 0), null); assert.equal(nearSpot(gull.x, 0.5)?.id, 'gull');
+  assert.ok(gull.x < spot('reed').x, 'the gull lands on the deck side of every other find, so waiting out on the mud is never needed');
+  for (const item of course.spots) if (item.id !== 'gull') assert.equal(spotOpen(item, 0), true, `${item.id} is there from the start`);
+  assert.deepEqual(course.spots.filter(item => Number.isFinite(spotCoverSlot(item))).map(item => item.id), ['crab', 'skipper']);
+  assert.ok(spotCoverSlot(spot('skipper')) > 1.25 && spotCoverSlot(spot('skipper')) < spotCoverSlot(spot('crab')));
+  assert.ok(spotCoverSlot(spot('crab')) < WALK_WARN_SLOT, 'the mud animals are gone before the warning mark');
+  assert.equal(spotCovered(spot('skipper'), spotCoverSlot(spot('skipper'))), true);
+  assert.equal(spotCovered(spot('skipper'), spotCoverSlot(spot('skipper')) - 0.02), false);
+});
+
+// 규칙 값만으로 걸어 본다. 안내판을 보고, 바다 쪽으로 가며 보이는 것을 살펴보고, 끝에서 돌아서 데크까지 온다.
+// react는 「살펴보기」가 뜬 뒤 누르기까지 머뭇거리는 시간(초). 카드가 떠 있는 동안 시계는 멈추므로 세지 않는다.
+function trip({ speed, react }) {
+  const dt = 0.02, seen = new Set(), at = {};
+  let x = course.start.x, t = react + (course.start.x - (course.board.x + WALK_REACH)) / speed;   // 안내판까지 걷고 살펴본다
+  const look = () => { const slots = t / SLOT_SECONDS, near = nearSpot(x, slots); if (near && !seen.has(near.id) && !spotCovered(near, slots)) { t += react; if (!spotCovered(near, t / SLOT_SECONDS)) { seen.add(near.id); at[near.id] = t; } } };
+  const far = Math.max(...course.spots.map(item => item.x)) - WALK_REACH;
+  for (; x < far; x += speed * dt, t += dt) look();
+  for (; x > -0.6; x -= speed * dt, t += dt) look();
+  return { seen, at, home: t };
+}
+
+test('a slow child still fills all six and is back with time to spare; nobody has to wait for the gull', () => {
+  const warn = WALK_WARN_SLOT * SLOT_SECONDS;
+  const slow = trip({ speed: WALK_SPEED / 2, react: 2 });
+  assert.equal(slow.seen.size, 6, `slow child found ${[...slow.seen]}`);
+  assert.ok(slow.home <= warn - 6, `slow child is home at ${slow.home.toFixed(1)}s, warning at ${warn}s`);
+  assert.ok(slow.at.skipper <= spotCoverSlot(spot('skipper')) * SLOT_SECONDS - 8, `slow child reaches the skipper at ${slow.at.skipper.toFixed(1)}s`);
+  const brisk = trip({ speed: WALK_SPEED, react: 1 });
+  assert.equal(brisk.seen.size, 6);
+  assert.ok(brisk.home <= warn / 2, `brisk child is home at ${brisk.home.toFixed(1)}s`);
+  const rush = trip({ speed: WALK_SPEED, react: 0 });
+  assert.equal(rush.seen.size, 6, 'even without a pause the gull has landed by the time the walker comes back past it');
+});
+
+test('how full the notebook is never changes the judgment', () => {
+  const all = course.spots.map(item => item.id);
+  assert.deepEqual(walkResponse({ checkedBoard: true, calledBack: false, seen: [] }), walkResponse({ checkedBoard: true, calledBack: false, seen: all }));
+  assert.equal(correctResponse(task, walkResponse({ checkedBoard: true, calledBack: false, seen: [] })), true, 'coming back safely with an empty notebook is still right');
+  assert.equal(correctResponse(task, walkResponse({ checkedBoard: true, calledBack: true, seen: all })), false, 'a full notebook does not excuse staying past the warning');
+  assert.equal(walkHint({ checkedBoard: true, calledBack: true, seen: all }), walkHint({ checkedBoard: true, calledBack: true, seen: [] }));
 });
 
 test('walk actions map to the existing options and the existing judgment decides', () => {

@@ -32,7 +32,7 @@
   pointer-events: none;
 }
 .tide-walk .tw-top > * { pointer-events: auto; }
-.tide-walk :is(.tw-instruments, .tw-guide, .tw-note, .tw-speech, .tw-card) {
+.tide-walk :is(.tw-instruments, .tw-guide, .tw-book, .tw-note, .tw-speech, .tw-card) {
   background: #fffdf5f2;
   border: 2px solid #7fa798;
   border-radius: 18px;
@@ -63,10 +63,29 @@
 .tide-walk .tw-steps li + li::after { content: '›'; position: absolute; margin-left: -18px; color: var(--muted); }
 .tide-walk[data-step="go"] .tw-steps [data-step="go"], .tide-walk[data-step="look"] .tw-steps [data-step="look"] { color: var(--navy); background: #ffd166; box-shadow: 0 0 0 2px var(--navy); }
 .tide-walk[data-step="go"] .tw-steps [data-step="go"]::before, .tide-walk[data-step="look"] .tw-steps [data-step="look"]::before { background: var(--navy); }
-.tide-walk .tw-seen { display: flex; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.tide-walk .tw-seen li { padding: 3px 12px; border: 2px solid var(--line); border-radius: 999px; font-size: 18px; font-weight: 700; color: var(--muted); background: var(--white); }
-.tide-walk .tw-seen li.is-seen { border-color: #216343; color: var(--white); background: #216343; }
-.tide-walk .tw-seen li.is-seen::before { content: '✓ '; }
+/* 임무(2026-12-09): 안내 상자 맨 위에 늘 보인다. */
+.tide-walk .tw-guide .tw-mission { padding: 4px 12px; border-radius: 12px; font-size: 17px; font-weight: 800; line-height: 1.4; color: var(--navy); background: #e2f1ea; }
+.tide-walk .tw-mission b { display: inline-block; margin-right: 8px; padding: 0 9px; border-radius: 999px; font-size: 15px; color: var(--white); background: var(--teal); }
+/* 조사수첩: 오른쪽 위 버튼 아래의 6칸. 찾기 전에는 흐린 그림과 「?」, 찾으면 색과 이름이 들어온다. */
+.tide-walk .tw-book { --slot: 48px; position: absolute; right: 0; top: 62px; padding: 8px 10px 10px; }
+.tide-walk .tw-book h2 { margin: 0 0 6px; font-size: 17px; font-weight: 800; line-height: 1.3; text-align: center; color: var(--navy); }
+.tide-walk .tw-book h2 b { font-size: 1.15em; font-variant-numeric: tabular-nums; color: #216343; }
+.tide-walk .tw-book.is-full h2::after { content: ' 완성!'; color: #216343; }
+.tide-walk :is(.tw-book, .tw-book-line) ul { display: grid; grid-template-columns: repeat(3, var(--slot)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tide-walk :is(.tw-book, .tw-book-line) li { position: relative; display: grid; justify-items: center; gap: 1px; }
+.tide-walk :is(.tw-book, .tw-book-line) li img { width: var(--slot); height: var(--slot); box-sizing: border-box; padding: 4px; object-fit: contain; border: 2px dashed #b9ad94; border-radius: 12px; background: #f4efe2; filter: grayscale(1) opacity(.28); }
+.tide-walk :is(.tw-book, .tw-book-line) li span { font-size: 14px; font-weight: 800; line-height: 1.25; white-space: nowrap; color: #216343; opacity: 0; }
+.tide-walk :is(.tw-book, .tw-book-line) li:not(.is-seen)::after { content: '?'; position: absolute; top: 0; width: var(--slot); height: var(--slot); display: grid; place-items: center; font-size: 22px; font-weight: 800; color: #8a7d63; }
+.tide-walk :is(.tw-book, .tw-book-line) li.is-seen img { border: 2px solid #216343; background: var(--white); filter: none; }
+.tide-walk :is(.tw-book, .tw-book-line) li.is-seen span { opacity: 1; }
+.tide-walk .tw-book li.is-seen img { animation: tw-found .45s ease-out; }
+@keyframes tw-found { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+/* 결과 카드 안의 수첩: 한 줄로 작게. */
+.tide-walk .tw-book-line { --slot: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0; }
+.tide-walk .tw-book-line ul { grid-template-columns: repeat(6, var(--slot)); gap: 4px; }
+.tide-walk .tw-book-line li span { display: none; }
+.tide-walk .tw-book-line p { margin: 0; font-weight: 700; }
+.tide-walk .tw-book-line b { color: #216343; }
 
 .tide-walk .tw-tools { display: flex; gap: 8px; align-items: center; }
 .tide-walk .tw-tools button {
@@ -204,6 +223,8 @@
 .tide-walk .tw-card .tw-next { display: block; min-width: min(240px, 100%); min-height: 60px; margin: 12px 0 0 auto; font-size: 21px; box-shadow: 0 0 0 3px #fffdf5, 0 0 0 6px #c2772d; animation: tw-ready 1.1s ease-in-out infinite; }
 .tide-walk .tw-card-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .tide-walk .tw-spot-card { top: auto; bottom: calc(var(--tw-edge) + 64px); transform: translateX(-50%); display: flex; gap: 16px; align-items: center; width: min(460px, calc(100vw - 32px)); cursor: pointer; }
+.tide-walk .tw-spot-card h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.tide-walk .tw-spot-card h2 small { padding: 2px 10px; border-radius: 999px; font-size: 16px; font-weight: 800; color: var(--white); background: #216343; }
 .tide-walk .tw-spot-card img { width: 112px; height: 112px; object-fit: contain; flex: none; }
 .tide-walk .tw-warn-word { color: #b4460b; }
 .tide-walk .tw-why { padding: 10px 14px; border-radius: 14px; background: #fff3c9; font-weight: 700; }
@@ -214,7 +235,7 @@
 .tide-walk .tw-compare dd { margin: 0; font-weight: 700; }
 .tide-walk .tw-result-card.good h2 { color: #216343; }
 /* 결과 카드가 떠 있는 동안은 시각·물 높이·생물·안내 HUD와 「기존 방식으로 하기」를 감춘다(카드에 같은 내용이 있다). */
-.tide-walk.is-result :is(.tw-instruments, .tw-guide, .tw-flat, .tw-note, .tw-pad, .tw-action) { visibility: hidden; }
+.tide-walk.is-result :is(.tw-instruments, .tw-guide, .tw-book, .tw-flat, .tw-note, .tw-pad, .tw-action) { visibility: hidden; }
 .tide-walk .tw-compare-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 10px 14px; border-radius: 12px; background: #eef5ee; font-weight: 700; }
 .tide-walk .tw-compare-line span { color: var(--muted); font-weight: 800; }
 .tide-walk .tw-compare-line b { font-size: 1.1em; color: var(--navy); font-variant-numeric: tabular-nums; }
@@ -230,7 +251,14 @@
 
 @media (max-height: 520px) {
   .tide-walk .tw-guide p { font-size: 18px; }
-  .tide-walk :is(.tw-seen, .tw-steps) { display: none; }
+  .tide-walk .tw-steps { display: none; }
+  .tide-walk .tw-guide { gap: 6px; padding: 8px 12px; }
+  .tide-walk .tw-guide .tw-mission { padding: 3px 8px; font-size: 14px; }
+  .tide-walk .tw-mission b { font-size: 14px; }
+  .tide-walk .tw-guide p[data-tw] { font-size: 16px; }
+  .tide-walk .tw-book { --slot: 40px; padding: 6px 8px; }
+  .tide-walk .tw-book h2 { font-size: 15px; margin-bottom: 4px; }
+  .tide-walk .tw-book li span { display: none; }
   .tide-walk .tw-gauge { min-height: 60px; }
   .tide-walk .tw-note { font-size: 18px; padding: 5px 10px; }
   .tide-walk .tw-card { padding: 12px 16px; font-size: 18px; }
@@ -243,15 +271,25 @@
 @media (max-width: 700px) {
   .tide-walk .tw-top { grid-template-columns: auto minmax(0, 1fr); }
   .tide-walk .tw-guide { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
+  /* 좁은 화면: 수첩은 방향판 오른쪽 빈자리로 내린다. */
+  .tide-walk .tw-book { --slot: 40px; position: fixed; top: auto; right: var(--tw-edge); bottom: var(--tw-edge); padding: 6px 8px 8px; }
+  .tide-walk .tw-book h2 { font-size: 15px; }
+  .tide-walk .tw-book li span { display: none; }
+  /* 생물 카드는 안내 상자와 방향판 사이에 들어가게 줄인다. */
+  .tide-walk .tw-spot-card { gap: 12px; padding: 12px 16px; font-size: 16px; }
+  .tide-walk .tw-spot-card img { width: 64px; height: 64px; }
+  .tide-walk .tw-spot-card h2 { margin-bottom: 4px; }
+  .tide-walk .tw-spot-card p { margin: 4px 0; }
+  .tide-walk .tw-spot-card .tw-card-note { display: none; }
   .tide-walk .tw-tools { justify-self: end; flex-direction: column-reverse; align-items: flex-end; }
-  .tide-walk .tw-spot-card { bottom: auto; top: 44%; }
+  .tide-walk .tw-spot-card { bottom: auto; top: 49%; }
   .tide-walk .tw-speech { top: 46%; }
   .tide-walk .tw-gauge-labels { display: none; }
   .tide-walk .tw-instruments { padding: 8px 10px; }
   .tide-walk .tw-note { font-size: 14px; }
   .tide-walk .tw-note { bottom: auto; top: calc(100dvh - 3 * clamp(56px, 10vmin, 76px) - 96px); width: calc(100vw - 2 * var(--tw-edge)); }
 }
-@media (prefers-reduced-motion: reduce) { .tide-walk :is(.tw-action.is-ready, .tw-card .tw-next) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tide-walk :is(.tw-action.is-ready, .tw-card .tw-next, .tw-book li.is-seen img) { animation: none; } }
 /* 화면을 직접 눌러 걷기(2026-12-07): 누른 자리에 동그라미가 떠서 부리가 그쪽으로 걷는다는 것을 알린다. */
 .tide-walk .tw-stage { cursor: pointer; }
 .tide-walk .tw-aim { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 4px solid #fffdf5; border-radius: 50%; background: #ffd16655; box-shadow: 0 0 0 3px #103e4e55; pointer-events: none; }

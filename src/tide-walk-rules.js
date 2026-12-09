@@ -10,6 +10,19 @@ export const WALK_WARN_SLOT = 2;
 export const SLOT_SECONDS = 24;
 // 화면에는 '칸'이 보이지 않아 아이가 무엇을 가리키는지 알 수 없었다(2026-12-09). 화면에 보이는 시계와 물 높이로 말한다.
 export const WALK_NOTE = '시계와 물 높이는 학습용 관측 모형이에요. 실제 밀물·썰물 시각과 높이는 장소와 날짜에 따라 달라요.';
+// 임무 문장. 언제 돌아와야 하는지(경고 눈금)는 말하지 않는다. 그것은 물때 안내판을 본 아이가 스스로 알아내는 내용이다.
+export const WALK_MISSION = '밀물이 탐사길에 닿기 전에 조사수첩 재료 6가지를 모아 데크로 돌아와요.';
+// 조사수첩 재료 6가지(2026-12-09). 한 줄 사실은 생김새와 사는 곳만 말한다. 문제의 답(물때·돌아올 때)과는 무관하다.
+export const WALK_FINDS = {
+  reed: { name: '갈대', fact: '줄기가 길고 키가 커요. 갯벌 가장자리에 무리 지어 자라요.' },
+  seablite: { name: '칠면초', fact: '통통한 잎이 붉게 물들어요. 짠 갯벌에서도 잘 자라요.' },
+  crab: { name: '게', fact: '집게발이 있고 옆으로 걸어요. 갯벌에 구멍을 파고 살아요.' },
+  skipper: { name: '짱뚱어', fact: '눈이 머리 위로 솟았어요. 지느러미로 갯벌을 기어 다녀요.' },
+  barnacle: { name: '따개비', fact: '껍데기가 하얗고 단단해요. 바위에 딱 붙어 살아요.' },
+  gull: { name: '갈매기', fact: '몸은 희고 날개는 잿빛이에요. 바닷가에서 먹이를 찾아요.' },
+};
+// 걷는 빠르기(m/초)와, 노란 원의 왼쪽 몇 m부터 살펴볼 수 있는지.
+export const WALK_SPEED = 3.6, WALK_REACH = 1.9;
 export const WALK_SAFETY = '실제 갯벌에서는 어른과 함께 해당 장소·날짜의 국립해양조사원 공식 물때와 현장 안내를 확인해요.';
 
 // 단위는 미터. x는 데크(음수)에서 바다 쪽(양수)으로 커지고, 탐사길 윗면의 높이가 0이다.
@@ -22,8 +35,16 @@ export const course = {
   board: { x: -4.7 },
   // 탐사길로 이만큼 나갔다가 데크로 돌아오면 탐사를 마친다. 첫 관찰 지점(갈대) 앞에 닿기 전의 거리다.
   gate: 3,
-  // 갈대는 키가 커서 물이 들어와도 물 위로 보인다. 게와 짱뚱어는 갯벌 바닥이 잠기면 보이지 않는다.
-  spots: [{ id: 'reed', x: 6, tall: true }, { id: 'crab', x: 16 }, { id: 'skipper', x: 26 }],
+  // 살펴볼 것 6가지를 길 뒤쪽과 앞쪽(front)에 번갈아 둔다. 갈대·칠면초·바위는 키가 있어 물이 들어와도 물 위로 보이고, 게와 짱뚱어는 갯벌 바닥이 잠기면 보이지 않는다.
+  // 느린 아이도 잠기기 전에 닿도록 짱뚱어를 26 → 19.5로 당겼다. 갈매기는 07:00(from 0.5칸)에 데크 가까운 말뚝으로 내려앉아, 돌아오는 길에 만난다.
+  spots: [
+    { id: 'reed', x: 6, tall: true },
+    { id: 'seablite', x: 10.5, tall: true, front: true },
+    { id: 'crab', x: 15 },
+    { id: 'skipper', x: 19.5 },
+    { id: 'barnacle', x: 24, tall: true, front: true },
+    { id: 'gull', x: 2.4, tall: true, from: 0.5 },
+  ],
   // 데크에서 기다리는 친구들. 부리가 겹쳐 서지 않게 비켜 간다.
   friends: { moa: { x: -1.5, z: -2.75 }, jjang: { x: -6.1, z: 1.7 } },
 };
@@ -50,6 +71,15 @@ const lowWater = mudY(42), highWater = -0.3;
 export const waterY = height => lowWater + (height - tideHeight(0)) / (tideHeight(WALK_LAST_SLOT) - tideHeight(0)) * (highWater - lowWater);
 /** 물이 관찰 지점의 갯벌 바닥까지 올라와 생물이 보이지 않는가. */
 export const spotCovered = (spot, slots) => !spot.tall && waterY(walkHeight(slots)) >= mudY(spot.x);
+/** 살펴볼 것이 그 자리에 와 있는가(갈매기만 나중에 온다). */
+export const spotOpen = (spot, slots) => clampSlots(slots) >= (spot.from ?? 0);
+/** 그 자리가 물에 잠기기 시작하는 때(칸). 잠기지 않으면 Infinity. */
+export function spotCoverSlot(spot) {
+  if (!spot.tall) for (let slots = 0; slots <= WALK_LAST_SLOT; slots += 0.01) if (spotCovered(spot, slots)) return slots;
+  return Infinity;
+}
+/** 탐사길 위 x에 서면 살펴볼 수 있는 지점. 살펴볼 것은 노란 원의 오른쪽에 있어, 원의 왼쪽 WALK_REACH부터 오른쪽 1m까지다. */
+export const nearSpot = (x, slots) => x > 0 ? course.spots.find(spot => spotOpen(spot, slots) && x >= spot.x - WALK_REACH && x <= spot.x + 1) ?? null : null;
 /** 물이 경고 눈금(10:00의 물 높이)에 닿았는가. */
 export const warned = slots => walkHeight(slots) >= tideHeight(WALK_WARN_SLOT);
 

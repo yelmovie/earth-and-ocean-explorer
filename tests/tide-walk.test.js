@@ -28,7 +28,8 @@ test('the clock follows the two-hour model slots without a countdown', () => {
   assert.equal(walkClock(2), '10:00');
   assert.equal(walkClock(3), '12:00');
   assert.equal(walkClock(7), '12:00');
-  assert.match(WALK_NOTE, /한 칸은 2시간인 학습용 관측 모형/);
+  assert.match(WALK_NOTE, /학습용 관측 모형/);
+  assert.doesNotMatch(WALK_NOTE, /한 칸/, 'the note names what the screen shows, not an unseen slot');
   assert.ok(SLOT_SECONDS >= 20, 'one slot leaves time to walk and look');
 });
 

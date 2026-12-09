@@ -63,13 +63,13 @@ async function start(page, plan = '1') {
 // 키보드: 조건이 될 때까지 방향키를 누르고 있는다.
 async function holdKey(page, key, until, timeout = 20000) {
   await page.keyboard.down(key);
-  try { await until.waitFor({ timeout }); } finally { await page.keyboard.up(key); }
+  try { await until.waitFor({ state: 'attached', timeout }); } finally { await page.keyboard.up(key); }
 }
-// 화면 버튼: 조건이 될 때까지 방향판 버튼을 누르고 있는다.
+// 화면 버튼: 조건이 될 때까지 방향판 버튼을 누르고 있는다. (살펴보기 버튼은 원에서 멀어지면 화면에서 사라지므로 보이는지가 아니라 있는지를 기다린다.)
 async function holdPad(page, direction, until, timeout = 20000) {
   const box = await page.locator(`dialog.tide-walk .tw-pad [data-dir="${direction}"]`).boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
-  try { await until.waitFor({ timeout }); } finally { await page.mouse.up(); }
+  try { await until.waitFor({ state: 'attached', timeout }); } finally { await page.mouse.up(); }
 }
 // 카드가 막 뜬 0.6초 동안은 카드 단추를 받지 않는다(걷던 손가락 연타 막기). 학생처럼 잠깐 본 뒤 누른다.
 const cardButton = async (page, name) => { await page.waitForTimeout(650); await page.locator(`dialog.tide-walk [data-tw-action="${name}"]`).click(); };
@@ -88,11 +88,18 @@ try {
     await page.screenshot({ path: path.join(out, 'start-card-1280.png') });
     await start(page, '2');
     assert.equal(await page.locator('dialog.tide-walk .tw-pad button').count(), 4);
-    assert.match(await page.locator('dialog.tide-walk .tw-note').textContent(), /한 칸은 2시간인 학습용 관측 모형/);
+    const noteText = await page.locator('dialog.tide-walk .tw-note').textContent();
+    assert.match(noteText, /학습용 관측 모형/); assert.doesNotMatch(noteText, /한 칸/, '화면에 보이지 않는 「칸」으로 말하지 않는다');
+    assert.equal(await page.locator('dialog.tide-walk .tw-action').isVisible(), false, '노란 원 앞에 서기 전에는 살펴보기 버튼이 없다');
+    assert.equal(await walk(page).getAttribute('data-step'), 'go');
     assert.equal(await clock(page), '06:00');
     await page.screenshot({ path: path.join(out, 'walk-deck-1280.png') });
     await holdKey(page, 'ArrowRight', actionReady(page));
     assert.equal(await actionLabel(page), '살펴보기');
+    assert.equal(await walk(page).getAttribute('data-step'), 'look');
+    // 살펴보기 버튼은 구석이 아니라 부리 머리 위(화면 가운데 띠)에 뜨고, 손가락으로 누를 만큼 크다.
+    const lookBox = await page.locator('dialog.tide-walk .tw-action').boundingBox();
+    assert.ok(lookBox.height >= 52 && lookBox.x > 260 && lookBox.x + lookBox.width < 1020 && lookBox.y > 180 && lookBox.y + lookBox.height < 560, `살펴보기 버튼 자리 ${JSON.stringify(lookBox)}`);
     await page.keyboard.press('Space');
     await page.locator('dialog.tide-walk .tw-spot-card').waitFor();
     assert.match(await card(page).textContent(), /갈대/);
@@ -117,7 +124,7 @@ try {
     await page.locator('dialog.tide-walk .tw-action').click({ force: true });
     await page.locator('dialog.tide-walk .tw-board-card').waitFor();
     assert.match(await card(page).textContent(), /물때 안내판/);
-    assert.match(await card(page).textContent(), /한 칸은 2시간인 학습용 관측 모형/);
+    assert.match(await card(page).textContent(), /학습용 관측 모형/);
     const bars = await page.locator('dialog.tide-walk .tw-chart li span').evaluateAll(list => list.map(el => el.getBoundingClientRect().height));
     assert.ok(bars[0] < bars[1] && bars[1] < bars[2] && bars[2] < bars[3], '안내판 막대가 모형의 물 높이 순서대로 높아진다');
     await page.screenshot({ path: path.join(out, 'walk-board-1280.png') });
@@ -146,14 +153,17 @@ try {
     assert.ok(!s.research[4].firstTry.includes('tide-safety'), '재시도 정답은 첫 시도 정답으로 기록하지 않는다');
     assert.ok(s.research[4].missed.includes('tide-safety'), '앞의 오답 이력은 재시도 뒤에도 남는다');
     await page.screenshot({ path: path.join(out, 'walk-success-1280.png') });
-    await cardButton(page, 'done');
+    // 미션을 마친 카드에 문제 화면의 다음 버튼이 같은 이름으로 바로 나오고, 누르면 그 버튼을 누른 것과 같다.
+    assert.equal((await page.locator('dialog.tide-walk [data-tw-action="next"]').textContent()).trim(), '탐사 배지 받기 →');
+    assert.equal(await page.locator('dialog.tide-walk [data-tw-action="done"]').count(), 0);
+    // 숨 쉬듯 움직이는 버튼이라 멈추기를 기다리지 않고 누른다(살펴보기 버튼과 같다).
+    await page.waitForTimeout(650); await page.locator('dialog.tide-walk [data-tw-action="next"]').click({ force: true });
     await walk(page).waitFor({ state: 'detached' });
     assert.equal(await page.locator('.challenge-why-card').count(), 1);
     assert.equal(await page.locator('[data-action="challenge-answer"][aria-pressed="true"]').count(), 2);
     note('화면 버튼 · 안내판 확인 + 세 생물 + 제때 돌아옴 → 맞음, [0,2]와 solved 기록', `돌아선 시각 ${turned}`);
 
     // 장 완료 기록도 기존 형식 그대로 남는다.
-    await page.locator('[data-action="challenge-finish"]').click();
     await page.locator('.chapter-reward[open]').waitFor();
     s = await saved(page);
     assert.ok(s.completed.includes(4)); assert.ok(s.evidence[4].research.solved.includes('tide-safety'));

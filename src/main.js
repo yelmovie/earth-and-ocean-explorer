@@ -54,13 +54,15 @@ import { mountActivityFlow, startActivityHeating, stageGuide, stageMistake, feat
 let cleanupActivityFlow;
 // 4장 적용 문제의 3D 탐사길 걷기 창. 필요할 때만 불러오고, 열 수 없으면 기존 고르기 화면으로 바꾼다.
 let closeWalk=null;
+// 걷기를 맞게 끝냈을 때 문제 화면에 이미 나와 있는 「다음」 버튼(탐사 배지 받기 등). 걷기 결과 카드가 같은 이름으로 보여 주고, 누르면 이 버튼을 대신 누른다.
+const walkNext=()=>document.querySelector('#app .mission-footer .next-target:is([data-action="challenge-finish"],[data-action="challenge-replay-end"])');
 async function openWalk({plan}){
   if(closeWalk)return;const ticket=epoch;
   const flat=message=>{handleChallenge({...context(),action:'challenge-walk-flat'});feedback(message);};
   try{
     const {mountTideWalk}=await import('./tide-walk.js');
     if(ticket!==epoch||state.route!=='s4d'||closeWalk)return;
-    closeWalk=mountTideWalk({planLabel:walkPlanLabel(plan),sound,speak:speakText,footstep:()=>audioPlayer.step('flat'),footstepStop:()=>audioPlayer.stopStep(),onJudge:log=>judgeWalk(context(),log),onClosed:reason=>{closeWalk=null;if(state.route!=='s4d')return;if(reason==='lost')flat('3D 화면이 멈춰서 걷지 않고 푸는 화면으로 바꿨어.');else handleChallenge({...context(),action:reason==='flat'?'challenge-walk-flat':'challenge-walk-closed'});}});
+    closeWalk=mountTideWalk({planLabel:walkPlanLabel(plan),sound,speak:speakText,footstep:()=>audioPlayer.step('flat'),footstepStop:()=>audioPlayer.stopStep(),onJudge:log=>{const result=judgeWalk(context(),log),next=result?.correct&&walkNext();return next?{...result,next:next.textContent.trim()}:result;},onClosed:reason=>{closeWalk=null;if(state.route!=='s4d')return;if(reason==='lost')flat('3D 화면이 멈춰서 걷지 않고 푸는 화면으로 바꿨어.');else handleChallenge({...context(),action:reason==='flat'?'challenge-walk-flat':'challenge-walk-closed'});if(reason==='next')walkNext()?.click();}});
   }catch{if(ticket===epoch&&state.route==='s4d')flat('3D 탐사길을 열 수 없어서 걷지 않고 푸는 화면으로 바꿨어.');}
 }
 

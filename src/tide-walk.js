@@ -41,7 +41,7 @@ function hud() {
     <div class="tw-clock"><span>관측 시각</span><b data-tw="clock">06:00</b></div>
     <div class="tw-gauge" role="img" data-tw="gauge" aria-label="물 높이" style="--tw-warn:${gaugePercent(tideHeight(WALK_WARN_SLOT)).toFixed(1)}%"><span class="tw-gauge-bar"><i data-tw="level"></i><em class="tw-gauge-warn"></em></span><span class="tw-gauge-labels"><small>탐사길</small><small class="warn">경고 눈금</small><small>물 높이</small></span></div>
   </div>
-  <div class="tw-guide"><p data-tw="guide" role="status"></p><ul class="tw-seen" aria-label="살펴본 생물">${course.spots.map(s => `<li data-seen="${s.id}">${esc(spotNames[s.id].name)}</li>`).join('')}</ul></div>
+  <div class="tw-guide"><ol class="tw-steps" aria-hidden="true"><li data-step="go">노란 원으로</li><li data-step="look">살펴보기</li><li>데크로 돌아오기</li></ol><p data-tw="guide" role="status"></p><ul class="tw-seen" aria-label="살펴본 생물">${course.spots.map(s => `<li data-seen="${s.id}">${esc(spotNames[s.id].name)}</li>`).join('')}</ul></div>
   <div class="tw-tools"><button type="button" class="tw-flat" data-tw-action="flat">걷지 않고 풀기</button><button type="button" class="tw-exit" data-tw-action="exit" aria-label="탐사길 나가기">${icon('close')}</button></div>
 </div>
 <div class="tw-pad" role="group" aria-label="이동">${padButton('up', '위로 걷기', 0)}${padButton('left', '왼쪽으로 걷기', -90)}${padButton('right', '오른쪽으로 걷기', 90)}${padButton('down', '아래로 걷기', 180)}</div>
@@ -157,6 +157,8 @@ function buildStage(canvas) {
   // 세운 그림은 가장자리를 오려 깊이를 쓰고 물보다 먼저 그린다. 그래야 물에 잠긴 아랫부분이 수면 아래로 보이고, 난간·기둥과 앞뒤가 맞는다.
   const sprite = (height, x, y, z) => { const item = new THREE.Sprite(new THREE.SpriteMaterial({ alphaTest: 0.5, alphaToCoverage: true })); item.center.set(0.5, 0); item.position.set(x, y, z); item.visible = false; item.userData.height = height; scene.add(item); return item; };
   const still = (url, height, x, y, z) => { const item = sprite(height, x, y, z); load(url, texture => { item.material.map = texture; item.material.needsUpdate = true; item.scale.set(height * texture.image.width / texture.image.height, height, 1); item.visible = true; }); return item; };
+  // 노란 원이 나무 바닥 색에 묻히지 않게 밝은 받침을 깐다. 네 곳 모두 같은 모양이라 어디부터 볼지는 알려 주지 않는다.
+  const standPad = (x, z) => add(new THREE.CircleGeometry(0.8, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fffdf5', transparent: true, opacity: 0.55, depthWrite: false }), x, 0.008, z);
   const spots = course.spots.map(spot => ({
     ...spot,
     // 탐사길과 부리에 가리지 않도록 표시의 오른쪽 뒤 갯벌에 둔다. 살펴볼 수 있는 자리도 생물의 왼쪽까지만이다. 갈대는 키가 커서 난간 바로 뒤에 선다.
@@ -164,8 +166,10 @@ function buildStage(canvas) {
     art: still(illustration(spot.id), { reed: 2.8, crab: 1.45, skipper: 1.35 }[spot.id], spot.x + 2.6, mudY(spot.x + 2.6) - 0.04, spot.tall ? -3.1 : -5.2),
     // 생물이 갯벌 색에 묻히지 않게 밝은 젖은 모래 자리를 깐다.
     patch: spot.tall ? null : add(new THREE.CircleGeometry(1.25, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#d8cfb6', transparent: true, opacity: 0.6, depthWrite: false }), spot.x + 2.6, mudY(spot.x + 2.6) + 0.03, -5.0),
+    pad: standPad(spot.x, -0.25),
     ring: add(new THREE.RingGeometry(0.5, 0.72, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.95 }), spot.x, 0.012, -0.25),
   }));
+  standPad(course.board.x, -1.5);
   const boardRing = add(new THREE.RingGeometry(0.5, 0.72, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.95 }), course.board.x, 0.012, -1.5);
   // 물때 안내판의 막대는 tideHeight 값으로 그린다.
   const sign = document.createElement('canvas'); sign.width = 512; sign.height = 320;
@@ -256,7 +260,7 @@ function buildStage(canvas) {
   }
   // 부리 몸 가운데가 화면에서 놓인 자리(누른 곳과 견주어 걸을 방향을 정한다).
   const probe = new THREE.Vector3();
-  function screenOf(x, z) { const box = canvas.getBoundingClientRect(); probe.set(x, 0.9, z).project(camera); return [box.left + (probe.x + 1) / 2 * box.width, box.top + (1 - probe.y) / 2 * box.height]; }
+  function screenOf(x, z, y = 0.9) { const box = canvas.getBoundingClientRect(); probe.set(x, y, z).project(camera); return [box.left + (probe.x + 1) / 2 * box.width, box.top + (1 - probe.y) / 2 * box.height]; }
   return { resize, frame, dispose, screenOf };
 }
 
@@ -276,7 +280,7 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
   function reset(message) {
     state = { slots: 0, x: course.start.x, z: course.start.z, face: 1, maxX: course.start.x, checkedBoard: false, seen: new Set(), mode: 'walk', pose: 'walk', moving: false, calling: false, snap: true };
     dialog.querySelectorAll('[data-seen]').forEach(item => item.classList.remove('is-seen')); dialog.classList.remove('is-result');
-    hideCard(); say(''); lift(); setGuide(message || '가고 싶은 곳을 누르면 부리가 걸어가요. 노란 표시 앞에서 「살펴보기」를 누르고, 안전하게 데크로 돌아와요.');
+    hideCard(); say(''); lift(); setGuide(message || '가고 싶은 곳을 누르면 부리가 걸어가요. 노란 원 앞에 서면 부리 머리 위에 「살펴보기」가 떠요.');
     dialog.focus({ preventScroll: true });
   }
   const setGuide = text => { if (guide.textContent !== text) guide.textContent = text; };
@@ -313,9 +317,9 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
     // 결과 카드가 뜨면 시각·생물·안내 HUD를 감춰, 같은 시각과 생물 수가 카드와 두 번 보이지 않게 한다.
     dialog.classList.add('is-result');
     const rows = `<dl class="tw-compare"><div><dt>내 예상</dt><dd>${esc(result.plan || planLabel)}에 돌아오기</dd></div><div><dt>실제</dt><dd>${calledBack ? `${walkClock(state.slots)} · 모아가 불러서 돌아왔어요` : `${walkClock(state.slots)}에 데크로 돌아왔어요`}</dd></div><div><dt>살펴본 생물</dt><dd>${state.seen.size} / ${course.spots.length}</dd></div></dl>`;
-    // 맞았을 때는 부리가 기뻐하는 모습을 먼저 보여 주고 카드를 띄운다.
+    // 맞았을 때는 부리가 기뻐하는 모습을 먼저 보여 주고 카드를 띄운다. 이어서 할 일(result.next)이 있으면 「확인」 대신 그 버튼을 바로 보여 준다.
     const line = `<p class="tw-compare-line"><span>내 예상</span><b>${esc(result.plan || planLabel)}</b><span aria-hidden="true">→</span><span>실제</span><b>${walkClock(state.slots)}</b></p>`;
-    if (result.correct) cardTimer = setTimeout(() => showCard(`<h2 id="tw-card-title">안전하게 돌아왔어요!</h2>${line}<p class="tw-why"><span>핵심 개념</span>${esc(result.why)}</p><p class="tw-card-note">${esc(WALK_SAFETY)}</p><button type="button" class="primary" data-tw-action="done">확인</button>`, { className: 'tw-result-card good' }), 1300);
+    if (result.correct) cardTimer = setTimeout(() => showCard(`<h2 id="tw-card-title">안전하게 돌아왔어요!</h2>${line}<p class="tw-why"><span>핵심 개념</span>${esc(result.why)}</p><p class="tw-card-note">${esc(WALK_SAFETY)}</p><button type="button" class="primary${result.next ? ' tw-next' : ''}" data-tw-action="${result.next ? 'next' : 'done'}">${esc(result.next || '확인')}</button>`, { className: 'tw-result-card good' }), 1300);
     else speak(result.hint);
     if (!result.correct) showCard(`<h2 id="tw-card-title">다시 살펴봐요</h2>${rows}<p class="tw-why"><span>모아의 도움말</span>${esc(result.hint)}</p>${result.offerFlat ? '<p class="tw-card-note">어려우면 걷지 않고 풀어도 좋아요.</p>' : ''}<div class="tw-card-actions"><button type="button" class="primary" data-tw-action="retry">다시 걸어 보기</button><button type="button" class="${result.offerFlat ? 'primary' : 'secondary'}" data-tw-action="flat">걷지 않고 풀기</button></div>`, { className: 'tw-result-card' });
   }
@@ -368,6 +372,10 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
     if (action.disabled === canLook) action.disabled = !canLook;
     const text = near?.id === 'board' ? '안내판 살펴보기' : '살펴보기'; if (actionLabel.textContent !== text) actionLabel.textContent = text;
     action.classList.toggle('is-ready', canLook);
+    // 「살펴보기」는 부리 머리 위에 뜬다. 노란 원 앞에 선 바로 그 자리에서 누른다(화면 밖으로는 나가지 않는다).
+    if (canLook) { const [px, py] = stage.screenOf(state.x, state.z, 2.05), half = action.offsetWidth / 2 + 8; action.style.left = `${clamp(px, half, dialog.clientWidth - half)}px`; action.style.top = `${Math.max(py, action.offsetHeight + 20)}px`; }
+    // 지금 할 일만 밝힌다. 언제 돌아갈지는 아이가 정하므로 「데크로 돌아오기」는 밝히지 않는다.
+    const now = canLook ? 'look' : state.mode === 'walk' ? 'go' : ''; if (dialog.dataset.step !== now) dialog.dataset.step = now;
     // 갯벌 발자국: 부리가 실제로 걷는 동안 0.3초마다, 카드가 떠 있거나 멈추면 바로 그친다.
     if (state.moving && card.hidden) { if (time * 1000 - stepAt >= 300) { stepAt = time * 1000; footstep(); } }
     else if (stepAt > -Infinity) { stepAt = -Infinity; footstepStop(); }
@@ -408,7 +416,7 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
     if (name === 'look') lookAt(near);
     else if (name === 'card-close') closeCard();
     else if (name === 'retry') reset('데크에서 다시 시작해요. 출발 전에 데크를 둘러봐요.');
-    else if (name === 'done') close('done');
+    else if (name === 'done' || name === 'next') close(name);
     else if (name === 'flat') close('flat');
     else if (name === 'exit') close(state.mode === 'done' ? 'done' : 'exit');
   });

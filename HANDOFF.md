@@ -1,3 +1,11 @@
+# 2026-12-10 도전 → 적용하기는 버튼을 눌러야만 넘어간다
+
+운영: 커밋 `49a92fa`, Version ID `dacb3cb0-cdf3-420d-bec7-4f3554b0bc01`, 운영 index·`index-3-lZCvMi.js`·`index-Br26ReNN.css`·sw.js MATCH.
+
+- 도전(c) 마지막 문제를 맞히면 3.2초 뒤 저절로 적용하기(d)로 넘어가던 것을 없앴다. 「다음 · 적용하기 →」 버튼의 카운트다운 막대(`auto-advance`)도 뺐다(`challenges.js` `challengeAdvance`·`scheduleAutoAdvance`).
+- 같은 단계 안에서 「다음 문제 →」가 저절로 넘어가는 것은 그대로다(사용자 요청은 적용하기 넘김만).
+- 검증: `npm test` 166개, 빌드, 헤드리스 크롬 1280×800으로 2장 도전 마지막 문제를 실제로 맞힌 뒤 5.5초 기다려 `#s2c` 유지·막대 0개·버튼 누르면 `#s2d`, 적용 1번 → 2번 자동 넘김 유지. 로컬 빌드와 운영 주소 둘 다 통과, 배포 전 운영에서는 같은 검사로 저절로 `#s2d`가 되는 것을 확인했다. 실제 태블릿 손가락 조작은 확인하지 않았다.
+
 # 2026-12-09 4장 도전 「같은 바위의 모습」 분류판 그림·카드 배치
 
 운영: 커밋 `a210fe3`(배치)·`480dce0`(출처 고지 사본 맞춤), Version ID `aba038c8-6aee-4b35-a1c9-9da13c0fff81`, 운영 index·`index-BWIt19Q4.js`·`index-Br26ReNN.css` MATCH.

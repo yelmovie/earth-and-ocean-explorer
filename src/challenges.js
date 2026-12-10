@@ -164,7 +164,7 @@ function challengeAdvance(s,n,step,tasks,task,solved,done){
  if(walking(s,task,solved))return button('탐사길로 출발 →','challenge-walk-start','',walk.plan?readyClass:'primary',!walk.plan);
  if(done&&replayOn(s,n,step))return button('다시 도전 마치기 →','challenge-replay-end','',readyClass);
  if(done){
-  if(step==='c')return button('다음 · 적용하기 →','challenge-continue','',readyClass+' auto-advance');
+  if(step==='c')return button('다음 · 적용하기 →','challenge-continue','',readyClass);
   if(needsTideReview(s,n))return button('관찰 다시 하기 →','go','s4a',readyClass);
   if(!baseStageValid(s,n))return button(aReady(s,n)?'비교 이어 하기 →':'관찰 이어 하기 →','go','s'+n+(aReady(s,n)?'b':'a'),readyClass);
   return button(s.completed.includes(n)?'탐사 지도로 →':'탐사 배지 받기 →','challenge-finish','',readyClass);
@@ -231,6 +231,7 @@ export function challengeScreen(s,n,step){
 }
 // After a correct answer the key idea stays on screen, then the next task opens by itself.
 // Any other touch cancels the timer so a learner who is still reading keeps control.
+// Moving on to the apply step (c -> d) never happens by itself: the learner presses the button.
 let autoTimer=null;
 export function cancelAutoAdvance(){clearTimeout(autoTimer);autoTimer=null;globalThis.document?.querySelector('.auto-advance.counting')?.classList.remove('counting');}
 function scheduleAutoAdvance(ctx,n,step,route){
@@ -240,7 +241,6 @@ function scheduleAutoAdvance(ctx,n,step,route){
  queueMicrotask(()=>document.querySelector('.auto-advance')?.classList.add('counting'));
  autoTimer=setTimeout(()=>{autoTimer=null;const s=ctx.state;if(s.route!==route)return;const r=rec(s,n,step),tasks=pageChallenges(n,step),task=tasks[r[step]??0];if(!r.solved.includes(task.id))return;
   if(!ready(s,n,step)){const next=tasks.findIndex(t=>!r.solved.includes(t.id));if(next<0)return;selected.clear();r[step]=next;ctx.save();ctx.render();ctx.sound?.('click');}
-  else if(step==='c'&&!replayOn(s,n,step)){ctx.navigate('s'+n+'d');}
  },reduce?4200:3200);
 }
 export function handleChallenge(ctx){
@@ -328,7 +328,7 @@ export function handleChallenge(ctx){
   // Tone first, then render so the status keeps its key-idea markup.
   if(complete)feedback(correct?successGuide(s,n,step):mistakeHint(task,r.answers[task.id],fails.get(key)??1)?.text??'왼쪽 그림을 다시 봐요.',correct);
   render();
-  if(complete&&correct&&(!ready(s,n,step)||step==='c'))scheduleAutoAdvance(ctx,n,step,s.route);
+  if(complete&&correct&&!ready(s,n,step))scheduleAutoAdvance(ctx,n,step,s.route);
   // 답이 완성되면 정답음·오답음만 낸다(같은 UI 갈래라 조작음이 뒤따르면 오답음을 바로 끊었다, 2026-12-06).
   else if(!complete&&['challenge-bin','challenge-drop','challenge-order','challenge-place'].includes(action))ctx.sound?.('drop');
   else if(!complete&&action==='challenge-unplace')ctx.sound?.('pickup');
@@ -339,7 +339,7 @@ export function handleChallenge(ctx){
  if(action==='challenge-check'){
   if(!responseComplete(task,r.answers[task.id])){feedback('답을 모두 고르면 바로 확인돼요.');return true;}
   if(r.solved.includes(task.id)&&correctResponse(task,r.answers[task.id]))return true;
-  const correct=check();save();feedback(correct?successGuide(s,n,step):mistakeHint(task,r.answers[task.id],fails.get(key)??1)?.text??'왼쪽 그림을 다시 봐요.',correct);render();if(correct&&(!ready(s,n,step)||step==='c'))scheduleAutoAdvance(ctx,n,step,s.route);return true;
+  const correct=check();save();feedback(correct?successGuide(s,n,step):mistakeHint(task,r.answers[task.id],fails.get(key)??1)?.text??'왼쪽 그림을 다시 봐요.',correct);render();if(correct&&!ready(s,n,step))scheduleAutoAdvance(ctx,n,step,s.route);return true;
  }
  if(action==='challenge-next'){
   if(r.solved.includes(task.id)&&correctResponse(task,r.answers[task.id])){selected.delete(key);r[step]=Math.min(tasks.length-1,r[step]+1);save();render();}

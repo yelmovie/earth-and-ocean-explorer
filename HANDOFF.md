@@ -1,3 +1,14 @@
+# 2026-12-10 증거 연결 화면 다시 만들기(큰 기록 카드·도장·버튼으로 넘기기)
+
+운영: 커밋 `b8896a7`(브랜치 `worktree-agent-ae2fb81e232bb67c9`의 `8a03bd1`을 합침), Version ID `5f1e070b-c720-4afa-9600-52585fceadb7`. 운영 주소에서 `tests/link-upgrade-browser.mjs` PASS.
+
+- 가로 화면 전체를 쓰는 한 장짜리 「상황 파일」: ① 상황 글 → ② 내 조사 기록 고르기(큰 그림 카드 5장 + 장소 이름 + 내가 한 일 한 줄, `screens.js` `linkRecall`) → ③ 이유 고르기. 스타일은 새 파일 `src/link-upgrade.css`(`upgrade-apply.css` 뒤에 import).
+- 누른 카드와 이유가 상황 글 옆 빈칸 두 개에 끼워지고, 맞으면 「연결 완성!」 도장과 오른쪽 위 「연결 N / 5」 칸에 도장이 찬다. 틀리면 흔들림 + 기존 단계별 도움 글(정답 공개·건너뛰기 없음).
+- 2.6초 뒤 저절로 다음 상황으로 넘어가던 것(`linkTimer`)을 없앴다. 「다음 상황 →」 버튼을 눌러야 넘어간다. 되살리지 말 것.
+- 예전 link 화면 CSS(`final-journey.css`·`responsive-stages.css`의 `.link-layout`·`.case-card`·`.evidence-options`·`.link-choice-group`)는 안 쓰이는 채로 남아 있다. `link-shake`/`link-pop`/`link-look` 키프레임, `.link-actions` 숨김, `responsive-stages.css:504~508`은 지금도 쓴다.
+- 1장 비교가 정답을 대신 채우지 않게 된 것(`ac752d1`)에 맞춰 `tests/release-browser.mjs`·`tests/final-review-browser.mjs`의 1장 구간을 고쳤다(직접 고친 뒤 `#s1c`).
+- 검증: `npm test` 168개, 빌드, `link-upgrade-browser.mjs`(1024×768·1280×800·1366×1024·1900×860·768×1024에서 스크롤·넘침 없음, 틀린 짝·맞는 짝·다섯 상황 완성→엔딩→수료증·키보드·연습 모드) 로컬·운영 통과, `release-browser.mjs`(1~5장 완주)와 `final-review-browser.mjs` 로컬 통과. 실제 태블릿 손가락 조작은 확인하지 못했다.
+
 # 2026-12-10 5장 선잇기 두 문제 새로 내기 · 전체 문장 다듬기
 
 운영: 커밋 `24cf918`, Version ID `b5531701-1e19-4bf2-b74b-1782a93b617c`. 운영 주소에서 새 그림 4장 200·바이트 일치, 1280×800으로 두 문제 화면과 정답대로 이은 모습 확인.

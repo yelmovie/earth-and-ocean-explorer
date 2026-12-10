@@ -74,6 +74,6 @@ if(typeof document!=='undefined')document.addEventListener('click',event=>{
     const panel=document.querySelector('.rc-album .rc-album-panel');
     if(!panel||panel.querySelector('.map-album-done')||panel.querySelectorAll('.rc-album-item:not(.is-locked)').length<REWARD_CARDS.length)return;
     const done=document.createElement('p');done.className='map-album-done';done.setAttribute('role','status');
-    done.innerHTML=`<b>앨범 완성!</b><span>조사선에 금빛 깃발, 부두에 축하 깃발이 걸렸어요.</span>${confetti}`;panel.append(done);
+    done.innerHTML=`<b>카드 보관함 완성!</b><span>조사선에 금빛 깃발, 부두에 축하 깃발이 걸렸어요.</span>${confetti}`;panel.append(done);
   });
 });

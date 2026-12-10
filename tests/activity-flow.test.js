@@ -145,7 +145,7 @@ test('an older unfinished tide draft that crosses a turn returns to observation'
   state.drafts[4].b = 4;
   assert.equal(activityReady(state), false);
   assert.equal(stageGuide(state)[1], '[data-action="go"][data-value="s4a"]');
-  assert.match(stageGuide(state)[0], /한 방향/);
+  assert.match(stageGuide(state)[0], /높아지기만 하거나 낮아지기만/);
   state.route = 's4a';
   assert.equal(activityReady(state), false);
 });

@@ -152,7 +152,7 @@ test('a legacy unfinished tide draft with a turning interval offers an observati
  Object.assign(run.state.drafts[4],{a:0,b:4,markers:['pole','rock'],direction:'up',concept:'in'});
  assert.match(challengeScreen(run.state,4,'d'),/data-action="go" data-value="s4a"[^>]*>관찰 다시 하기/);
  run.send('challenge-finish');
- assert.match(run.calls.feedback.at(-1)[0],/한 방향/);
+ assert.match(run.calls.feedback.at(-1)[0],/높아지기만 하거나 낮아지기만/);
  assert.deepEqual(run.calls.rewards,[]);
 });
 
@@ -213,4 +213,10 @@ test('multi choice: tapping a new option after picking enough starts a fresh pic
  assert.deepEqual(run.state.research[1].answers[multi.id],[multi.answer[1]]);
  run.send('challenge-answer',multi.answer[0]);
  assert.ok(run.state.research[1].solved.includes(multi.id));
+});
+test('the protection poster writes each linked sentence into its own slot', () => {
+  const s=freshState();s.settings.unlockAll=true;s.research[5].d=challenges[5].slice(PAGE_SIZE).findIndex(t=>t.id==='poster-build');
+  assert.match(challengeScreen(s,5,'d'),/poster-board[\s\S]*<li><b>우리의 주장<\/b><span>이은 문장이 여기에 적혀요/);
+  s.research[5].answers['poster-build']={protect:'claim'};
+  assert.match(challengeScreen(s,5,'d'),/<li class="filled"><b>우리의 주장<\/b><span>갯벌은 빈 땅이 아니라 생물들의 집이에요/);
 });

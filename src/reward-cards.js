@@ -269,7 +269,7 @@ export function createRewardCards(config) {
     fan.innerHTML = cards.map((_, i) => `<div class="rc-fan-item" style="--i:${i - (total - 1) / 2}">${cardHtml(i, 'is-mini')}</div>`).join('');
     const title = document.createElement('div');
     title.className = 'rc-complete';
-    title.innerHTML = `<strong>컬렉션 완성!</strong><span>${esc(config.setName)} ${total}장을 모두 모았어요</span>`;
+    title.innerHTML = `<strong>카드 보관함 완성!</strong><span>${esc(config.setName)} ${total}장을 모두 모았어요</span>`;
     const ok = document.createElement('button');
     ok.type = 'button';
     ok.className = 'rc-take is-ready';

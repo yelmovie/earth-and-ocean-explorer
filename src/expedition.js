@@ -7,8 +7,8 @@ export { moveProbe, nearby, normalizeExpeditions } from './expedition-state.js';
 
 export const expeditions = [
   { title: '지구 표면 관측 항해', bg: 'observatory', tool: 'camera', goal: '육지와 바다의 서로 다른 관측점을 촬영해.', nodes: [
-    { x: 1, y: 1, name: '육지 관측점', detail: '땅이 이어져 보여. 몇 곳의 사진은 지구 전체 넓이를 뜻하지 않아.' },
-    { x: 4, y: 2, name: '바다 관측점', detail: '넓은 물이 보여. 전체 넓이는 지구 전체 자료와 비교해야 해.' },
+    { x: 1, y: 1, name: '육지 관측점', detail: '땅이 이어져 보여. 몇 곳의 사진만으로는 지구 전체 넓이를 알 수 없어.' },
+    { x: 4, y: 2, name: '바다 관측점', detail: '넓은 물이 보여. 어느 쪽이 더 넓은지는 지구 전체 자료로 견줘야 해.' },
     { x: 2, y: 4, name: '전 지구 자료실', detail: '지구 전체 표면에서 바다가 육지보다 넓어.' },
   ] },
   { title: '두 물의 표본 수송', bg: 'lab', tool: 'sample', goal: '육지의 물과 바닷물을 같은 양으로 채집해 실험실로 가져가.', nodes: [
@@ -24,7 +24,7 @@ export const expeditions = [
   { title: '같은 해안의 두 순간', bg: 'tide', tool: 'gauge', goal: '같은 해안에서 시간차를 두고 남긴 두 관측 기록을 모아 비교해.', nodes: [
     { x: 1, y: 1, name: '첫 관측 기록', detail: '같은 기둥 앞에서 찍은 첫 기록이야. 물이 닿은 높이를 살펴봐.' },
     { x: 4, y: 2, name: '나중 관측 기록', detail: '이 관측 모형에서는 물이 계속 들어와 높아졌어. 같은 기둥에서 밀물의 변화를 살펴봐.' },
-    { x: 2, y: 4, name: '안전한 관측소', detail: '물에 잠긴 길은 이용하지 않아. 실제 체험은 어른과 해당 장소·날짜의 공식 물때 및 현장 안내를 확인해.' },
+    { x: 2, y: 4, name: '안전한 관측소', detail: '물에 잠긴 길로는 다니지 않아. 진짜 바다에 가기 전에는 어른과 그날 그곳의 물때와 안내를 꼭 확인해.' },
   ] },
   { title: '갯벌 흔적 탐사', bg: 'mudflat', tool: 'lens', goal: '생물의 집을 건드리지 않고 흔적을 관찰해.', nodes: [
     { x: 1, y: 2, name: '작은 구멍', detail: '생물의 집일 수 있어. 파헤치지 않고 흔적을 기록해.' },

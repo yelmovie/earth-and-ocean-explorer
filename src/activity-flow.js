@@ -43,7 +43,7 @@ export function stageGuide(state) {
   const choice=field=>`[data-field="${field}"]`;
   if(activityReady(state))return [route.endsWith('a')?'관찰을 마쳤어요.':'선택을 마쳤어요.','.mission-footer > .primary'];
   if(route.endsWith('b')&&!aReady(state,n))return ['먼저 관찰을 마쳐요.',`[data-action="go"][data-value="s${n}a"]`];
-  if(route==='s4b'&&!tideIntervalDirection(d.a,d.b))return ['1. 관찰에서 물이 한 방향으로 변하는 두 순간을 다시 골라요.','[data-action="go"][data-value="s4a"]'];
+  if(route==='s4b'&&!tideIntervalDirection(d.a,d.b))return ['「1. 관찰」에서 물이 높아지기만 하거나 낮아지기만 하는 두 순간을 다시 골라요.','[data-action="go"][data-value="s4a"]'];
   if(route==='s1a') {
     const kinds=observedKinds(d);
     if(d.samples.length===0)return ['지구 위 +를 눌러 세 곳을 관찰해요.','[data-action="site"][data-value="asia"]'];
@@ -57,7 +57,7 @@ export function stageGuide(state) {
     if(!d.areaReason)return ['③ 바다 칸과 육지 칸을 견줘 몇 배쯤인지 골라요.',choice('areaReason')];
   }
   if(route==='s2a') {
-    if(d.fresh!==d.sea)return ['비커 속 물을 위아래로 끌어 두 물의 양을 같게 맞춰요.',choice('sea')];
+    if(d.fresh!==d.sea)return ['그릇 속 물을 위아래로 끌어 두 물의 양을 같게 맞춰요.',choice('sea')];
     if(d.heatFresh!==d.heatSea)return ['가열판 다이얼을 돌려 두 가열 세기도 같게 맞춰요.',choice('heatSea')];
     if(!d.prediction)return ['가열하면 무엇이 남을지 예상해요.',choice('prediction')];
   }
@@ -154,8 +154,8 @@ export function stageMistake(state,n,tries=1){
 }
 // 5장 관찰에서 생물의 특징을 틀리게 골랐을 때.
 export function featureMistake(id,tries=1){
-  const look={crab:'몸 앞쪽에 무엇이 달려 있는지, 다리가 어느 쪽으로 뻗었는지 봐.',skipper:'눈이 어디에 붙어 있는지, 몸 옆에 무엇이 달렸는지 봐.',reed:'땅속으로 뻗은 부분과 위로 자란 부분을 봐.'}[id]??'그림의 생김새를 하나씩 봐.';
-  return step3(tries,['그림을 다시 봐. 지금 고른 특징이 이 그림에서 보이니?',look,'「다시 보기」가 붙은 특징은 이 생물의 것이 아니야. 남은 것에서 골라 줘.']);
+  const look={crab:'몸 앞쪽에 무엇이 달려 있는지, 다리가 어느 쪽으로 뻗었는지 봐요.',skipper:'눈이 어디에 붙어 있는지, 몸 옆에 무엇이 달렸는지 봐요.',reed:'땅속으로 뻗은 부분과 위로 자란 부분을 봐요.'}[id]??'그림의 생김새를 하나씩 봐요.';
+  return step3(tries,['그림을 다시 봐요. 지금 고른 특징이 이 그림에서 보이나요?',look,'「다시 보기」가 붙은 특징은 이 생물의 것이 아니에요. 남은 것에서 골라요.']);
 }
 // 증거 연결에서 기록이나 이유가 어긋났을 때. 2번째부터 어느 쪽을 다시 볼지, 3번째에는 이어지는 장소를 알려 준다.
 export function linkMistake(index,stage,reason,tries=1){

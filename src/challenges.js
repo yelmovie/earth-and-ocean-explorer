@@ -6,7 +6,6 @@ import { aReady, areaReasonOk, baseStageValid, completeStage, tideIntervalDirect
 import { activityRecord } from './achievement.js';
 import { icon } from './icons.js';
 import { shuffled } from './shuffle.js';
-import { specimen } from './specimens.js';
 import { illustration } from './illustrations.js';
 import { WALK_TASK, walkResponse, walkHint } from './tide-walk-rules.js';
 import { mountCardPlay } from './upgrade-challenge.js';
@@ -71,13 +70,16 @@ const tideRecord={dawn:[30,'06:00'],morning:[75,'12:00'],noon:[30,'18:00']};
 // targetCrop: 한 장면 그림에서 그 칸에 해당하는 곳을 확대해 보여 줄 자리(가로 세로 %).
 const targetCrop={'earth-words':{land:'14% 50%',sea:'92% 66%',air:'50% 22%'},'coast-material':{sand:'0% 100%',rock:'92% 8%'}};
 const artInTargets=new Set(['water-scenes','life-match']);
+// 5장 도전 「생김새가 하는 일」: 이을 말 칸에는 생물 전체가 아니라 그 생김새만 가까이 본 그림을 둔다(2026-12-10).
+const partArt={crab:'part-claw',skipper:'part-eyes',reed:'part-roots'};
+const partImage=id=>'<img class="specimen-image" src="'+illustration(partArt[id])+'" alt="" decoding="async">';
 function targetPhoto(task,id){
  const inner=task.id==='water-scenes'?tideSvg(id==='high'?75:30,'0 26 260 140','').replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ')
-  :task.id==='life-match'?specimen(id).replace(/alt="[^"]*"/,'alt=""')
+  :task.id==='life-match'?partImage(id)
   :targetCrop[task.id]?.[id]?'<img src="'+illustration('challenge-'+task.art)+'" alt="" class="target-crop" style="object-position:'+targetCrop[task.id][id]+';transform-origin:'+targetCrop[task.id][id]+'" decoding="async" draggable="false">':'';
  return inner?'<span class="target-photo" aria-hidden="true">'+inner+'</span>':'';
 }
-function visual(task,n){
+function visual(task,n,response){
  if(task.id==='time-order')return '';
  if(scenes[task.art])return '<figure class="challenge-scene"><img src="'+illustration('challenge-'+task.art)+'" alt="'+scenes[task.art]+'" width="1200" height="900" decoding="async"></figure>';
  // 친구가 고른 육지 세 곳(아시아·아프리카·오스트레일리아 안쪽)을 넓이가 같은 세계 지도에 핀으로 보여 준다. 자리는 1장 관찰 지점의 경도·위도(원통 정적도법: x=경도, y=sin 위도).
@@ -89,7 +91,9 @@ function visual(task,n){
   // 두 장 비교는 기둥(x 180~196)과 바위(x 22~170)를 남기고 양옆 바다만 잘라 그림을 세로로 키운다(I3, 2026-12-05).
   return '<div class="challenge-tide-pair">'+heights.map((h,i)=>'<figure><figcaption>'+labels[i]+'</figcaption>'+tideSvg(h,'14 0 190 170',h===75?'물이 높아 같은 기둥과 바위가 더 잠긴 모습':'물이 낮아 같은 기둥과 바위가 더 드러난 모습')+'</figure>').join('')+'</div><p class="visual-caption">같은 기둥의 눈금과 바위의 드러난 부분을 살펴봐요.</p>';
  }
- if(['life','poster'].includes(task.art))return '<div class="challenge-creatures">'+[['crab','게'],['skipper','짱뚱어'],['reed','갈대']].map(([id,label])=>'<figure><div>'+specimen(id)+'</div><figcaption>'+label+'</figcaption></figure>').join('')+'</div><p class="visual-caption">생김새와 움직임을 함께 살펴본 관찰 표본이에요.</p>';
+ if(task.art==='life')return '<div class="challenge-creatures">'+task.bins.map(bin=>'<figure><div>'+partImage(bin.id)+'</div><figcaption>'+esc(bin.label)+'</figcaption></figure>').join('')+'</div><p class="visual-caption">가까이에서 본 생김새예요. 갯벌에서 어떤 도움이 될지 생각해 봐요.</p>';
+ // 5장 적용 「보호 안내판 만들기」: 이은 문장이 안내판의 그 자리에 바로 적힌다. 맞았는지는 여기서 알려 주지 않는다(2026-12-10).
+ if(task.art==='poster')return '<figure class="poster-board"><img src="'+illustration('challenge-poster')+'" alt="작은 구멍이 많은 갯벌에서 게가 구멍을 드나들고, 옆으로 나무 탐방로가 나 있는 모습" width="1200" height="800" decoding="async"><figcaption>갯벌 보호 안내판</figcaption><ol>'+task.bins.map(bin=>{const item=task.items.find(item=>response?.[item.id]===bin.id);return '<li'+(item?' class="filled"':'')+'><b>'+esc(bin.label)+'</b><span>'+(item?esc(item.label):'이은 문장이 여기에 적혀요')+'</span></li>';}).join('')+'</ol></figure>';
  if(task.art==='lab'){
   const unequal=task.id==='unequal-water',heat=task.id==='heat-fix';
   return '<div class="challenge-lab"><div class="lab-model-pair">'+[['육지의 물',unequal?20:40,1],['바닷물',unequal?60:40,heat?2:1]].map(([label,amount,power])=>'<figure><figcaption>'+label+'</figcaption><div class="lab-model-glass"><div class="lab-model-beaker"><div class="lab-model-water" style="--water-level:'+amount+'%"></div><img class="beaker-glass" src="'+illustration('lab-beaker')+'" alt="" decoding="async" draggable="false"><span class="lab-model-ticks" aria-hidden="true"></span><b>'+amount+' mL</b></div><div class="lab-model-plate" data-heat="'+power+'" aria-hidden="true"><div><span class="lab-hot"></span><div class="lab-body"><span class="lab-control"><span class="lab-mark">약</span><span class="lab-model-dial"><span class="lab-knob"></span></span><span class="lab-mark">세</span></span></div></div></div></div><p class="lab-model-heat">가열 세기 · '+(power===1?'약하게':'세게')+'</p></figure>').join('')+'</div><p class="visual-caption">물의 양과 가열 조건을 나란히 살펴봐요.<br>가열은 어른의 안내에 따라 안전하게 해요.</p></div>';
@@ -178,19 +182,19 @@ function challengeAdvance(s,n,step,tasks,task,solved,done){
  return button('남은 문제 풀기 →','challenge-task',tasks.findIndex(t=>!s.research[n].solved.includes(t.id)),readyClass);
 }
 function successGuide(s,n,step){
- if(!ready(s,n,step))return rec(s,n,step)[step]<PAGE_SIZE-1?'잘했어! 핵심 개념을 읽고 다음 문제로 가요.':'해결했어요! 남은 문제 풀기를 눌러요.';
+ if(!ready(s,n,step))return rec(s,n,step)[step]<PAGE_SIZE-1?'잘했어요! 핵심 개념을 읽고 다음 문제로 가요.':'해결했어요! 남은 문제 풀기를 눌러요.';
  if(replayOn(s,n,step))return '다시 도전 끝! 다시 도전 마치기를 눌러 기록을 남겨요.';
  if(step==='c')return '도전 완료! 핵심 개념을 읽고 새 상황에 적용해요.';
  if(needsTideReview(s,n))return '적용 완료! 관찰에서 두 순간을 다시 골라요.';
- if(!baseStageValid(s,n))return '적용 완료! 앞의 '+(aReady(s,n)?'비교':'관찰')+'를 이어 가요.';
- if(s.completed.includes(n))return (n<5?'이번 장 완료!':'다섯 장 완료!')+' 탐사 지도로를 눌러요.';
+ if(!baseStageValid(s,n))return '적용 완료! 앞의 '+(aReady(s,n)?'비교를':'관찰을')+' 이어 가요.';
+ if(s.completed.includes(n))return (n<5?'이번 장 완료!':'다섯 장 완료!')+' 「탐사 지도로」를 눌러요.';
  return '적용 완료! 탐사 배지 받기를 눌러요.';
 }
 export function challengeScreen(s,n,step){
  const chapter=chapters[n-1],r=rec(s,n,step),tasks=pageChallenges(n,step),index=r[step]??0,task=tasks[index],key=keyOf(s,n,step,task),again=replayOn(s,n,step);
  const response=r.answers[task.id],solved=r.solved.includes(task.id)&&correctResponse(task,response);
  const done=ready(s,n,step),practice=!baseStageValid(s,n),walkOn=walking(s,task,solved);
- const hint=!solved&&errors.has(key)?mistakeHint(task,response,fails.get(key)??1):null,picture=visual(task,n);
+ const hint=!solved&&errors.has(key)?mistakeHint(task,response,fails.get(key)??1):null,picture=visual(task,n,response);
  const status=walkOn?(walk.plan?'「탐사길로 출발」을 누르면 부리와 갯벌 탐사길을 걸어요.':'우리가 돌아올 시각을 예상해서 사진을 눌러요. 그다음 탐사길을 직접 걸어요.'):solved?icon('check')+' '+successGuide(s,n,step):hint?esc(hint.text):progressText(task,response);
  const prompt=walkOn?'06:00에 갯벌로 나가요. 우리는 언제쯤 데크로 돌아와야 할까요?':task.prompt;
  const tabs=['a','b','c','d'].map((p,i)=>{
@@ -203,7 +207,7 @@ export function challengeScreen(s,n,step){
  )).join('');
  const board=walkOn?walkStart(s):interaction(task,response,key,new Set([...(hint?.wrong??[]),...(solved?[]:ruledOut.get(key)??[])]),!solved,solved);
  const walkSwitch=!walkOn&&task.id===WALK_TASK&&walkAvailable(s)
-   ?button(solved?'탐사길 다시 걷기':'탐사길 걷기로 하기','challenge-walk-3d','','text-button walk-switch'):'';
+   ?button(solved?'탐사길 다시 걷기':'탐사길 걸으며 풀기','challenge-walk-3d','','text-button walk-switch'):'';
  // 끝낸 장에서만, 이 단계 문제를 다 푼 화면에 보인다. 지난 기록을 함께 보여 줘 무엇이 달라질지 알게 한다.
  const replayOffer=!again&&!walkOn&&s.completed.includes(n)&&done
    ?'<p class="replay-offer">'+button(icon('reset')+'다시 도전하기','challenge-replay','','text-button replay-switch')+'<small>내 기록 · '+esc(activityRecord(s,n,step))+'</small></p>':'';
@@ -348,8 +352,8 @@ export function handleChallenge(ctx){
  if(action==='challenge-continue'){if(!replayOn(s,n,step)&&pageReady(s,n,'c'))navigate('s'+n+'d');return true;}
  if(action==='challenge-finish'){
   if(replayOn(s,n,step))return true;
-  if(needsTideReview(s,n)){feedback('1. 관찰에서 물이 한 방향으로 변하는 두 순간을 다시 골라요.');return true;}
-  if(!baseStageValid(s,n)){feedback('앞선 관찰과 비교를 마치면 내 탐구 배지를 받을 수 있어요.');return true;}
+  if(needsTideReview(s,n)){feedback('「1. 관찰」에서 물이 높아지기만 하거나 낮아지기만 하는 두 순간을 다시 골라요.');return true;}
+  if(!baseStageValid(s,n)){feedback('앞선 관찰과 비교를 마치면 탐사 배지를 받을 수 있어요.');return true;}
   if(researchReady(s,n)&&s.completed.includes(n)){navigate('hub');return true;}
   if(researchReady(s,n)&&completeStage(s,n)){save();render();ctx.sound?.('reward');ctx.finishChapter(n);}
   return true;

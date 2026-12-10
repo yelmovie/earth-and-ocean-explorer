@@ -679,3 +679,27 @@
   #app #main .learning.challenge-page .challenge-layout.art-in-targets .play-sort .sort-card.placed { margin-inline: calc(var(--photo-w) + 6px) 10px; }
   #app #main .learning.challenge-page .challenge-layout.art-in-targets .play-sort .sort-card:not(.placed) { margin-inline: calc((2 - var(--c)) * 34%) calc((var(--c) - 1) * 34%); }
 }
+
+/* 5장 적용 「보호 안내판 만들기」(2026-12-10): 옆 그림이 나무 안내판이 되고, 이은 문장이 안내판의 세 칸에 적힌다. 적힌 글을 읽어 보며 스스로 고칠 수 있다. */
+#app #main .learning.challenge-page .challenge-observation:has(.poster-board) { display: flex; padding: 0; background: none; border: 0; box-shadow: none; overflow: visible; }
+#app #main .learning.challenge-page .challenge-observation .poster-board { flex: 1 1 0; display: grid; grid-template-rows: minmax(64px, 1fr) auto auto; min-width: 0; min-height: 0; margin: 0 0 8px; overflow: hidden; background: #fffdf3; border: 6px solid #8a5a2b; border-radius: 18px; box-shadow: 0 6px 0 #5f3c1a, 0 14px 24px #28200a40; }
+#app #main .learning.challenge-page .challenge-observation .poster-board img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 50% 78%; }
+#app #main .learning.challenge-page .challenge-observation .poster-board figcaption { padding: 7px 12px; color: #fff; background: #0f6b5c; font-size: 22px; font-weight: 800; line-height: 1.25; text-align: center; }
+#app #main .learning.challenge-page .challenge-observation .poster-board ol { display: grid; gap: 8px; margin: 0; padding: 10px 12px 12px; list-style: none; }
+#app #main .learning.challenge-page .challenge-observation .poster-board li { display: grid; grid-template-columns: 6.6em minmax(0, 1fr); align-items: center; gap: 10px; min-height: 56px; padding: 6px 12px; background: #f3f6ef; border: 2px dashed #a9bbb1; border-radius: 12px; }
+#app #main .learning.challenge-page .challenge-observation .poster-board li b { color: #0f6b5c; font-size: 18px; line-height: 1.25; }
+#app #main .learning.challenge-page .challenge-observation .poster-board li span { color: #5d6f69; font-size: 18px; line-height: 1.3; word-break: keep-all; }
+#app #main .learning.challenge-page .challenge-observation .poster-board li.filled { background: #e3f2ec; border-style: solid; border-color: #0f6b5c; }
+#app #main .learning.challenge-page .challenge-observation .poster-board li.filled span { color: #17302c; font-weight: 700; }
+@media (max-height: 620px), (orientation: portrait) {
+  #app #main .learning.challenge-page .challenge-observation .poster-board ol { gap: 4px; padding: 6px 8px 8px; }
+  #app #main .learning.challenge-page .challenge-observation .poster-board li { min-height: 44px; padding: 3px 10px; }
+  #app #main .learning.challenge-page .challenge-observation .poster-board figcaption { padding: 4px 10px; font-size: 20px; }
+}
+/* 폰 가로처럼 낮고 좁은 칸: 그림은 접고 글만 남긴다. 세 칸이 다 안 들어가면 안내판 안에서 민다. */
+@media (max-height: 520px) {
+  #app #main .learning.challenge-page .challenge-observation .poster-board { grid-template-rows: auto auto; align-content: start; overflow-y: auto; border-width: 4px; margin-bottom: 4px; }
+  #app #main .learning.challenge-page .challenge-observation .poster-board img { display: none; }
+  #app #main .learning.challenge-page .challenge-observation .poster-board li { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; padding: 3px 8px; }
+  #app #main .learning.challenge-page .challenge-observation .poster-board li :is(b, span) { font-size: 16px; }
+}

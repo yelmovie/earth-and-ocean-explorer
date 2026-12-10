@@ -42,7 +42,7 @@ test('the heated bench shows the residue without writing the answer on it', () =
 
 test('the lab guide tells how to handle the bench, not which value to pick', () => {
   const state = freshState(); state.route = 's2a';
-  assert.deepEqual(stageGuide(state), ['비커 속 물을 위아래로 끌어 두 물의 양을 같게 맞춰요.', '[data-field="sea"]']);
+  assert.deepEqual(stageGuide(state), ['그릇 속 물을 위아래로 끌어 두 물의 양을 같게 맞춰요.', '[data-field="sea"]']);
   state.drafts[2].sea = 40;
   assert.deepEqual(stageGuide(state), ['가열판 다이얼을 돌려 두 가열 세기도 같게 맞춰요.', '[data-field="heatSea"]']);
   Object.assign(state.drafts[2], { heatSea: 1, prediction: 'same', prepared: true }); state.route = 's2b';

@@ -181,8 +181,8 @@ export function mountMapEncounters({
       const dHome=distance(hero,foe.s),patrol=villainPatrol(now,foe.i);
       const animate=!stop&&!calm&&foe.hits<HITS&&now>=foe.poseUntil;
       const radius=Math.min(34,reach*.40);
-      // Slow the movement near the learner, then hold the actual position on a hit.
-      const span=dHome<=reach*.75?radius*.25:radius;
+      // Slow the movement while the learner is within reach, so the attack button does not blink as the patrol drifts out of reach.
+      const span=dHome<=reach?radius*.25:radius;
       if(calm)foe.point=foe.s;
       else if(animate){
         const alpha=foe.lastPatrolAt==null?.06:Math.min(.22,Math.max(.015,(now-foe.lastPatrolAt)/160));

@@ -191,8 +191,8 @@ export function challengeScreen(s,n,step){
  const response=r.answers[task.id],solved=r.solved.includes(task.id)&&correctResponse(task,response);
  const done=ready(s,n,step),practice=!baseStageValid(s,n),walkOn=walking(s,task,solved);
  const hint=!solved&&errors.has(key)?mistakeHint(task,response,fails.get(key)??1):null,picture=visual(task,n);
- const status=walkOn?(walk.plan?'「탐사길로 출발」을 누르면 부리와 갯벌 탐사길을 걸어요.':'돌아올 시각을 예상해서 사진을 눌러요. 그다음 탐사길을 직접 걸어요.'):solved?icon('check')+' '+successGuide(s,n,step):hint?esc(hint.text):progressText(task,response);
- const prompt=walkOn?'06:00에 나가요. 언제쯤 데크로 돌아올까요?':task.prompt;
+ const status=walkOn?(walk.plan?'「탐사길로 출발」을 누르면 부리와 갯벌 탐사길을 걸어요.':'우리가 돌아올 시각을 예상해서 사진을 눌러요. 그다음 탐사길을 직접 걸어요.'):solved?icon('check')+' '+successGuide(s,n,step):hint?esc(hint.text):progressText(task,response);
+ const prompt=walkOn?'06:00에 갯벌로 나가요. 우리는 언제쯤 데크로 돌아와야 할까요?':task.prompt;
  const tabs=['a','b','c','d'].map((p,i)=>{
    const locked=!s.settings.unlockAll&&p==='d'&&!pageReady(s,n,'c');
    return button((locked?icon('lock','tab-lock'):'')+(i+1)+'. '+['관찰','비교','도전','적용'][i],'go','s'+n+p,p===step?'active':'',locked);

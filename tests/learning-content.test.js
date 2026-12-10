@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {freshState, normalize} from '../src/state.js';
-import {learning, recordDetail, report, certificate, link, evidenceSummary} from '../src/screens.js';
-import {chapters, terrains, AREA_GRID} from '../src/data.js';
+import {learning, recordDetail, report, certificate, link, linkRecall, evidenceSummary} from '../src/screens.js';
+import {chapters, terrains, AREA_GRID, finalCases} from '../src/data.js';
 
 const source = file => new URL(`../${file}`, import.meta.url);
 test('all twenty learning pages expose chapter concepts and a plain-language recall', () => {
@@ -49,6 +49,18 @@ test('the last final case offers a route to the first remaining situation', () =
   const state=freshState();state.links={0:{},2:{},3:{},4:{}};
   const html=link(state,{caseIndex:4});
   assert.match(html,/data-action="case" data-value="1"[^>]*>남은 상황 풀기/);
+});
+test('link record cards recall what the child did without giving away a reason', () => {
+  const state=freshState();
+  state.evidence={1:{data:{samples:['a','b','c'],cells:['1']}},2:{data:{fresh:40}},3:{data:{photos:['a','b']}},4:{data:{a:0,b:3}},5:{data:{found:['a','b','c']}}};
+  const lines=[1,2,3,4,5].map(n=>linkRecall(state,n));
+  assert.deepEqual(lines.map(l=>/\d/.test(l)),[true,true,true,true,true]);
+  for(const c of finalCases)for(const r of c.reasons)for(const l of lines)assert.ok(!l.includes(r));
+  // 아직 안 모은 기록(연습 모드)도 깨지지 않고, 다음 상황 버튼은 첫 번째 안 이은 상황으로 간다.
+  const html=link(freshState(),{caseIndex:0});
+  for(const c of chapters)assert.ok(html.includes(`「${c.title}」에서 모을 기록이야.`));
+  const one=freshState();one.links={0:{stage:finalCases[0].stage,reason:finalCases[0].answer}};
+  assert.match(link(one,{caseIndex:0,linkStage:finalCases[0].stage,linkReason:finalCases[0].answer}),/data-action="case" data-value="1"[^>]*>다음 상황/);
 });
 test('legacy tide summaries describe the observed heights without naming a turning interval', () => {
   const state=freshState();

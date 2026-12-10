@@ -59,8 +59,8 @@ try{
  const landCells=[...AREA_GRID.cells].flatMap((k,i)=>k==='L'?[i]:[]),seaCell=AREA_GRID.cells.indexOf('S');
  for(const i of [...landCells,seaCell])await page.locator(`[data-action="area-cell"][data-value="${i}"]`).tap();
  await choose('conclusion','sea');await choose('areaReason','twice');await denseLayout('01-painted');await click('complete');assert.equal(await page.locator('.area-cell.reveal').count(),0);await click('complete');assert.equal(await page.locator('.area-cell.recheck').getAttribute('data-value'),String(seaCell));await denseLayout('01-recheck');await click('complete');
- assert.equal(await page.locator('.area-cell.reveal').count(),1);assert.equal(await page.locator('.area-cell.reveal').getAttribute('data-value'),String(seaCell));assert.equal(await page.locator('[data-action="area-cell"]:not([disabled])').count(),0);await shot('01-reveal');
- await page.locator('#app.route-s1c').waitFor();assert.equal((await saved()).drafts[1].cells.includes(String(seaCell)),false);note('1장 2D·대기 미완 표시·틀린 칸만 반짝여 정답 보여 주고 도전으로 이동');
+ assert.equal(await page.locator('.area-cell.reveal').count(),0);assert.equal(await page.evaluate(()=>location.hash),'#s1b');await page.locator(`[data-action="area-cell"][data-value="${seaCell}"]`).tap();await shot('01-fixed');await click('complete');
+ await page.locator('#app.route-s1c').waitFor();assert.equal((await saved()).drafts[1].cells.includes(String(seaCell)),false);note('1장 2D·대기 미완 표시·틀린 칸은 테두리만 보여 주고 직접 고쳐야 도전으로 이동');
  // Automatic WebGL-unavailable fallback, independent of the settings switch.
  const flat=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true});await flat.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /webgl/i.test(type)?null:original.call(this,type,...args);};});
  const fallback=await flat.newPage();await fallback.goto(`${base}/#s1a`,{waitUntil:'domcontentloaded'});await fallback.waitForFunction(()=>document.querySelector('#globe-mode')?.textContent==='2D 대체 관찰');
@@ -90,7 +90,7 @@ try{
  }
  const final=earned(5);await seed(final,'link');await click('link-stage',1);await page.locator('.case-tabs [data-value="1"]').tap();await choose('linkReason',0);await page.locator('.case-tabs [data-value="0"]').tap();
  assert.deepEqual((await saved()).finalDraft,{caseIndex:0,stage:1,reason:null});assert.match(await page.locator('.link-status').innerText(),/이유가 빠졌어요/);await page.reload({waitUntil:'domcontentloaded'});assert.equal(await page.locator('[data-action="link-stage"].selected').getAttribute('data-value'),'1');assert.match(await page.locator('#hint').innerText(),/까닭/);await shot('05-partial-restored');
- await choose('linkReason',finalCases[0].answer);await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).finalDraft.caseIndex===1,SAVE_KEY);assert.deepEqual((await saved()).finalDraft,{caseIndex:1,stage:null,reason:0});assert.match(await page.locator('.link-status').innerText(),/증거가 빠졌어요/);assert.deepEqual((await saved()).evidence,final.evidence);note('최종 미션 미완 선택·새로고침·자동 다음 이동 보존 및 빠진 항목 표시');
+ await choose('linkReason',finalCases[0].answer);await page.locator('.link-actions [data-action="case"]:visible').tap();await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).finalDraft.caseIndex===1,SAVE_KEY);assert.deepEqual((await saved()).finalDraft,{caseIndex:1,stage:null,reason:0});assert.match(await page.locator('.link-status').innerText(),/증거가 빠졌어요/);assert.deepEqual((await saved()).evidence,final.evidence);note('최종 미션 미완 선택·새로고침·버튼으로 다음 이동 보존 및 빠진 항목 표시');
  assert.deepEqual(report.errors,[]);report.passed=true;
 }catch(error){report.failure=error.stack;await shot('failure').catch(()=>{});throw error;}
 finally{await writeFile(path.join(out,'verification.json'),JSON.stringify(report,null,2));await browser.close();}

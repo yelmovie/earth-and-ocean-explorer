@@ -226,45 +226,72 @@ export function report(s) {
   </section>`;
 }
 
+// 증거 연결 카드의 되짚기 한 줄(2026-12-10): 그 장에서 내가 한 일만 말한다. 알아낸 결론(연결 문제의 이유)은 적지 않는다.
+export function linkRecall(s,n) {
+  const d=s.evidence[n]?.data;
+  if(!d)return `「${chapters[n-1].title}」에서 모을 기록이야.`;
+  if(n===1)return d.cells?.length?`지구 ${d.samples.length}곳을 보고 칸으로 넓이를 쟀어.`:`지구에서 ${d.samples.length}곳을 살펴봤어.`;
+  if(n===2)return `두 물을 ${d.fresh} mL씩 똑같이 가열했어.`;
+  if(n===3)return `해안 지형 사진 ${d.photos.length}장을 찍었어.`;
+  if(n===4)return `${timeLabel(d.a)}와 ${timeLabel(d.b)}의 물 높이를 견줬어.`;
+  return `갯벌 생물 ${d.found.length}종을 도감에 적었어.`;
+}
+// 증거 연결(2026-12-10 고도화): ① 상황 읽기 → ② 내 조사 기록 고르기 → ③ 이유 고르기.
+// 고른 기록과 이유는 상황 글 옆 빈칸에 끼워지고, 맞으면 「연결 완성」 도장이 찍힌다. 채점·저장은 main.js의 runLinkCheck가 그대로 맡는다.
 export function link(s,local) {
   const i=local.caseIndex??0,c=finalCases[i];
   const remaining=finalCases.findIndex((_,k)=>!s.links[k]);
   const linked=allLinked(s);
   // 처음 고른 답으로 맞힌 상황에 별(F4 보너스, 2026-12-05). 틀려도 진행은 그대로다.
   const first=k=>s.links[k]&&s.achievement.linkFirst?.includes(k),stars=finalCases.filter((_,k)=>first(k)).length;
+  const done=finalCases.filter((_,k)=>s.links[k]).length;
+  const hasStage=local.linkStage!=null,hasReason=local.linkReason!=null;
+  // 지금 고른 짝이 저장된 연결과 같으면 이 상황은 「연결 완성」 모습이다.
+  const tied=hasStage&&hasReason&&s.links[i]?.stage===local.linkStage&&s.links[i]?.reason===local.linkReason;
+  const picked=chapters.find(x=>x.id===local.linkStage),art=x=>`background-image:url('${asset('illustrations/evidence-'+x.id)}')`;
   // 상황 번호와 기록 카드 자리가 늘 같으면(1번 상황 → 첫 카드) 순서만 보고 짐작할 수 있어 상황마다 섞는다.
   const choices=shuffled(chapters,'link-evidence:'+i).map(x=>{
     const selected=local.linkStage===x.id;
-    return `<button type="button" data-action="link-stage" data-value="${x.id}" aria-pressed="${selected}" class="${selected?'selected':''}">
-      <span class="evidence-thumbnail" aria-hidden="true" style="background-image:url('${asset('illustrations/evidence-'+x.id)}')">${icon(evidenceIcons[x.id-1],'evidence-symbol')}</span>
-      <b>${x.evidence}</b>
+    return `<button type="button" data-action="link-stage" data-value="${x.id}" aria-pressed="${selected}" class="lk-record${selected?' selected':''}">
+      <span class="lk-thumb" aria-hidden="true" style="${art(x)}"><span class="lk-place">${icon(evidenceIcons[x.id-1])}${x.title}</span>${selected?`<span class="lk-pick">${icon('check')}</span>`:''}</span>
+      <span class="lk-memo"><b>${x.evidence}</b><small>${esc(linkRecall(s,x.id))}</small></span>
     </button>`;
   }).join('');
-  const status=s.links[i]?'연결 완료':local.linkStage!=null&&local.linkReason==null?'이유가 빠졌어요':local.linkStage==null&&local.linkReason!=null?'증거가 빠졌어요':'';
-  return `<section class="link-page">
-    <div class="page-heading">
-      <div class="link-title"><h1>증거 연결</h1><p class="link-bonus">${icon('star')}처음 고른 답으로 맞히면 별 · ${stars}개</p></div>
-      <nav class="case-tabs" aria-label="상황 이동">${finalCases.map((_,k)=>`<button type="button" data-action="case" data-value="${k}" class="${i===k?'active':''}${first(k)?' starred':''}"${i===k?' aria-current="step"':''} aria-label="상황 ${k+1}${s.links[k]?', 연결 완료':''}${first(k)?', 별':''}">${s.links[k]?icon(first(k)?'star':'check'):k+1}</button>`).join('')}</nav>
-    </div>
-    ${s.completed.length<5?'<p class="practice-banner">연습 모드 · 내 조사 기록을 모으면 연결을 저장할 수 있어.</p>':''}
-    <div class="link-layout">
-      <div class="case-card">
-        <div class="case-copy"><h2>${c.title}</h2><p>${c.problem}</p></div>
-        ${character(i%2?'jjang':'buri')}
+  const status=s.links[i]?'연결 완료':hasStage&&!hasReason?'이유가 빠졌어요':!hasStage&&hasReason?'증거가 빠졌어요':'';
+  // 단계 번호: 고르면 색이 차고, 연결이 완성돼야 ✓가 된다(틀린 짝에 ✓가 보이지 않게).
+  const num=(n,on)=>`<span class="lk-num${tied?' ok':on?' on':''}" aria-hidden="true">${tied?icon('check'):n}</span>`;
+  const tab=k=>`<button type="button" data-action="case" data-value="${k}" style="--i:${k}" class="${i===k?'active':''}${s.links[k]?' done':''}${first(k)?' starred':''}"${i===k?' aria-current="step"':''} aria-label="상황 ${k+1}${s.links[k]?', 연결 완료':''}${first(k)?', 별':''}">${k+1}${s.links[k]?`<span class="lk-seal">${icon(first(k)?'star':'check')}</span>`:''}</button>`;
+  // 「다음 상황」은 아직 잇지 않은 첫 상황으로 간다(예전에 저절로 넘어가던 곳과 같다).
+  const nextCase=Math.max(0,remaining);
+  return `<section class="link-page link-desk${tied?' is-tied':''}${linked?' all-linked':''}">
+    <header class="lk-head">
+      <div class="link-title"><h1>증거 연결</h1><p class="link-bonus">${icon('star')}<span class="lk-bonus-rule">${linked?'다섯 상황 모두 연결!':'처음 고른 답으로 맞히면 별'} · </span><span class="sr-only">별 </span>${stars}개</p></div>
+      <nav class="case-tabs" aria-label="상황 이동"><span class="lk-count" aria-hidden="true">연결 <b>${done}</b> / ${finalCases.length}</span>${finalCases.map((_,k)=>tab(k)).join('')}</nav>
+    </header>
+    ${s.completed.length<5?'<p class="practice-banner">연습 모드 · 내 조사 기록을 모으면 연결을 저장할 수 있어요.</p>':''}
+    <div class="lk-board">
+      <div class="lk-case">
+        <div class="case-copy"><h2>${num(1,hasStage||hasReason)}${c.title}</h2><p>${c.problem}</p></div>
+        <div class="lk-chain" aria-hidden="true">
+          <i class="lk-wire${hasStage?' on':''}"></i>
+          <div class="lk-slot lk-slot-record${picked?' filled':''}"${picked?` style="${art(picked)}"`:''}>${picked?`<b>${picked.evidence}</b>`:'<span><em>2</em>조사 기록</span>'}</div>
+          <i class="lk-wire${hasReason?' on':''}"></i>
+          <div class="lk-slot lk-slot-reason${hasReason?' filled':''}">${hasReason?`<b>${esc(c.reasons[local.linkReason])}</b>`:'<span><em>3</em>이유</span>'}</div>
+          ${tied?`<strong class="lk-done link-done">${icon(first(i)?'star':'check')}연결 완성!</strong>`:''}
+        </div>
         <div class="link-status sr-only">${status}</div>
       </div>
-      <div class="work-panel">
-        <div class="link-choice-group" role="group" aria-labelledby="link-evidence-heading">
-          <h3 id="link-evidence-heading">조사 기록</h3><div class="evidence-options">${choices}</div>
-        </div>
-        <div class="link-choice-group" role="group" aria-labelledby="link-reason-heading">
-          <h3 id="link-reason-heading">이유</h3>${choose('linkReason',shuffled(c.reasons.map((r,k)=>[String(k),r]),'link:'+i),String(local.linkReason??''))}
-        </div>
+      <div class="lk-step lk-records-step" role="group" aria-labelledby="link-evidence-heading">
+        <h3 id="link-evidence-heading">${num(2,hasStage)}내 조사 기록 고르기</h3><div class="lk-records">${choices}</div>
+      </div>
+      <div class="lk-step lk-reasons-step" role="group" aria-labelledby="link-reason-heading">
+        <h3 id="link-reason-heading">${num(3,hasReason)}이유 고르기</h3>${choose('linkReason',shuffled(c.reasons.map((r,k)=>[String(k),r]),'link:'+i),String(local.linkReason??''))}
       </div>
     </div>
-    <footer class="link-footer">
+    <footer class="lk-foot">
+      ${character(i%2?'jjang':'buri')}
       <p id="hint" role="status"></p>
-      <div class="link-actions">${btn('연결 확인','check-link',i,'primary')}${linked?btn(`복구된 이야기 보기 ${icon('arrow')}`,'go','ending','secondary'):i<4?btn(`다음 상황 ${icon('arrow')}`,'case',i+1,'secondary'):btn(`남은 상황 풀기 ${icon('arrow')}`,'case',Math.max(0,remaining),'secondary')}</div>
+      <div class="link-actions">${btn('연결 확인','check-link',i,'primary')}${linked?btn(`복구된 이야기 보기 ${icon('arrow')}`,'go','ending','secondary'):btn(`${nextCase>i?'다음 상황':'남은 상황 풀기'} ${icon('arrow')}`,'case',nextCase,'secondary')}</div>
     </footer>
   </section>`;
 }

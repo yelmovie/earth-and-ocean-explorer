@@ -30,6 +30,7 @@ import './upgrade-coast.css';
 import './upgrade-tide.css';
 import './upgrade-flat.css';
 import './upgrade-apply.css';
+import './link-upgrade.css';
 // 저사양 기기(메모리 4GB 이하 또는 코어 4개 이하)는 넓은 면의 흐림(backdrop-filter)을 끄고 불투명 면을 쓴다(glass-ui.css `.lite-glass`).
 if((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4))document.documentElement.classList.add('lite-glass');
 const loadConcepts = () => import('./concepts.js');
@@ -146,16 +147,16 @@ function syncLinkGuidance(){
     if(hint)hint.textContent='다섯 상황 연결 완료! 복구된 이야기 보기를 눌러요.';
     target=ending;
   }else if(linked){
-    if(hint)hint.textContent='이 상황을 연결했어요. 남은 상황을 이어 풀어요.';
+    if(hint)hint.textContent='연결 완성! 아래 버튼을 눌러 남은 상황을 이어 풀어요.';
     target=next;
   }else if(state.finalDraft.stage===null){
-    if(hint)hint.textContent='1. 상황을 읽고 알맞은 내 조사 기록을 골라요.';
-    target=app.querySelector('.evidence-options');
+    if(hint)hint.textContent='상황을 읽고, 알맞은 내 조사 기록을 골라요.';
+    target=app.querySelector('.lk-records-step');
   }else if(state.finalDraft.reason===null){
-    if(hint)hint.textContent='2. 이 기록이 상황을 설명하는 까닭을 골라요.';
-    target=app.querySelector('[data-field="linkReason"]')?.closest('.choices');
+    if(hint)hint.textContent='이 기록이 상황을 설명하는 까닭을 「이유」에서 골라요.';
+    target=app.querySelector('.lk-reasons-step');
   }else if(linkStillWrong()){
-    if(hint)hint.textContent=local.linkWrong.text;
+    if(hint){hint.textContent=local.linkWrong.text;hint.classList.add('is-help');}
     if(check)check.hidden=true;
   }else{
     if(hint)hint.textContent='증거와 이유를 골랐어요. 연결 확인을 눌러요.';
@@ -165,35 +166,34 @@ function syncLinkGuidance(){
   next?.classList.toggle('is-ready',linked&&!complete);
   ending?.classList.toggle('is-ready',complete&&linked);
 }
-// The final mission checks as soon as both evidence and reason are chosen,
-// then opens the next unfinished situation after the learner can read the result.
-let linkTimer=null;
+// The final mission checks as soon as both evidence and reason are chosen.
+// 맞힌 뒤에는 저절로 넘어가지 않는다(2026-12-10): 「다음 상황」이나 「복구된 이야기 보기」를 눌러야 넘어간다.
 function runLinkCheck(index){
-  clearTimeout(linkTimer);
   if(state.finalDraft.stage===null||state.finalDraft.reason===null){syncLinkGuidance();return;}
   const result=linkEvidence(state,index,state.finalDraft.stage,state.finalDraft.reason);
   if(result==='already-saved'){syncLinkGuidance();return;}
   if(result==='wrong'){state.revised++;noteLinkTry(state,index,false);save();const tries=(local.linkFails?.[index]??0)+1;local.linkFails={...local.linkFails,[index]:tries};local.linkWrong={key:linkPair(),text:linkMistake(index,state.finalDraft.stage,state.finalDraft.reason,tries)};feedback(local.linkWrong.text);markLinkWrong(index,tries);return;}
-  if(result==='practice'){feedback('연습 연결은 맞았어! 해당 장을 조사하면 내 증거로 실제 연결할 수 있어.',true);return;}
+  if(result==='practice'){feedback('연습 연결은 맞았어요! 그 장을 조사하면 내 기록으로 진짜 연결할 수 있어요.',true);return;}
   noteLinkTry(state,index,true);save();render();tone(660);
-  app.querySelectorAll('.case-tabs [aria-current], .link-page [aria-pressed="true"]').forEach(el=>el.classList.add('link-just'));
-  if(allLinked(state)){sound('reward');return;}
-  const next=finalCases.findIndex((_,i)=>!state.links[i]);
-  if(next<0)return;
-  document.querySelector('.link-actions .next-target, [data-action="case"].next-target')?.classList.add('auto-advance','counting');
-  linkTimer=setTimeout(()=>{linkTimer=null;if(state.route!=='link'||state.finalDraft.caseIndex!==index||state.links[next])return;selectFinalCase(state,next);save();render();},2600);
+  app.querySelectorAll(`.case-tabs ${allLinked(state)?'button':'[aria-current]'}, .link-page [aria-pressed="true"], .link-page .lk-done`).forEach(el=>el.classList.add('link-just'));
+  if(allLinked(state))sound('reward');
+  // 키보드로도 바로 누를 수 있게, 눌러야 할 버튼으로 초점을 옮긴다.
+  app.querySelector('.link-actions .next-target')?.focus({preventScroll:true});
 }
 // 방금 틀린 같은 짝을 다시 눌러도 다시 채점하지 않는다(같은 답으로 도움 단계만 올라가지 않게).
 const linkPair=()=>`${state.finalDraft.caseIndex}:${state.finalDraft.stage}:${state.finalDraft.reason}`;
 const linkStillWrong=()=>local.linkWrong?.key===linkPair();
 // 틀리면 고른 기록과 이유가 함께 흔들리고(어느 쪽이 틀렸는지는 말하지 않음), 도움 글이 가리키는 곳만 빛난다.
 function markLinkWrong(index,tries){
-  app.querySelectorAll('.link-page [aria-pressed="true"]').forEach(el=>{el.classList.remove('link-wrong');void el.offsetWidth;el.classList.add('link-wrong');});
+  app.querySelectorAll('.link-page :is([aria-pressed="true"],.lk-slot.filled)').forEach(el=>{el.classList.remove('link-wrong','link-just');void el.offsetWidth;el.classList.add('link-wrong');});
   const check=app.querySelector('[data-action="check-link"]');if(check)check.hidden=true;
   app.querySelectorAll('.link-page .next-target').forEach(el=>el.classList.remove('next-target'));
-  const look=tries<2?'.case-copy':finalCases[index].stage===state.finalDraft.stage?'.link-choice-group .choices':'.evidence-options';
+  const look=tries<2?'.case-copy':finalCases[index].stage===state.finalDraft.stage?'.lk-reasons-step':'.lk-records-step';
   app.querySelector(`.link-page ${look}`)?.classList.add('next-target');
+  app.querySelector('.link-page #hint')?.classList.add('is-help');
 }
+// 방금 고른 카드가 상황 옆 빈칸에 끼워지는 움직임(다시 그릴 때마다 되풀이되지 않게 고른 직후에만 붙인다).
+const plugLinkSlot=kind=>app.querySelector(`.link-page .lk-slot-${kind}`)?.classList.add('link-just');
 function autoLink(){const d=state.finalDraft;if(state.route==='link'&&Number.isInteger(d?.caseIndex)&&d.stage!==null&&d.reason!==null&&!state.links[d.caseIndex]&&!linkStillWrong())runLinkCheck(d.caseIndex);}
 const allSoundOff=()=>state.settings.muted||(state.settings.bgmEnabled===false&&state.settings.sfxEnabled===false&&state.settings.voiceEnabled===false);
 function header(){const silent=allSoundOff();return `<header class="topbar" aria-label="공통 도구"><div class="nav-group"><button class="icon-button" data-action="home" aria-label="홈" ${state.route==='home'?'disabled':''}>${icon('home')}</button><button class="icon-button" data-action="back" aria-label="이전 화면" ${state.route==='home'?'disabled':''}>${icon('back')}</button>${['home','hub'].includes(state.route)?'':`<button class="icon-button" data-action="go" data-value="hub" aria-label="탐사 지도로 돌아가기" title="탐사 지도">${icon('map')}</button>`}</div>${state.route==='home'?'':`<span class="sr-only" id="save-status" role="status">${studentState?'미리보기 · 저장하지 않음':warning?'저장 확인 필요':'자동 저장됨'}</span>`}<div class="nav-group">${['hub','home'].includes(state.route)?'':`<button class="icon-button" data-action="voice-replay" aria-label="대사 다시 듣기" title="대사 다시 듣기" ${lastVoice?'':'hidden'}>${icon('play')}</button>`}${state.route==='hub'?rewardSlotsHtml(state.mapHits):''}<button class="icon-button" data-action="sound" aria-label="${silent?'소리 켜기':'소리 끄기'}" aria-pressed="${silent}">${icon(silent?'mute':'sound')}</button><button class="icon-button" data-action="settings" aria-label="설정">${icon('settings')}</button></div></header>`;}
@@ -380,7 +380,7 @@ function syncEarthObservation(){
 }
 // 접힌 질문 단계(1·2)에 고를 답이 남아 있으면 그 단계를 다시 펼쳐 보여 준다(✓ 표시만 보고 지나치지 않게).
 function openWrongStep(n){if(n===5)return flatMiss(app,state.drafts[5]);if(![1,2,4].includes(n))return;const d=state.drafts[n],rise=tideHeight(d.b)>tideHeight(d.a),want=n===1?{conclusion:'sea',areaReason:'twice'}:n===2?{residue:'sea',reason:'dissolved'}:{direction:rise?'up':'down',concept:rise?'in':'out'};const field=Object.keys(want).find(k=>d[k]!==want[k]);if(field)app.querySelectorAll('.question-step').forEach(el=>{el.open=!!el.querySelector(`[data-field="${field}"]`);});}
-function updateField(field,value){const m=/^s([1-5])/.exec(state.route);if(field==='linkReason'){state.finalDraft.reason=+value;save();render();autoLink();return;}if(!m)return;const n=+m[1],d=state.drafts[n],[key,sub]=field.split('.');if(!Object.hasOwn(d,key))return;if(typeof d[key]==='number')value=+value;if(key==='features')sound('click');if(n===2&&key==='prediction')recordPrediction(state,value);else if(sub)d[key][sub]=value;else d[key]=value;save();if(key==='time'||key==='pan'){render();}else if(['fresh','sea','heatFresh','heatSea'].includes(key)){d.prepared=false;d.heated=false;d.seenBefore=false;d.seenAfter=false;d.view='before';save();render();}else if(document.activeElement?.tagName!=='SELECT')render();}
+function updateField(field,value){const m=/^s([1-5])/.exec(state.route);if(field==='linkReason'){state.finalDraft.reason=+value;save();render();plugLinkSlot('reason');autoLink();return;}if(!m)return;const n=+m[1],d=state.drafts[n],[key,sub]=field.split('.');if(!Object.hasOwn(d,key))return;if(typeof d[key]==='number')value=+value;if(key==='features')sound('click');if(n===2&&key==='prediction')recordPrediction(state,value);else if(sub)d[key][sub]=value;else d[key]=value;save();if(key==='time'||key==='pan'){render();}else if(['fresh','sea','heatFresh','heatSea'].includes(key)){d.prepared=false;d.heated=false;d.seenBefore=false;d.seenAfter=false;d.view='before';save();render();}else if(document.activeElement?.tagName!=='SELECT')render();}
 const paragraphs=lines=>lines.map(line=>`<p>${esc(line)}</p>`).join('');
 const details=(title,content)=>`<details><summary>${esc(title)}</summary><div class="settings-details-content">${content}</div></details>`;
 async function openOptional(load, open, valid = () => true){
@@ -630,8 +630,8 @@ document.addEventListener('click',async e=>{
     }
     if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;const failKey=stageMistake(state,n,1);local.failCounts??={};local.stageFails=local.failCounts[failKey]=(local.failCounts[failKey]??0)+1;noteMiss(state,n+state.route.at(-1),local.stageFails);save();feedback(stageMistake(state,n,local.stageFails));openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);if(n===4)tideLook(app);if(n===3&&state.drafts[3].compare!=='through'){coastNudge(app,'.coast-feature-panel .choice.selected','is-wrong');coastNudge(app,'[data-action="pin"]:is([data-value="cave"],[data-value="arch"])','is-look');}return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
   }
-  if(action==='case'){clearTimeout(linkTimer);if(selectFinalCase(state,+value)){save();render();}return;}
-  if(action==='link-stage'){state.finalDraft.stage=+value;save();render();autoLink();return;}
+  if(action==='case'){if(selectFinalCase(state,+value)){save();render();}return;}
+  if(action==='link-stage'){state.finalDraft.stage=+value;save();render();plugLinkSlot('record');autoLink();return;}
   if(action==='check-link'){runLinkCheck(+value);return;}
   if(action==='print-summary'){printSummary();return;}
   if(action==='print'){if(!studentState&&allLinked(state))window.print();return;}

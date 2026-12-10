@@ -158,11 +158,15 @@ try {
   assert.equal(await page.locator('.area-cell.recheck').getAttribute('data-value'),String(landCells[0]));
   assert.equal((await saved()).drafts[1].cells.includes(String(landCells[0])),false,'the outlined cell is left for the learner');
   await click('complete');
-  // The third wrong answer is shown once with blinking corrections, then the learner moves on to the challenge.
-  await page.locator('.area-cell.reveal').first().waitFor();
-  assert.equal(await page.locator('.area-cell.reveal').count(),1,'only the missed land cell blinks');
-  assert.equal(await page.locator('.question-step.reveal').count(),2);
-  assert.match(await page.locator('#hint').innerText(),/정답/,'confirmation feedback must survive the activity guidance microtask');
+  // The third wrong answer no longer fills in the answer (2026-12-10): the learner stays on compare and fixes the cell and both answers.
+  assert.equal(await page.locator('.area-cell.reveal, .question-step.reveal').count(),0);
+  assert.equal(await page.evaluate(()=>location.hash),'#s1b');
+  assert.equal((await saved()).drafts[1].conclusion,'land','the wrong answer is left for the learner');
+  await page.locator(`[data-action="area-cell"][data-value="${landCells[0]}"]`).click();
+  // An answered question folds away: open it again before picking another answer.
+  const rechoose = async (field, value) => { const b = page.locator(`[data-action="choose"][data-field="${field}"][data-value="${value}"]`); if (!(await b.isVisible())) await page.locator(`details:has([data-field="${field}"]) summary`).click(); await b.click(); };
+  await rechoose('conclusion', 'sea');await rechoose('areaReason', 'twice');
+  await click('complete');
   await route('s1c');
   const corrected=(await saved()).drafts[1];
   assert.ok(corrected.cells.includes(String(landCells[0])));assert.equal(corrected.conclusion,'sea');assert.equal(corrected.areaReason,'twice');

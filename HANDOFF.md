@@ -1,3 +1,25 @@
+# 2026-12-10 5장 선잇기 두 문제 새로 내기 · 전체 문장 다듬기
+
+운영: 커밋 `24cf918`, Version ID `b5531701-1e19-4bf2-b74b-1782a93b617c`. 운영 주소에서 새 그림 4장 200·바이트 일치, 1280×800으로 두 문제 화면과 정답대로 이은 모습 확인.
+
+- 5장 도전 「생김새가 하는 일」(id는 `life-match` 그대로): 생물 이름–설명 짝짓기 대신 "이 생김새가 갯벌에서 무슨 일을 돕나"를 묻는다. 오른쪽 그림은 게의 집게발·짱뚱어의 솟은 눈·갈대의 뿌리(`illustrations/part-*.webp`, `challenges.js`의 `partArt`).
+- 5장 적용 「보호 안내판 만들기」(`poster-build`): 문장을 주장·증거·행동 자리에 잇는다. 옆 그림이 나무 안내판(`.poster-board`, `upgrade-challenge.css` 맨 끝)이 되어 이은 문장이 세 칸에 바로 적힌다. 폰 가로(높이 520 이하)는 그림을 접고 글만 남긴다.
+- 두 문제의 힌트(clue) 문장은 녹음된 목소리가 있어 그대로 두었다. id·정답 구조도 그대로라 저장된 진행과 호환된다.
+- 전체 문장 점검에서 어색한 문장 약 30곳을 고쳤다(존댓말·반말 섞임, 주어 빠짐, 「1. 관찰」 표기 등). 일부러 안 고친 것: 녹음된 5a 힌트("누구일지 예상한 다음", 재녹음 필요), 탐사 도장/배지·탐사원/조사원·조사수첩 재료 이름 통일, 국립해양조사원 안전 안내 문구(테스트가 문구를 확인함). 사용자 결정 대기.
+- "누구일까"는 사용자 지정대로 "누구의 흔적일까"로 통일했다("무엇" 아님).
+- 검증: `npm test` 167개(안내판 칸 채움 테스트 1개 추가), 빌드, `npm run check:layout` 270개 통과, 헤드리스 크롬으로 1280×800·1024×768·1366×1024·1900×860·768×1024·820×1180·1024×600·915×412에서 넘침 0. 실제 태블릿 손가락 조작은 확인하지 못했다.
+- 그림 프롬프트(GPT 이미지, 참고 그림 `crab`·`skipper`·`reed`·`mudflat`): 공통 "soft painterly naturalist illustration matching the style, colours and brushwork of the reference image, no text, no letters, no labels, no border" + ① "A close-up of one front claw (pincer) of the same reddish-brown mudflat crab …, the open pincer pinching a tiny ball of wet grey mud, … transparent background" ② "A close-up of the head of the same olive-brown spotted mudskipper …, its two round bulging eyes raised high on top of its head like periscopes, … transparent background" ③ "A close-up of the bottom of the same reed plant …: the lower green stems and a thick tangle of pale roots gripping a clump of dark wet mud, … transparent background" ④ "Wide landscape image, 3:2. A Korean tidal mudflat at low tide in the same bright painterly anime style …: wet mud dotted with many small round burrow holes, three small reddish crabs, … a wooden boardwalk path with rope railings …, no people, no signs, no text". 가공: 투명 가장자리의 빨강·노랑 찌꺼기 제거(안쪽 6px 보존), 여백 자르기, 긴 변 640, webp 86.
+
+# 2026-12-10 1장 비교는 스스로 고쳐야 넘어간다 · 지도 공격 버튼 깜빡임 · 갯벌 걷기 질문 주어
+
+운영: 커밋 `ac752d1`, Version ID `01285378-ee8d-47fc-9620-cf405977b31a`, 운영 `index-Dh0PUJOM.js` MATCH.
+
+- 1장 비교: 세 번째 오답에 정답을 대신 채우고 도전으로 넘기던 분기를 없앴다(`main.js` `complete`). 틀린 칸 테두리와 단계별 힌트만 주고, 학생이 직접 고쳐야 `#s1c`로 간다. `state.js`의 `revealArea`와 `screens.js`의 `areaReveal` 그리기는 안 쓰는 채로 남아 있다(지워도 됨).
+- 교사 미리보기(`settings.unlockAll`)를 빼면 정답 없이 넘어가는 길은 이것 하나뿐이었다. 예상 고르기(2a·5a)는 원래 어떤 답이든 받는다.
+- 지도 공격 버튼: 악당 근처(1024 폭)에서 악당이 순찰하며 닿는 거리를 드나들어 버튼이 2초마다 깜빡였다. 주인공이 닿는 거리 안에 있으면 순찰 폭을 줄인다(`map-encounters.js` `span`). 버튼은 원래 완료한 단계의 안 쓰러진 악당이 가까이 있을 때만 보이고, 교사 미리보기·손 모드·전체 보기·자동 이동 중에는 안 보인다.
+- 4장 적용 갯벌 걷기 질문: "우리는 언제쯤 데크로 돌아와야 할까요?"로 주어를 넣었다.
+- 검증: `.tmp/s1b-gate-check.mjs`(5번 틀리고 5초 기다려도 `#s1b`, 직접 맞히면 `#s1c`)와 `.tmp/map-attack-check.mjs`(1280·1024 폭에서 버튼이 계속 보임)를 로컬·운영 모두 통과.
+
 # 2026-12-10 도전 → 적용하기는 버튼을 눌러야만 넘어간다
 
 운영: 커밋 `49a92fa`, Version ID `dacb3cb0-cdf3-420d-bec7-4f3554b0bc01`, 운영 index·`index-3-lZCvMi.js`·`index-Br26ReNN.css`·sw.js MATCH.

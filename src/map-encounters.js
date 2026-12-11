@@ -73,6 +73,7 @@ export function normalizeMapHits(value,ids) {
 export function mountMapEncounters({
   host,controls=host,stages,progress={},onSave=()=>{},blocked=()=>false,reduced=()=>false,
   clearStage=()=>null,requiredFoes=0,art,tone=()=>{},say=()=>{},finaleHold=()=>false,palette='#a855f7',reach=90,contact=22,
+  idleText='장소 탐사를 마치면 그곳에 악당 부표가 나타나요.',
 }) {
   const handles=new AbortController(),{signal}=handles;
   const doc=host.ownerDocument,view=doc.defaultView;
@@ -131,11 +132,13 @@ export function mountMapEncounters({
     live.textContent=text;
     if(voiceDelay)later(()=>say(text),voiceDelay);else say(text);
   }
+  // 닿는 악당이 없을 때 버튼을 누르면 보여 줄 말: 멀리 있음 / 모두 물리침 / 아직 악당이 없음(탐사 전·교사 미리보기).
+  const farText=()=>foes.some(foe=>foe.hits<HITS)?'악당 부표에게 가까이 가면 공격할 수 있어요.':requiredFoes>0&&stages.length===requiredFoes?'악당을 모두 물리쳤어요!':idleText;
   function hit(){
     if(closed||!last||paused())return;
     const time=view?.performance.now()??performance.now();
-    // 멀리서 누르면 때리지 않고 어디로 가야 하는지만 알려 준다(2026-12-11: 버튼은 악당이 남아 있는 동안 늘 보인다).
-    if(!current){callback.textContent=live.textContent='악당 부표에게 가까이 가면 공격할 수 있어요.';clearUntil=time+2600;callback.hidden=false;lastSpeechLayout=-Infinity;return;}
+    // 멀리서 누르면 때리지 않고 어디로 가야 하는지, 악당이 없으면 왜 없는지만 알려 준다(2026-12-11: 버튼은 지도에서 늘 보인다).
+    if(!current){callback.textContent=live.textContent=farText();clearUntil=time+2600;callback.hidden=false;lastSpeechLayout=-Infinity;return;}
     if(time-lastHit<REPEAT||current.hits>=HITS||distance(last.hero,current.point)>reach)return;
     const foe=current,n=++foe.hits;lastHit=time;
     clearUntil=0;callback.hidden=true;
@@ -274,11 +277,11 @@ export function mountMapEncounters({
     }
     lastNear=current;
     const hasFocus=doc.activeElement===attack;
-    // 물리칠 악당이 남아 있으면 버튼은 늘 보인다. 닿지 않는 거리에서는 흐리게만 한다(가까이 갈 때만 보이면 버튼이 없어진 줄 안다).
-    attack.hidden=!(syncDock()&&foes.some(foe=>foe.hits<HITS));
+    // 공격 버튼은 지도에서 늘 보인다(악당이 없을 때 숨기면 버튼이 없어진 줄 안다, 사용자 지적 세 번). 닿지 않거나 악당이 없으면 흐리게만 한다.
+    attack.hidden=!syncDock();
     const far=String(!current);
     if(attack.getAttribute('aria-disabled')!==far)attack.setAttribute('aria-disabled',far);
-    const description=current?`${current.s.name}의 악당 공격, ${HITS-current.hits}번 남음`:'악당 공격 · 악당 부표에게 가까이 가면 누를 수 있어요';
+    const description=current?`${current.s.name}의 악당 공격, ${HITS-current.hits}번 남음`:'악당 공격 · '+farText();
     if(attack.getAttribute('aria-label')!==description)attack.setAttribute('aria-label',description);
     if(attack.hidden&&hasFocus){host.querySelector('canvas,[tabindex="0"]')?.focus({preventScroll:true});}
     if(now-lastSpeechLayout>=110){

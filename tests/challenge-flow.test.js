@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { challenges, correctResponse, pageReady, PAGE_SIZE, CHAPTER_TASKS } from '../src/challenge-data.js';
 import { handleChallenge, challengeScreen } from '../src/challenges.js';
 import { freshState, normalize } from '../src/state.js';
@@ -219,4 +220,14 @@ test('the protection poster writes each linked sentence into its own slot', () =
   assert.match(challengeScreen(s,5,'d'),/poster-board[\s\S]*<li><b>우리의 주장<\/b><span><\/span>/);
   s.research[5].answers['poster-build']={protect:'claim'};
   assert.match(challengeScreen(s,5,'d'),/<li class="filled"><b>우리의 주장<\/b><span>갯벌은 빈 땅이 아니라 생물들의 집이에요/);
+});
+
+test('a solved task waits for the learner to press next (no timed auto-advance)',()=>{
+ const source=readFileSync(new URL('../src/challenges.js',import.meta.url),'utf8');
+ assert.equal(/setTimeout|auto-advance/.test(source),false);
+ const {state,send}=session();state.route='s1c';
+ const task=challenges[1][0];for(const id of task.answer)send('challenge-answer',id);// 1장 첫 문제는 보기 두 개를 고르는 문제
+ assert.ok(state.research[1].solved.includes(task.id));
+ assert.equal(state.research[1].c,0);
+ send('challenge-next');assert.equal(state.research[1].c,1);
 });

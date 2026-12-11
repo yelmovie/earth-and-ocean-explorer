@@ -255,7 +255,7 @@ body:has(dialog[open]) #app .hub-page :is(.hub-labels, .hub-companion, .hub-resi
   animation: hub-pop-up .22s cubic-bezier(.2, .9, .3, 1.2);
 }
 @keyframes hub-pop-up { from { transform: translateY(12px) scale(.94); opacity: 0; } }
-/* 공격: 악당이 가까울 때만 줄 끝에 크게 나타나 두근거린다(map-attack-control.js의 버튼에 그림을 입힌다). */
+/* 공격: 지도에서 늘 줄 끝에 크게 보인다. 닿는 악당이 없으면 흐리다(map-attack-control.js의 버튼에 그림을 입힌다). */
 html body #app .hub-page .hub-dock button.map-attack-dock[data-map-attack-dock]:not([hidden]) {
   order: 9;
   flex: 0 0 calc(var(--medal) + 14px) !important;

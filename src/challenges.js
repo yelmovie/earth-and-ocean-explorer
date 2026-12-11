@@ -178,7 +178,7 @@ function challengeAdvance(s,n,step,tasks,task,solved,done){
   if(correctResponse(task,r.answers[task.id]))return button('내 생각 확인','challenge-check','',readyClass);
   return '';
  }
- if(r[step]<tasks.length-1)return button('다음 문제 →','challenge-next','',readyClass+' auto-advance');
+ if(r[step]<tasks.length-1)return button('다음 문제 →','challenge-next','',readyClass);
  return button('남은 문제 풀기 →','challenge-task',tasks.findIndex(t=>!s.research[n].solved.includes(t.id)),readyClass);
 }
 function successGuide(s,n,step){
@@ -233,23 +233,9 @@ export function challengeScreen(s,n,step){
    </footer>
  </section>`;
 }
-// After a correct answer the key idea stays on screen, then the next task opens by itself.
-// Any other touch cancels the timer so a learner who is still reading keeps control.
-// Moving on to the apply step (c -> d) never happens by itself: the learner presses the button.
-let autoTimer=null;
-export function cancelAutoAdvance(){clearTimeout(autoTimer);autoTimer=null;globalThis.document?.querySelector('.auto-advance.counting')?.classList.remove('counting');}
-function scheduleAutoAdvance(ctx,n,step,route){
- cancelAutoAdvance();
- if(typeof document==='undefined')return;
- const reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- queueMicrotask(()=>document.querySelector('.auto-advance')?.classList.add('counting'));
- autoTimer=setTimeout(()=>{autoTimer=null;const s=ctx.state;if(s.route!==route)return;const r=rec(s,n,step),tasks=pageChallenges(n,step),task=tasks[r[step]??0];if(!r.solved.includes(task.id))return;
-  if(!ready(s,n,step)){const next=tasks.findIndex(t=>!r.solved.includes(t.id));if(next<0)return;selected.clear();r[step]=next;ctx.save();ctx.render();ctx.sound?.('click');}
- },reduce?4200:3200);
-}
+// 맞힌 뒤에는 저절로 넘어가지 않는다. 「다음 문제 →」·「다음 · 적용하기 →」를 눌러야 넘어간다(2026-12-11 사용자 지시, 되살리지 말 것).
 export function handleChallenge(ctx){
  const {action,value,state:s,save,render,feedback,navigate}=ctx;
- if(action!=='challenge-check')cancelAutoAdvance();
  shake=null;
  const base=/^s([1-5])b$/.exec(s.route);
  if(action==='complete'&&base&&baseStageValid(s,+base[1])&&areaReasonOk(s,+base[1])){save();ctx.sound?.('ding');navigate('s'+base[1]+'c');feedback(stageRecap(s,+base[1]),true);return true;}
@@ -276,8 +262,6 @@ export function handleChallenge(ctx){
   if(action==='challenge-walk-flat'){walk.flat=true;walk.again=false;render();}
   if(action==='challenge-walk-3d'){walk.flat=false;walk.again=true;render();}
   if(action==='challenge-walk-start'&&walk.plan&&walking(s,task,r.solved.includes(task.id)))ctx.openWalk?.({plan:walk.plan});
-  // 걷기 결과 카드를 닫은 뒤에 다음 문제로 넘어간다.
-  if(action==='challenge-walk-closed'&&r.solved.includes(task.id)&&!ready(s,n,step))scheduleAutoAdvance(ctx,n,step,s.route);
   return true;
  }
  let changed=false;
@@ -332,9 +316,8 @@ export function handleChallenge(ctx){
   // Tone first, then render so the status keeps its key-idea markup.
   if(complete)feedback(correct?successGuide(s,n,step):mistakeHint(task,r.answers[task.id],fails.get(key)??1)?.text??'왼쪽 그림을 다시 봐요.',correct);
   render();
-  if(complete&&correct&&!ready(s,n,step))scheduleAutoAdvance(ctx,n,step,s.route);
   // 답이 완성되면 정답음·오답음만 낸다(같은 UI 갈래라 조작음이 뒤따르면 오답음을 바로 끊었다, 2026-12-06).
-  else if(!complete&&['challenge-bin','challenge-drop','challenge-order','challenge-place'].includes(action))ctx.sound?.('drop');
+  if(!complete&&['challenge-bin','challenge-drop','challenge-order','challenge-place'].includes(action))ctx.sound?.('drop');
   else if(!complete&&action==='challenge-unplace')ctx.sound?.('pickup');
   else if(!complete&&action==='challenge-answer')ctx.sound?.('click');
   refocus(ctx);
@@ -343,7 +326,7 @@ export function handleChallenge(ctx){
  if(action==='challenge-check'){
   if(!responseComplete(task,r.answers[task.id])){feedback('답을 모두 고르면 바로 확인돼요.');return true;}
   if(r.solved.includes(task.id)&&correctResponse(task,r.answers[task.id]))return true;
-  const correct=check();save();feedback(correct?successGuide(s,n,step):mistakeHint(task,r.answers[task.id],fails.get(key)??1)?.text??'왼쪽 그림을 다시 봐요.',correct);render();if(correct&&!ready(s,n,step))scheduleAutoAdvance(ctx,n,step,s.route);return true;
+  const correct=check();save();feedback(correct?successGuide(s,n,step):mistakeHint(task,r.answers[task.id],fails.get(key)??1)?.text??'왼쪽 그림을 다시 봐요.',correct);render();return true;
  }
  if(action==='challenge-next'){
   if(r.solved.includes(task.id)&&correctResponse(task,r.answers[task.id])){selected.delete(key);r[step]=Math.min(tasks.length-1,r[step]+1);save();render();}
@@ -366,7 +349,6 @@ function firstTryMark(r,id,correct){r.firstTry??=[];r.missed??=[];if(correct){if
 export function judgeWalk(ctx,log){
  const s=ctx.state,v=ids(s);if(!v||v.task.id!==WALK_TASK)return null;
  const {r,task,key,n,step}=v;
- cancelAutoAdvance();
  r.answers[task.id]=walkResponse(log);
  r.solved=r.solved.filter(id=>id!==task.id);
  const correct=correctResponse(task,r.answers[task.id]);
@@ -383,8 +365,6 @@ function refocus(ctx){
   (document.querySelector('.order-pile .order-card')??document.querySelector('.mission-footer .primary:not([disabled])')??document.querySelector('.challenge-play button:not([disabled])'))?.focus({preventScroll:true});});
 }
 export function mountChallenges(app,ctx){
- const touch=e=>{if(autoTimer&&!e.target.closest('.auto-advance'))cancelAutoAdvance();};
- app.addEventListener('pointerdown',touch,true);
  const unmount=mountCardPlay(app,(action,value,extra)=>handleChallenge({...ctx,...extra,action,value}),ctx.sound);
- return ()=>{cancelAutoAdvance();app.removeEventListener('pointerdown',touch,true);unmount();};
+ return unmount;
 }

@@ -163,7 +163,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     image.decoding='async';image.src=url;reactionAtlases[role]=image;
    }
   }
-  const encounters=mountMapEncounters({requiredFoes:5,host:wrap,controls:wrap.querySelector('.hub-next-stack')??wrap,clearStage:()=>newlyCompleted.at(-1),stages:s.settings.unlockAll?[]:mapVillainStages.filter(stage=>s.completed.includes(Number(stage.id))),
+  const encounters=mountMapEncounters({requiredFoes:5,host:wrap,controls:wrap.querySelector('.hub-next-stack')??wrap,clearStage:()=>newlyCompleted.at(-1),stages:s.settings.unlockAll?[]:mapVillainStages.filter(stage=>s.completed.includes(Number(stage.id))),idleText:s.settings.unlockAll?'교사 미리보기에서는 악당 부표가 나오지 않아요.':undefined,
     // encounterSave(before,patch) lets main.js award the achievement card for a villain's third hit.
     progress:s.mapHits,onSave:patch=>{const before=s.mapHits;s.mapHits={...s.mapHits,...patch};onPosition?.();encounterSave?.(before,patch);},
     art:{left:import.meta.env.BASE_URL+'assets/map-encounter/map-villain-poses-left.webp',frames:6,nativeFacing:1},palette:'#44cfea',reach:82,contact:23,

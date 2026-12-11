@@ -76,22 +76,6 @@
 @keyframes why-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #app .challenge-page .challenge-why-card { animation: none; } }
 
-/* 자동으로 넘어가는 버튼은 차오르는 띠로 남은 시간을 보여 준다. 눌러도 바로 넘어간다. */
-#app .auto-advance { position: relative; overflow: hidden; isolation: isolate; }
-#app .auto-advance.counting::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 5px;
-  z-index: 1;
-  background: #ffd36e;
-  transform-origin: left center;
-  animation: auto-advance-fill 3.2s linear forwards;
-}
-@keyframes auto-advance-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@media (prefers-reduced-motion: reduce) {
-  #app .auto-advance.counting::after { animation-duration: 4.2s; }
-}
 
 /* 해안 비교: 사진 하나에 집중하고, 고른 특징은 사진 아래 칩으로 보여 준다. */
 #app #main .learning .photo-card { transition: box-shadow .2s ease, transform .2s ease; }

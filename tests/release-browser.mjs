@@ -66,7 +66,7 @@ try {
       await route(`s${chapter}${step}`);
       for (const [index, task] of challenges[chapter].slice(start, start + PAGE_SIZE).entries()) {
         if (index) {
-          // A solved task opens the next one by itself; pressing next is the faster path.
+          // 맞힌 뒤에는 「다음 문제 →」를 눌러야 다음 문제가 열린다.
           const next = page.locator('[data-action="challenge-next"]:not([disabled])');
           if (await next.count()) await next.click().catch(() => {});
           await page.locator(`.challenge-progress [data-action="challenge-task"][data-value="${index}"].active`).waitFor();

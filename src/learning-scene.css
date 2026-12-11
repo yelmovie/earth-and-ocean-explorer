@@ -87,7 +87,8 @@
   font-size: max(18px,var(--label-size));
 }
 
-#app #main .learning .mission-footer .challenge-feedback:empty {
+/* 안내 글이 비면(위 질문이 이미 말할 때) 빈 말풍선을 남기지 않는다(2026-12-11). */
+#app #main .learning .mission-footer :is(.challenge-feedback,.activity-guide):empty {
   display: none;
 }
 

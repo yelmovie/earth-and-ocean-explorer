@@ -810,6 +810,11 @@
 }
 
 /* 도전·적용 기록의 내 답은 제목을 눌러 펼친다(2026-12-11 글 줄이기). 누를 자리 44px 이상. */
+.record-extension .record-list {
+  list-style: none;
+  padding-left: 0;
+}
+
 .record-extension summary {
   min-height: 44px;
   cursor: pointer;

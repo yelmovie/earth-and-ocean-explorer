@@ -1,3 +1,12 @@
+# 2026-12-11 개념영상 5편을 지금 스테이지 흐름에 맞춤
+
+운영: 커밋 `eea4106`, Version ID `b8f236fa-186c-4be8-bc3c-3775d0c4bb0e`(100%). 운영 주소의 개념영상 mp4·webm·webp 15개·manifest·새 대사 9개 SHA-256이 빌드와 같음(25/25), 영상 10개 Range 206, index.html·`index-MUcE6w1_.js`·`concepts-DSl06pAr.js` MATCH. 좌측 상단 홈·이전·지도 버튼 그대로 보임.
+
+- 판정표: `docs/reviews/CONCEPT-FIT-20261211.md`. 1·2·4·5편은 게임 화면 그대로 다시 만들었다(1 지구·대기 → 같은 넓이 칸 칠하기 → 바다 38칸/육지 12칸, 2 실험대 mL 비커·다이얼 → 돋보기, 4 관측 화면·해 길·A/B 사진·「관측 모형」 표기, 5 흔적 표시 3곳 → 돋보기로 게·짱뚱어·갈대). 3편은 장면 그대로 마지막 자막·대사만 바꿨다.
+- 영상 원본: `films/earth-sea-concepts/films.mjs`(새 그림·효과음은 `assets/img`·`assets/sfx`). 다시 만들 때 `node films/earth-sea-concepts/build.mjs N` → `build.mjs --render N`(TMPDIR 외장) → `docs/concept-captions-20261118/burn_cues.py make` → `burn_cues.py chapter-N.json` → 결과 mp4·webm을 `public/assets/concepts/`에 넣고 manifest bytes를 맞춘다. 렌더가 manifest의 `captions` 설명 줄을 지우니 되살릴 것.
+- 대사 9줄(1-1~1-4, 2-4, 3-4, 5-2~5-4)을 모아 목소리(`rCm09Tf1yMYbOyCRLDyB`, `eleven_v4`, `[warm]`)로 다시 녹음했다. 받아쓰기 일치, −16.96~−18.38 LUFS, mono 44.1 kHz. 기록은 `docs/VOICE-FILL-20261118.json`(earshot compare 결과 포함). 귀로는 듣지 않았다.
+- 검증: hyperframes check 오류 0, 장면 경계 연속 컷, earshot 소리 크기, `npm test` 168개, 빌드, 앱 안 5편 재생(로컬·운영 모두 readyState 4, 15.03 s, 자막·대사 순서 일치, 오류 0). 실제 태블릿 소리·화면은 확인하지 못했다.
+
 # 2026-12-11 지도 공격 버튼은 악당이 남아 있으면 늘 보인다 · 5장 관찰 힌트 재녹음
 
 운영: 커밋 `bface7a`, Version ID `6b39bf94-7c53-475f-b0b8-faa7ebf4e982`, 운영 `index-pv79RLP9.js`·`el-hint-5a.mp3` 로컬 빌드와 일치.

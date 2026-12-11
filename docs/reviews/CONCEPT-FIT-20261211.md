@@ -33,3 +33,7 @@
 - 새 대사 9줄(모아 `rCm09Tf1yMYbOyCRLDyB`, `eleven_v4`, `[warm]`): mono 44.1 kHz, −16.96 ~ −18.38 LUFS, ASR 일치. earshot compare(기존 모아 줄 concept-2-1·4-2 기준) 코사인 0.81~0.91, 1-3·5-2는 0.81~0.84로 「다름」 판정이 나왔지만 손대지 않은 모아 줄 5-1도 0.78~0.83으로 같은 판정이라 문장 차이 범위로 봄. MFCC 음색은 9줄 모두 모아와 가장 가까움(0.977~0.994). 사람 귀 확인은 아직.
 - 앱 안(vite, 헤드리스·소리 끔): 5편 모두 readyState 4, 길이 15.03 s, webm, 장면 버튼 4개, 자막 일치, 끝까지 재생, 다시 보기 후 대사 4줄 순서대로, 콘솔 오류 0.
 - `node --test tests/*.test.js` 168/168, `npm run build` 성공.
+
+## 운영 반영
+
+커밋 `eea4106`, `deploy.sh 10 "10 earthsea" worker-cfg earth-and-ocean-explorer`, Version ID `b8f236fa-186c-4be8-bc3c-3775d0c4bb0e`(100%). 운영 https://earth-and-ocean-explorer.yelsam.workers.dev/ 에서 영상·포스터·manifest·대사 25개 SHA-256이 빌드와 같고, 영상 10개 Range 206, index.html·주 번들·개념 청크 MATCH, 앱 안 5편 재생 확인 통과, 좌측 상단 지도 버튼 보임.

@@ -9,7 +9,7 @@ const len = (a, b) => Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]));
 
 // 이름표: (x, y)에 카드 가운데, to 가 있으면 물체까지 지시선. 지시선은 카드 아래층.
 export function tag({ id, x, y, text, sub = '', to = null, size = 44 }) {
-  const line = to ? `<line id="ln-${id}" x1="${x}" y1="${y}" x2="${to[0]}" y2="${to[1]}" stroke="${C.line}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${len([x, y], to)}" stroke-dashoffset="${len([x, y], to)}"/><circle id="dot-${id}" cx="${to[0]}" cy="${to[1]}" r="9" fill="${C.paper}" stroke="${C.line}" stroke-width="5" opacity="0"/>` : '';
+  const line = to ? `<line id="ln-${id}" x1="${x}" y1="${y}" x2="${to[0]}" y2="${to[1]}" stroke="${C.line}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${len([x, y], to)}" stroke-dashoffset="${len([x, y], to)}" opacity="0"/><circle id="dot-${id}" cx="${to[0]}" cy="${to[1]}" r="9" fill="${C.paper}" stroke="${C.line}" stroke-width="5" opacity="0"/>` : '';
   const html = `<div class="tagwrap" id="${id}" style="left:${x}px;top:${y}px"><div class="tag" style="font-size:${size}px">${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>`;
   return { html, line };
 }
@@ -21,7 +21,7 @@ export function conclusion(text, accent, sub = '') {
 }
 
 // 효과음 길이(초, ffprobe). 자리 길이를 소리 길이와 맞춘다.
-const SFX_SECONDS = { drop: 0.22, scan: 0.41, camera: 0.53, heat: 0.31, success: 0.58 };
+const SFX_SECONDS = { drop: 0.22, scan: 0.41, camera: 0.53, heat: 0.31, success: 0.58, paint: 0.1, boil: 0.97, water: 0.24, reveal: 0.31, pickup: 0.21 };
 
 export function page(film) {
   const tags = film.tags || [];
@@ -75,7 +75,7 @@ export function page(film) {
       const tl = gsap.timeline({ paused: true });
       const pop = (id, t) => {
         const ln = document.getElementById('ln-' + id);
-        if (ln) { tl.fromTo(ln, { attr: { 'stroke-dashoffset': ln.getAttribute('stroke-dasharray') } }, { attr: { 'stroke-dashoffset': 0 }, duration: 0.22, ease: 'power2.out' }, t); tl.fromTo('#dot-' + id, { opacity: 0 }, { opacity: 1, duration: 0.1 }, t + 0.18); }
+        if (ln) { tl.set(ln, { opacity: 1 }, t); tl.fromTo(ln, { attr: { 'stroke-dashoffset': ln.getAttribute('stroke-dasharray') } }, { attr: { 'stroke-dashoffset': 0 }, duration: 0.22, ease: 'power2.out' }, t); tl.fromTo('#dot-' + id, { opacity: 0 }, { opacity: 1, duration: 0.1 }, t + 0.18); }
         tl.fromTo('#' + id + ' .tag', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.32, ease: 'back.out(2)' }, t + (ln ? 0.14 : 0));
       };
       const hide = (id, t) => {

@@ -1,7 +1,7 @@
 {
- "src": "../../../_scratch/caption-motion-20261118/concepts/10/src/chapter-4.mp4",
- "out": "../../../_scratch/caption-motion-20261118/concepts/10/out/chapter-4.mp4",
- "out_webm": "../../../_scratch/caption-motion-20261118/concepts/10/out/chapter-4.webm",
+ "src": "../../.tmp/concept-fit-20261211/captions/src/chapter-4.mp4",
+ "out": "../../.tmp/concept-fit-20261211/captions/out/chapter-4.mp4",
+ "out_webm": "../../.tmp/concept-fit-20261211/captions/out/chapter-4.webm",
  "theme": {
   "box": "#0d2a22",
   "accent": "#ffd35c",

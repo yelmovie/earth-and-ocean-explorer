@@ -678,20 +678,49 @@
       "voiceId": "rCm09Tf1yMYbOyCRLDyB",
       "voiceName": "Taek",
       "model": "eleven_v4",
-      "flowId": "OS0VjvFV5F4AVrC8ZR9q",
-      "generationId": "0eR6X810Ddke8j8EkvZL",
-      "text": "지구 표면을 살펴보면 육지와 바다가 보여.",
-      "prompt": "[warm] 지구 표면을 살펴보면 육지와 바다가 보여.",
-      "asr": "지구 표면을 살펴보면 육지와 바다가 보여",
+      "text": "지구를 둘러싼 공기가 대기야. 겉은 육지와 바다야.",
+      "prompt": "[warm] 지구를 둘러싼 공기가 대기야. 겉은 육지와 바다야.",
+      "asr": "지구를 둘러싼 공기가 대기야, 겉은 육지와 바다야.",
       "match": 1.0,
       "end": 1.0,
-      "lufs": -16.86,
+      "lufs": -16.96,
       "peakDbtp": -1.66,
-      "duration": 3.76,
-      "sha256": "4eae46a16e4cbad7b852ff1f34bdab2ffcb7b0fb4f80a4defd418a64a471a38c",
+      "duration": 4.81,
+      "sha256": "c219d3af47beb7c3b1c250be6b8b39a5ea29f9d6605f6f96fa0a3bc783db9eaa",
       "file": "public/assets/audio/voices/el-concept-1-1.mp3",
       "group": "concept",
-      "retake": false
+      "retake": true,
+      "provider": "ElevenLabs API",
+      "requestId": "knAJYUjqC8gO0M3x1z2U",
+      "retakeDate": "2026-12-11",
+      "retakeWhy": "1장 활동이 지구 관찰(대기)과 같은 넓이 칸 50개 칠하기로 바뀌어 개념영상 대사를 새 활동에 맞춤 (같은 voiceId·모델·[warm] 태그, 한 번씩 녹음)",
+      "voiceCheck": {
+        "medianF0Hz": 159,
+        "previousTakeF0Hz": 174,
+        "closestSpeakerByTimbre": "모아",
+        "timbreSimilarityToMoa": 0.994,
+        "nextSpeaker": 0.972,
+        "earshotCompare": {
+          "refs": [
+            "concept-2-1",
+            "concept-4-2"
+          ],
+          "cosine": [
+            0.863,
+            0.842
+          ],
+          "untouchedMoaControl": {
+            "concept-3-1": [
+              0.846,
+              0.843
+            ],
+            "concept-5-1": [
+              0.778,
+              0.828
+            ]
+          }
+        }
+      }
     },
     {
       "key": "concept-1-2",
@@ -699,20 +728,49 @@
       "voiceId": "rCm09Tf1yMYbOyCRLDyB",
       "voiceName": "Taek",
       "model": "eleven_v4",
-      "flowId": "OS0VjvFV5F4AVrC8ZR9q",
-      "generationId": "zL4hCcHvqtG3MILEcewV",
-      "text": "표본 몇 곳만 세면 육지가 많아 보일 수도 있어.",
-      "prompt": "[warm] 표본 몇 곳만 세면 육지가 많아 보일 수도 있어.",
-      "asr": "표본 몇 곳만 세면 육지가 많아 보일 수도 있어",
+      "text": "넓이가 같은 칸 50개 중 육지가 많은 칸을 칠해.",
+      "prompt": "[warm] 넓이가 같은 칸 50개 중 육지가 많은 칸을 칠해.",
+      "asr": "넓이가 같은 칸 50개 중 육지가 많은 칸을 칠해",
       "match": 1.0,
       "end": 1.0,
-      "lufs": -17.16,
-      "peakDbtp": -1.61,
-      "duration": 3.68,
-      "sha256": "edfb03ff056bfddc73b1decc814945dc767ff0343c1fda9f1478caae2d36761f",
+      "lufs": -17.58,
+      "peakDbtp": -1.58,
+      "duration": 4.39,
+      "sha256": "9879ff5cbd21721a4347727bc5634748a40b8bef778487601de21f60decf61a1",
       "file": "public/assets/audio/voices/el-concept-1-2.mp3",
       "group": "concept",
-      "retake": false
+      "retake": true,
+      "provider": "ElevenLabs API",
+      "requestId": "aGVkxgPCLTcrTervIu5A",
+      "retakeDate": "2026-12-11",
+      "retakeWhy": "1장 활동이 지구 관찰(대기)과 같은 넓이 칸 50개 칠하기로 바뀌어 개념영상 대사를 새 활동에 맞춤 (같은 voiceId·모델·[warm] 태그, 한 번씩 녹음)",
+      "voiceCheck": {
+        "medianF0Hz": 208,
+        "previousTakeF0Hz": 173,
+        "closestSpeakerByTimbre": "모아",
+        "timbreSimilarityToMoa": 0.98,
+        "nextSpeaker": 0.975,
+        "earshotCompare": {
+          "refs": [
+            "concept-2-1",
+            "concept-4-2"
+          ],
+          "cosine": [
+            0.906,
+            0.888
+          ],
+          "untouchedMoaControl": {
+            "concept-3-1": [
+              0.846,
+              0.843
+            ],
+            "concept-5-1": [
+              0.778,
+              0.828
+            ]
+          }
+        }
+      }
     },
     {
       "key": "concept-1-3",
@@ -720,20 +778,49 @@
       "voiceId": "rCm09Tf1yMYbOyCRLDyB",
       "voiceName": "Taek",
       "model": "eleven_v4",
-      "flowId": "OS0VjvFV5F4AVrC8ZR9q",
-      "generationId": "gAak2rdwQRwAFL0diPv5",
-      "text": "지구 전체 넓이로 비교하면 바다가 훨씬 넓어.",
-      "prompt": "[warm] 지구 전체 넓이로 비교하면 바다가 훨씬 넓어.",
-      "asr": "지구 전체 넓이로 비교하면 바다가 훨씬 넓어",
-      "match": 1.0,
+      "text": "세어 보니 바다 칸이 육지 칸의 두 배보다 많아.",
+      "prompt": "[warm] 세어 보니 바다 칸이 육지 칸의 두 배보다 많아.",
+      "asr": "세어보니 바닥칸이 육지칸의 두 배보다 많아",
+      "match": 0.944,
       "end": 1.0,
-      "lufs": -17.39,
-      "peakDbtp": -1.77,
-      "duration": 4.0,
-      "sha256": "ec05a5a61eee32397f0fb999cc8fbb1aaaaa001787965e7c6cea4433b426c45b",
+      "lufs": -17.34,
+      "peakDbtp": -1.59,
+      "duration": 4.08,
+      "sha256": "c1c0086b325c47d444c0b20fd9d2c7c684bcb90958aa35d5dab512157689cb40",
       "file": "public/assets/audio/voices/el-concept-1-3.mp3",
       "group": "concept",
-      "retake": false
+      "retake": true,
+      "provider": "ElevenLabs API",
+      "requestId": "ag1xSP4rmgLyADilamSN",
+      "retakeDate": "2026-12-11",
+      "retakeWhy": "1장 활동이 지구 관찰(대기)과 같은 넓이 칸 50개 칠하기로 바뀌어 개념영상 대사를 새 활동에 맞춤 (같은 voiceId·모델·[warm] 태그, 한 번씩 녹음)",
+      "voiceCheck": {
+        "medianF0Hz": 211,
+        "previousTakeF0Hz": 157,
+        "closestSpeakerByTimbre": "모아",
+        "timbreSimilarityToMoa": 0.985,
+        "nextSpeaker": 0.938,
+        "earshotCompare": {
+          "refs": [
+            "concept-2-1",
+            "concept-4-2"
+          ],
+          "cosine": [
+            0.805,
+            0.839
+          ],
+          "untouchedMoaControl": {
+            "concept-3-1": [
+              0.846,
+              0.843
+            ],
+            "concept-5-1": [
+              0.778,
+              0.828
+            ]
+          }
+        }
+      }
     },
     {
       "key": "concept-1-4",
@@ -741,20 +828,49 @@
       "voiceId": "rCm09Tf1yMYbOyCRLDyB",
       "voiceName": "Taek",
       "model": "eleven_v4",
-      "flowId": "OS0VjvFV5F4AVrC8ZR9q",
-      "generationId": "qR1iNF6xPBGsIbBshaMs",
-      "text": "표본 개수와 전체 넓이는 구분해서 판단해.",
-      "prompt": "[warm] 표본 개수와 전체 넓이는 구분해서 판단해.",
-      "asr": "표본 개수와 전체 넓이는 구분해서 판단해",
+      "text": "같은 넓이 칸으로 세면 공정하게 비교할 수 있어.",
+      "prompt": "[warm] 같은 넓이 칸으로 세면 공정하게 비교할 수 있어.",
+      "asr": "같은 넓이 칸으로 세면 공정하게 비교할 수 있어",
       "match": 1.0,
       "end": 1.0,
-      "lufs": -17.23,
-      "peakDbtp": -1.46,
+      "lufs": -17.43,
+      "peakDbtp": -1.77,
       "duration": 3.6,
-      "sha256": "873eb4143227140dc3465949fe914499f8760964a74e08798a11d1e95e6469e3",
+      "sha256": "825101dd3989965df4307625404a1878f5c09f888672b0d7b8533eb0b8464e8a",
       "file": "public/assets/audio/voices/el-concept-1-4.mp3",
       "group": "concept",
-      "retake": false
+      "retake": true,
+      "provider": "ElevenLabs API",
+      "requestId": "BnR6X7UKlLi7NpUB6NLa",
+      "retakeDate": "2026-12-11",
+      "retakeWhy": "1장 활동이 지구 관찰(대기)과 같은 넓이 칸 50개 칠하기로 바뀌어 개념영상 대사를 새 활동에 맞춤 (같은 voiceId·모델·[warm] 태그, 한 번씩 녹음)",
+      "voiceCheck": {
+        "medianF0Hz": 166,
+        "previousTakeF0Hz": 164,
+        "closestSpeakerByTimbre": "모아",
+        "timbreSimilarityToMoa": 0.994,
+        "nextSpeaker": 0.975,
+        "earshotCompare": {
+          "refs": [
+            "concept-2-1",
+            "concept-4-2"
+          ],
+          "cosine": [
+            0.907,
+            0.845
+          ],
+          "untouchedMoaControl": {
+            "concept-3-1": [
+              0.846,
+              0.843
+            ],
+            "concept-5-1": [
+              0.778,
+              0.828
+            ]
+          }
+        }
+      }
     },
     {
       "key": "concept-summary-1",
@@ -846,20 +962,49 @@
       "voiceId": "rCm09Tf1yMYbOyCRLDyB",
       "voiceName": "Taek",
       "model": "eleven_v4",
-      "flowId": "OS0VjvFV5F4AVrC8ZR9q",
-      "generationId": "fpdiD8hc9YaCxlfZc4FR",
-      "text": "바닷물에는 소금 등 여러 물질이 녹아 있어.",
-      "prompt": "[warm] 바닷물에는 소금 등 여러 물질이 녹아 있어.",
-      "asr": "바닷물에는 소금 등 여러 물질이 녹아있어",
+      "text": "그래서 바닷물을 말리면 소금을 얻을 수 있어.",
+      "prompt": "[warm] 그래서 바닷물을 말리면 소금을 얻을 수 있어.",
+      "asr": "그래서 바닷물을 말리면 소금을 얻을 수 있어",
       "match": 1.0,
       "end": 1.0,
-      "lufs": -17.37,
-      "peakDbtp": -1.29,
+      "lufs": -17.29,
+      "peakDbtp": -1.74,
       "duration": 3.68,
-      "sha256": "ad6bc5e8b7b432ffdad42d569ba78a9fdc0547ba2fb651efb94816a7683b378a",
+      "sha256": "aa7e192a8e7f9ce28009bdf3475ebe7c8c293ead3456708e896c1b3377cd01a7",
       "file": "public/assets/audio/voices/el-concept-2-4.mp3",
       "group": "concept",
-      "retake": false
+      "retake": true,
+      "provider": "ElevenLabs API",
+      "requestId": "rGSOIrfIlGmUDnMp6glu",
+      "retakeDate": "2026-12-11",
+      "retakeWhy": "2장 영상 마지막 자막이 결론 카드와 거의 같아 겹치지 않는 말로 바꿈 (같은 voiceId·모델·[warm] 태그, 한 번씩 녹음)",
+      "voiceCheck": {
+        "medianF0Hz": 186,
+        "previousTakeF0Hz": 178,
+        "closestSpeakerByTimbre": "모아",
+        "timbreSimilarityToMoa": 0.988,
+        "nextSpeaker": 0.949,
+        "earshotCompare": {
+          "refs": [
+            "concept-2-1",
+            "concept-4-2"
+          ],
+          "cosine": [
+            0.878,
+            0.877
+          ],
+          "untouchedMoaControl": {
+            "concept-3-1": [
+              0.846,
+              0.843
+            ],
+            "concept-5-1": [
+              0.778,
+              0.828
+            ]
+          }
+        }
+      }
     },
     {
       "key": "concept-summary-2",
@@ -951,20 +1096,49 @@
       "voiceId": "rCm09Tf1yMYbOyCRLDyB",
       "voiceName": "Taek",
       "model": "eleven_v4",
-      "flowId": "OS0VjvFV5F4AVrC8ZR9q",
-      "generationId": "XOiv7jMzcHLQ4TKwGpis",
-      "text": "해안에는 여러 모습의 지형이 있어. 생김새를 보고 이름을 붙여.",
-      "prompt": "[warm] 해안에는 여러 모습의 지형이 있어. 생김새를 보고 이름을 붙여.",
-      "asr": "해안에는 여러 모습의 지형이 있어 생김새를 보고 이름을 붙여",
-      "match": 1.0,
+      "text": "생김새를 보면 어떤 지형인지 알 수 있어.",
+      "prompt": "[warm] 생김새를 보면 어떤 지형인지 알 수 있어.",
+      "asr": "댕김새를 보면 어떤 지형인지 알 수 있어",
+      "match": 0.938,
       "end": 1.0,
-      "lufs": -16.97,
-      "peakDbtp": -1.8,
-      "duration": 4.88,
-      "sha256": "4d00251364b71684ab1f51f0535de1576908dbaea3ce5026bf3906ef04302c03",
+      "lufs": -16.96,
+      "peakDbtp": -1.64,
+      "duration": 3.29,
+      "sha256": "0fcf78658aa5ee728bee9b791deaba6c3503626c8270b2ed15eef3d769f6c35b",
       "file": "public/assets/audio/voices/el-concept-3-4.mp3",
       "group": "concept",
-      "retake": false
+      "retake": true,
+      "provider": "ElevenLabs API",
+      "requestId": "d5ZrQXcUCeNzzx4MyxIk",
+      "retakeDate": "2026-12-11",
+      "retakeWhy": "3장 영상 마지막 자막이 결론 카드와 거의 같아 겹치지 않는 말로 바꿈 (같은 voiceId·모델·[warm] 태그, 한 번씩 녹음)",
+      "voiceCheck": {
+        "medianF0Hz": 176,
+        "previousTakeF0Hz": 197,
+        "closestSpeakerByTimbre": "모아",
+        "timbreSimilarityToMoa": 0.979,
+        "nextSpeaker": 0.952,
+        "earshotCompare": {
+          "refs": [
+            "concept-2-1",
+            "concept-4-2"
+          ],
+          "cosine": [
+            0.856,
+            0.895
+          ],
+          "untouchedMoaControl": {
+            "concept-3-1": [
+              0.846,
+              0.843
+            ],
+            "concept-5-1": [
+              0.778,
+              0.828
+            ]
+          }
+        }
+      }
     },
     {
       "key": "concept-summary-3",
@@ -1119,20 +1293,49 @@
       "voiceId": "rCm09Tf1yMYbOyCRLDyB",
       "voiceName": "Taek",
       "model": "eleven_v4",
-      "flowId": "OS0VjvFV5F4AVrC8ZR9q",
-      "generationId": "f5mTFxL0QnOudg3ycZPN",
-      "text": "구멍과 발자국을 따라가니 게와 짱뚱어가 있었어.",
-      "prompt": "[warm, clear] 구멍과 발자국을 따라가니 게와 짱뚱어가 있었어.",
-      "asr": "구멍과 발자국을 따라가니 개와 짱뚱어가 있었어.",
-      "match": 0.95,
+      "text": "흔적을 가까이 보니 게와 짱뚱어였어.",
+      "prompt": "[warm] 흔적을 가까이 보니 게와 짱뚱어였어.",
+      "asr": "흔적을 가까이 보니 개와 짱뚱어였어",
+      "match": 0.933,
       "end": 0.9,
-      "lufs": -17.58,
-      "peakDbtp": -1.84,
-      "duration": 4.0,
-      "sha256": "3cab6fda6236f8b0b68bce45199703b7e6d84d96d2180fb62b5cb4c5625d1149",
+      "lufs": -17.33,
+      "peakDbtp": -1.77,
+      "duration": 3.53,
+      "sha256": "ebab39325f2cbc71748b161efe997d9477ddd6389766ca90c5a360cb3cdf9c23",
       "file": "public/assets/audio/voices/el-concept-5-2.mp3",
       "group": "concept",
-      "retake": true
+      "retake": true,
+      "provider": "ElevenLabs API",
+      "requestId": "zuDiIzliKCcN0ECGVzy2",
+      "retakeDate": "2026-12-11",
+      "retakeWhy": "5장 영상 대사를 게임 흔적 조사(돋보기·흔적 이름표) 순서에 맞춤 (같은 voiceId·모델·[warm] 태그, 한 번씩 녹음)",
+      "voiceCheck": {
+        "medianF0Hz": 173,
+        "previousTakeF0Hz": 185,
+        "closestSpeakerByTimbre": "모아",
+        "timbreSimilarityToMoa": 0.987,
+        "nextSpeaker": 0.951,
+        "earshotCompare": {
+          "refs": [
+            "concept-2-1",
+            "concept-4-2"
+          ],
+          "cosine": [
+            0.813,
+            0.815
+          ],
+          "untouchedMoaControl": {
+            "concept-3-1": [
+              0.846,
+              0.843
+            ],
+            "concept-5-1": [
+              0.778,
+              0.828
+            ]
+          }
+        }
+      }
     },
     {
       "key": "concept-5-3",
@@ -1140,20 +1343,49 @@
       "voiceId": "rCm09Tf1yMYbOyCRLDyB",
       "voiceName": "Taek",
       "model": "eleven_v4",
-      "flowId": "OS0VjvFV5F4AVrC8ZR9q",
-      "generationId": "MaPzIpWPq0t1MOGKCxHK",
-      "text": "갈대는 진흙에 뿌리를 내려. 생김새도 사는 모습도 서로 달라.",
-      "prompt": "[warm] 갈대는 진흙에 뿌리를 내려. 생김새도 사는 모습도 서로 달라.",
-      "asr": "갈대는 진흙의 뿌리를 내려 생김새도 사는 모습도 서로 달라",
-      "match": 0.958,
+      "text": "가느다란 잎은 갈대야. 생김새가 저마다 달라.",
+      "prompt": "[warm] 가느다란 잎은 갈대야. 생김새가 저마다 달라.",
+      "asr": "가느다란 잎은 갈대야. 생김새가 저마다 달라.",
+      "match": 1.0,
       "end": 1.0,
-      "lufs": -18.13,
+      "lufs": -17.34,
       "peakDbtp": -1.68,
-      "duration": 5.75,
-      "sha256": "c2d3d97003a64a02b2b95edf894abb7107b90ad4946e8cd9a1f0fd2a4b6b9d3f",
+      "duration": 4.31,
+      "sha256": "a6bf41f62b32ed6c16cf4374d9d6f157fd6af1fbaae3c2c0c592e3ff7e960ba4",
       "file": "public/assets/audio/voices/el-concept-5-3.mp3",
       "group": "concept",
-      "retake": false
+      "retake": true,
+      "provider": "ElevenLabs API",
+      "requestId": "n5oZXKuldO26zSkiQqTQ",
+      "retakeDate": "2026-12-11",
+      "retakeWhy": "5장 영상 대사를 게임 흔적 조사(돋보기·흔적 이름표) 순서에 맞춤 (같은 voiceId·모델·[warm] 태그, 한 번씩 녹음)",
+      "voiceCheck": {
+        "medianF0Hz": 167,
+        "previousTakeF0Hz": 169,
+        "closestSpeakerByTimbre": "모아",
+        "timbreSimilarityToMoa": 0.978,
+        "nextSpeaker": 0.96,
+        "earshotCompare": {
+          "refs": [
+            "concept-2-1",
+            "concept-4-2"
+          ],
+          "cosine": [
+            0.885,
+            0.88
+          ],
+          "untouchedMoaControl": {
+            "concept-3-1": [
+              0.846,
+              0.843
+            ],
+            "concept-5-1": [
+              0.778,
+              0.828
+            ]
+          }
+        }
+      }
     },
     {
       "key": "concept-5-4",
@@ -1161,20 +1393,49 @@
       "voiceId": "rCm09Tf1yMYbOyCRLDyB",
       "voiceName": "Taek",
       "model": "eleven_v4",
-      "flowId": "OS0VjvFV5F4AVrC8ZR9q",
-      "generationId": "iMnSXw0B6RDHt2zHXBtI",
-      "text": "갯벌은 생물의 집! 흔적과 서식처를 지켜.",
-      "prompt": "[warm] 갯벌은 생물의 집! 흔적과 서식처를 지켜.",
-      "asr": "갯벌은 생물의 집, 흔적과 서식처를 지켜",
+      "text": "구멍을 파헤치지 않고 서식처를 지켜 줘.",
+      "prompt": "[warm] 구멍을 파헤치지 않고 서식처를 지켜 줘.",
+      "asr": "구멍을 파헤치지 않고 서식처를 지켜줘",
       "match": 1.0,
       "end": 1.0,
-      "lufs": -17.3,
-      "peakDbtp": -1.74,
-      "duration": 4.39,
-      "sha256": "5cb493bb486e43a27c32bab425b6e0fe29a470b7e691fa334787a7aca3179f3e",
+      "lufs": -18.38,
+      "peakDbtp": -2.18,
+      "duration": 3.42,
+      "sha256": "7e70159e1d39b8b447789edd562b7a3ad2e5c451fc283c3510de930ab633c8e5",
       "file": "public/assets/audio/voices/el-concept-5-4.mp3",
       "group": "concept",
-      "retake": false
+      "retake": true,
+      "provider": "ElevenLabs API",
+      "requestId": "EEw9qz5DKWnrMXR2o5ZX",
+      "retakeDate": "2026-12-11",
+      "retakeWhy": "5장 영상 대사를 게임 흔적 조사(돋보기·흔적 이름표) 순서에 맞춤 (같은 voiceId·모델·[warm] 태그, 한 번씩 녹음)",
+      "voiceCheck": {
+        "medianF0Hz": 175,
+        "previousTakeF0Hz": 186,
+        "closestSpeakerByTimbre": "모아",
+        "timbreSimilarityToMoa": 0.977,
+        "nextSpeaker": 0.942,
+        "earshotCompare": {
+          "refs": [
+            "concept-2-1",
+            "concept-4-2"
+          ],
+          "cosine": [
+            0.907,
+            0.857
+          ],
+          "untouchedMoaControl": {
+            "concept-3-1": [
+              0.846,
+              0.843
+            ],
+            "concept-5-1": [
+              0.778,
+              0.828
+            ]
+          }
+        }
+      }
     },
     {
       "key": "concept-summary-5",

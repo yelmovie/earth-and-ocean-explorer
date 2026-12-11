@@ -1,7 +1,7 @@
 {
- "src": "../../../_scratch/caption-motion-20261118/concepts/10/src/chapter-5.mp4",
- "out": "../../../_scratch/caption-motion-20261118/concepts/10/out/chapter-5.mp4",
- "out_webm": "../../../_scratch/caption-motion-20261118/concepts/10/out/chapter-5.webm",
+ "src": "../../.tmp/concept-fit-20261211/captions/src/chapter-5.mp4",
+ "out": "../../.tmp/concept-fit-20261211/captions/out/chapter-5.mp4",
+ "out_webm": "../../.tmp/concept-fit-20261211/captions/out/chapter-5.webm",
  "theme": {
   "box": "#0d2a22",
   "accent": "#ffd35c",
@@ -19,19 +19,19 @@
    "s": 3.5,
    "e": 7.9,
    "bottom": 30,
-   "text": "구멍과 발자국을 따라가니 게와 짱뚱어가 있었어."
+   "text": "흔적을 가까이 보니 게와 짱뚱어였어."
   },
   {
    "s": 8,
    "e": 11.4,
    "bottom": 30,
-   "text": "갈대는 진흙에 뿌리를 내려. [생김새]도 사는 모습도 서로 달라."
+   "text": "가느다란 잎은 갈대야. [생김새]가 저마다 달라."
   },
   {
    "s": 11.5,
    "e": 15.3,
    "bottom": 30,
-   "text": "[갯벌]은 생물의 집! 흔적과 [서식처]를 지켜."
+   "text": "구멍을 파헤치지 않고 [서식처]를 지켜 줘."
   }
  ]
 }

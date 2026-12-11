@@ -26,9 +26,14 @@
       .end { opacity: 0; background: #fbf6e6; border: 4px solid #173f4b; border-radius: 28px; padding: 18px 40px 22px; font-size: 68px; line-height: 1.15; white-space: nowrap; text-align: center; box-shadow: 0 12px 22px rgba(23,63,75,.22); }
       .end em { font-style: normal; color: #b26a00; }
       .end small { display: block; font-size: 38px; color: #3c6670; margin-top: 6px; }
-      #tide{position:absolute;inset:0;width:1920px;height:1080px} #clock-wrap{position:absolute;left:250px;top:300px;transform:translate(-50%,-50%);z-index:6}
-        #clock{background:#fffdf5;border:4px solid #173f4b;border-radius:18px;padding:6px 26px 10px;font-size:60px;position:relative;width:236px;height:92px;opacity:0}
-        #clock span{position:absolute;left:0;right:0;top:8px;text-align:center;opacity:0} #note-wrap{position:absolute;left:150px;top:920px;z-index:6}
+      #tide{position:absolute;inset:0;width:1920px;height:1080px}
+        #hud{position:absolute;left:40px;top:28px;display:flex;gap:16px;align-items:center;z-index:6;opacity:0}
+        #clock{position:relative;display:flex;align-items:baseline;gap:14px;padding:6px 28px 8px;border-radius:999px;background:rgba(23,63,75,.82);color:#fffdf5;font-size:40px;font-weight:700;white-space:nowrap}
+        #clock b{position:relative;display:inline-block;width:150px;height:60px;line-height:60px;font-size:50px;color:#ffe9b0}
+        #clock b span{position:absolute;left:0;top:0;opacity:0;font-variant-numeric:tabular-nums}
+        .shot{padding:6px 22px 8px;border-radius:999px;background:#fffdf5;border:4px solid #173f4b;font-size:36px;font-weight:700;white-space:nowrap;opacity:0}
+        #flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:7}
+        #note-wrap{position:absolute;left:150px;top:920px;z-index:6}
         #note{background:#fffdf5;border:3px solid #173f4b;border-radius:14px;padding:4px 18px 6px;font-size:30px;opacity:0} .arrow{opacity:0}
     </style>
   </head>
@@ -37,32 +42,43 @@
       <div id="cam">
         <img id="bg" src="assets/img/tide-foreshore.webp" alt="" />
         <svg id="tide" viewBox="0 0 480 270" preserveAspectRatio="none">
-        <path d="M120 211 145 160 183 149 207 214Z" fill="#657f7e" stroke="#516f71" stroke-width="2"/><path d="m145 160 15 28 23-39m-23 39 29 12" fill="none" stroke="#8eaaa0" stroke-width="2"/>
-        <rect x="319" y="69" width="21" height="163" rx="3" fill="#754d3b"/><rect x="322" y="70" width="15" height="160" rx="2" fill="#b77c4d"/><path d="M322 91h15m-15 25h15m-15 25h15m-15 25h15m-15 25h15m-15 25h15" stroke="#fff4d2" stroke-width="4"/>
-        <g id="water"><path d="M0 212 Q240 172 480 192V340H0Z" fill="#258caa" opacity=".84"/><path d="M0 212Q240 172 480 192" fill="none" stroke="#e1ffff" stroke-width="4"/><path d="M0 221Q240 181 480 201" fill="none" stroke="#82d0d2" stroke-width="2" opacity=".75"/>
-        <g transform="translate(250 170)"><path d="M-35 0H30L18 20H-22Z" fill="#f5eee0" stroke="#476978" stroke-width="2"/><path d="M-8 0V-25H8V0" fill="#294f6a"/><path d="M-26 7H23" stroke="#c48752" stroke-width="4"/></g></g>
+        <image href="assets/img/tide-rock.webp" x="92" y="136" width="160" height="74"/>
+        <image href="assets/img/tide-pole.webp" x="319" y="66" width="21" height="168" preserveAspectRatio="none"/>
+        <path d="M321 91h17m-17 25h17m-17 25h17m-17 25h17m-17 25h17m-17 25h17" stroke="#2a3f3a" stroke-width="5.5" opacity=".55"/><path d="M321 91h17m-17 25h17m-17 25h17m-17 25h17m-17 25h17m-17 25h17" stroke="#fff4d2" stroke-width="3"/>
+        <g id="water"><path d="M-30 157Q240 117 510 137V360H-30Z" fill="#258caa" opacity=".84"/><path d="M-30 157Q240 117 510 137" fill="none" stroke="#e1ffff" stroke-width="4"/><path d="M-30 166Q240 126 510 146" fill="none" stroke="#82d0d2" stroke-width="2" opacity=".75"/></g>
+        <path d="M28 246h40m23-16h38m96 22h55m112-15h47" stroke="#b2e3dd" stroke-width="3" stroke-linecap="round"/><path d="M28 258h21m106-13h28m145-4h27m75 16h22" stroke="#70bfc6" stroke-width="2" stroke-linecap="round"/>
+        <g id="boat"><image href="assets/img/tide-boat.webp" x="206" y="102" width="88" height="35"/></g>
+        <rect id="warm-a" width="480" height="270" fill="#ffc48f" opacity="0.3"/><rect id="warm-b" width="480" height="270" fill="#ff9460" opacity="0"/>
+        <path d="M40 62Q240 -26 440 62" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="2 8" stroke-linecap="round" opacity=".9"/>
+        <circle cx="40" cy="62" r="5" fill="#fff" stroke="#173f4b" stroke-width="1.5"/><circle cx="106.66666666666666" cy="37.6" r="5" fill="#fff" stroke="#173f4b" stroke-width="1.5"/><circle cx="173.33333333333331" cy="22.9" r="5" fill="#fff" stroke="#173f4b" stroke-width="1.5"/><circle cx="240" cy="18" r="5" fill="#fff" stroke="#173f4b" stroke-width="1.5"/><circle cx="306.66666666666663" cy="22.9" r="5" fill="#fff" stroke="#173f4b" stroke-width="1.5"/><circle cx="373.33333333333337" cy="37.6" r="5" fill="#fff" stroke="#173f4b" stroke-width="1.5"/><circle cx="440" cy="62" r="5" fill="#fff" stroke="#173f4b" stroke-width="1.5"/>
+        <text x="40" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" stroke="#173f4b" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">06:00</text><text x="240" y="52" data-layout-allow-occlusion data-layout-allow-overlap text-anchor="middle" font-size="14" font-weight="700" fill="#fff" stroke="#173f4b" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">12:00</text><text x="440" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" stroke="#173f4b" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">18:00</text>
+        <g id="sun"><circle r="24" fill="#ffe38a" opacity=".5"/><circle r="14" fill="#ffd04f" stroke="#fff" stroke-width="3"/></g>
         <g id="up" class="arrow"><path d="M88 150V96m-16 18 16-18 16 18" fill="none" stroke="#173f4b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
         <g id="down" class="arrow"><path d="M88 96v54m-16-18 16 18 16-18" fill="none" stroke="#173f4b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
       </div>
-      <div id="clock-wrap"><div id="clock"><span id="c0">06:00</span><span id="c1">08:00</span><span id="c2">10:00</span><span id="c3">12:00</span><span id="c4">14:00</span><span id="c5">16:00</span><span id="c6">18:00</span></div></div>
+      <div id="hud"><span id="clock">지금 <b><span id="c0">06:00</span><span id="c1">08:00</span><span id="c2">10:00</span><span id="c3">12:00</span><span id="c4">14:00</span><span id="c5">16:00</span><span id="c6">18:00</span></b></span><span class="shot" id="shotA">A · 06:00</span><span class="shot" id="shotB">B · 12:00</span></div>
+        <div id="flash"></div>
         <div id="note-wrap"><div id="note">관측 모형 · 실제 시각과 달라요</div></div>
-      <svg id="lines" viewBox="0 0 1920 1080"><line id="ln-t-pole" x1="1318" y1="196" x2="1318" y2="290" stroke="#173f4b" stroke-width="5" stroke-linecap="round" stroke-dasharray="94" stroke-dashoffset="94"/><circle id="dot-t-pole" cx="1318" cy="290" r="9" fill="#fffdf5" stroke="#173f4b" stroke-width="5" opacity="0"/><line id="ln-t-rock" x1="640" y1="470" x2="640" y2="610" stroke="#173f4b" stroke-width="5" stroke-linecap="round" stroke-dasharray="140" stroke-dashoffset="140"/><circle id="dot-t-rock" cx="640" cy="610" r="9" fill="#fffdf5" stroke="#173f4b" stroke-width="5" opacity="0"/></svg>
-      <div class="tagwrap" id="t-pole" style="left:1318px;top:196px"><div class="tag" style="font-size:44px">기둥<small>움직이지 않는 기준</small></div></div>
+      <svg id="lines" viewBox="0 0 1920 1080"><line id="ln-t-pole" x1="1080" y1="360" x2="1306" y2="400" stroke="#173f4b" stroke-width="5" stroke-linecap="round" stroke-dasharray="230" stroke-dashoffset="230" opacity="0"/><circle id="dot-t-pole" cx="1306" cy="400" r="9" fill="#fffdf5" stroke="#173f4b" stroke-width="5" opacity="0"/><line id="ln-t-rock" x1="640" y1="470" x2="640" y2="600" stroke="#173f4b" stroke-width="5" stroke-linecap="round" stroke-dasharray="130" stroke-dashoffset="130" opacity="0"/><circle id="dot-t-rock" cx="640" cy="600" r="9" fill="#fffdf5" stroke="#173f4b" stroke-width="5" opacity="0"/></svg>
+      <div class="tagwrap" id="t-pole" style="left:1080px;top:360px"><div class="tag" style="font-size:44px">기둥<small>움직이지 않는 기준</small></div></div>
       <div class="tagwrap" id="t-rock" style="left:640px;top:470px"><div class="tag" style="font-size:44px">바위</div></div>
       <div class="tagwrap" id="t-in" style="left:560px;top:300px"><div class="tag" style="font-size:44px">밀물<small>물이 들어와 높아져</small></div></div>
       <div class="tagwrap" id="t-out" style="left:560px;top:300px"><div class="tag" style="font-size:44px">썰물<small>물이 빠져 낮아져</small></div></div>
       <div id="ask-wrap"><div id="ask"><span class="w">같은</span> <span class="w">곳의</span> <span class="w">물</span> <span class="w">높이는</span> <span class="w">늘</span> <span class="w">같을까?</span></div></div>
       <div class="endwrap"><div id="end" class="end">물이 들어오면 <em>밀물</em>, 빠지면 썰물</div></div>
       <div id="moa-wrap"><img id="moa" src="assets/img/moa.webp" alt="" /></div>
-      <audio id="sfx-0" class="clip" data-start="4.32" data-duration="0.41" data-track-index="10" data-volume="0.6" src="assets/sfx/scan.mp3"></audio>
-      <audio id="sfx-1" class="clip" data-start="8.72" data-duration="0.41" data-track-index="11" data-volume="0.6" src="assets/sfx/scan.mp3"></audio>
-      <audio id="sfx-2" class="clip" data-start="11.67" data-duration="0.58" data-track-index="12" data-volume="0.8" src="assets/sfx/success.mp3"></audio>
+      <audio id="sfx-0" class="clip" data-start="1.42" data-duration="0.41" data-track-index="10" data-volume="0.6" src="assets/sfx/scan.mp3"></audio>
+      <audio id="sfx-1" class="clip" data-start="2.72" data-duration="0.53" data-track-index="11" data-volume="0.7" src="assets/sfx/camera.mp3"></audio>
+      <audio id="sfx-2" class="clip" data-start="4.32" data-duration="0.41" data-track-index="12" data-volume="0.6" src="assets/sfx/scan.mp3"></audio>
+      <audio id="sfx-3" class="clip" data-start="7.22" data-duration="0.53" data-track-index="13" data-volume="0.7" src="assets/sfx/camera.mp3"></audio>
+      <audio id="sfx-4" class="clip" data-start="8.72" data-duration="0.41" data-track-index="14" data-volume="0.6" src="assets/sfx/scan.mp3"></audio>
+      <audio id="sfx-5" class="clip" data-start="11.67" data-duration="0.58" data-track-index="15" data-volume="0.8" src="assets/sfx/success.mp3"></audio>
     </div>
     <script>
       const tl = gsap.timeline({ paused: true });
       const pop = (id, t) => {
         const ln = document.getElementById('ln-' + id);
-        if (ln) { tl.fromTo(ln, { attr: { 'stroke-dashoffset': ln.getAttribute('stroke-dasharray') } }, { attr: { 'stroke-dashoffset': 0 }, duration: 0.22, ease: 'power2.out' }, t); tl.fromTo('#dot-' + id, { opacity: 0 }, { opacity: 1, duration: 0.1 }, t + 0.18); }
+        if (ln) { tl.set(ln, { opacity: 1 }, t); tl.fromTo(ln, { attr: { 'stroke-dashoffset': ln.getAttribute('stroke-dasharray') } }, { attr: { 'stroke-dashoffset': 0 }, duration: 0.22, ease: 'power2.out' }, t); tl.fromTo('#dot-' + id, { opacity: 0 }, { opacity: 1, duration: 0.1 }, t + 0.18); }
         tl.fromTo('#' + id + ' .tag', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.32, ease: 'back.out(2)' }, t + (ln ? 0.14 : 0));
       };
       const hide = (id, t) => {
@@ -78,19 +94,22 @@
       tl.fromTo('#ask .w', { opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.14, stagger: 0.09, ease: 'power2.out' }, 1.1);
       tl.to('#ask', { opacity: 0, scale: 0.9, duration: 0.22, ease: 'power3.in' }, 3.25);
       
-      tl.fromTo('#clock', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.4); tl.set('#c0', { opacity: 1 }, 0.4);
+      tl.set(['#water', '#boat'], { y: 55 }, 0); tl.set('#sun', { x: 40, y: 62 }, 0);
+      tl.fromTo('#hud', { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' }, 0.3); tl.set('#c0', { opacity: 1 }, 0.3);
       tl.fromTo('#note', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.6);
-      pop('t-pole', 1.4); pop('t-rock', 1.7); hide('t-rock', 3.3);
-      tl.to('#water', { y: -17, duration: 1.1, ease: 'power1.inOut' }, 3.6); tl.set('#c0', { opacity: 0 }, 4.7); tl.set('#c1', { opacity: 1 }, 4.7);
-      tl.to('#water', { y: -38, duration: 1.1, ease: 'power1.inOut' }, 4.75); tl.set('#c1', { opacity: 0 }, 5.85); tl.set('#c2', { opacity: 1 }, 5.85);
-      tl.to('#water', { y: -55, duration: 1.1, ease: 'power1.inOut' }, 5.9); tl.set('#c2', { opacity: 0 }, 7); tl.set('#c3', { opacity: 1 }, 7);
+      pop('t-pole', 1.4); pop('t-rock', 1.8); hide('t-rock', 3.3);
+      tl.set('#flash', { opacity: 0.85 }, 2.7); tl.to('#flash', { opacity: 0, duration: 0.4, ease: 'power2.out' }, 2.7); tl.fromTo('#shotA', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(2)' }, 2.8);
+      tl.to(['#water', '#boat'], { y: 38, duration: 1, ease: 'power1.inOut' }, 3.6); tl.to('#sun', { x: 106.66666666666666, y: 37.6, duration: 1, ease: 'power1.inOut' }, 3.6); tl.to('#warm-a', { opacity: 0.13, duration: 1 }, 3.6); tl.to('#warm-b', { opacity: 0, duration: 1 }, 3.6); tl.set('#c0', { opacity: 0 }, 4.1); tl.set('#c1', { opacity: 1 }, 4.1);
+      tl.to(['#water', '#boat'], { y: 17, duration: 1, ease: 'power1.inOut' }, 4.75); tl.to('#sun', { x: 173.33333333333331, y: 22.9, duration: 1, ease: 'power1.inOut' }, 4.75); tl.to('#warm-a', { opacity: 0.03, duration: 1 }, 4.75); tl.to('#warm-b', { opacity: 0, duration: 1 }, 4.75); tl.set('#c1', { opacity: 0 }, 5.25); tl.set('#c2', { opacity: 1 }, 5.25);
+      tl.to(['#water', '#boat'], { y: 0, duration: 1, ease: 'power1.inOut' }, 5.9); tl.to('#sun', { x: 240, y: 18, duration: 1, ease: 'power1.inOut' }, 5.9); tl.to('#warm-a', { opacity: 0, duration: 1 }, 5.9); tl.to('#warm-b', { opacity: 0, duration: 1 }, 5.9); tl.set('#c2', { opacity: 0 }, 6.4); tl.set('#c3', { opacity: 1 }, 6.4);
       tl.fromTo('#up', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: 'expo.out' }, 4.0); pop('t-in', 4.3);
+      tl.set('#flash', { opacity: 0.85 }, 7.2); tl.to('#flash', { opacity: 0, duration: 0.4, ease: 'power2.out' }, 7.2); tl.fromTo('#shotB', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(2)' }, 7.3);
       hide('t-in', 7.8); tl.to('#up', { opacity: 0, duration: 0.2 }, 7.8);
-      tl.to('#water', { y: -38, duration: 1.0, ease: 'power1.inOut' }, 8.1); tl.set('#c3', { opacity: 0 }, 9.1); tl.set('#c4', { opacity: 1 }, 9.1);
-      tl.to('#water', { y: -17, duration: 1.0, ease: 'power1.inOut' }, 9.15); tl.set('#c4', { opacity: 0 }, 10.15); tl.set('#c5', { opacity: 1 }, 10.15);
-      tl.to('#water', { y: 0, duration: 1.0, ease: 'power1.inOut' }, 10.2); tl.set('#c5', { opacity: 0 }, 11.2); tl.set('#c6', { opacity: 1 }, 11.2);
+      tl.to(['#water', '#boat'], { y: 17, duration: 0.95, ease: 'power1.inOut' }, 8.1); tl.to('#sun', { x: 306.66666666666663, y: 22.9, duration: 0.95, ease: 'power1.inOut' }, 8.1); tl.to('#warm-a', { opacity: 0, duration: 0.95 }, 8.1); tl.to('#warm-b', { opacity: 0.03, duration: 0.95 }, 8.1); tl.set('#c3', { opacity: 0 }, 8.57); tl.set('#c4', { opacity: 1 }, 8.57);
+      tl.to(['#water', '#boat'], { y: 38, duration: 0.95, ease: 'power1.inOut' }, 9.15); tl.to('#sun', { x: 373.33333333333337, y: 37.6, duration: 0.95, ease: 'power1.inOut' }, 9.15); tl.to('#warm-a', { opacity: 0, duration: 0.95 }, 9.15); tl.to('#warm-b', { opacity: 0.13, duration: 0.95 }, 9.15); tl.set('#c4', { opacity: 0 }, 9.63); tl.set('#c5', { opacity: 1 }, 9.63);
+      tl.to(['#water', '#boat'], { y: 55, duration: 0.95, ease: 'power1.inOut' }, 10.2); tl.to('#sun', { x: 440, y: 62, duration: 0.95, ease: 'power1.inOut' }, 10.2); tl.to('#warm-a', { opacity: 0, duration: 0.95 }, 10.2); tl.to('#warm-b', { opacity: 0.3, duration: 0.95 }, 10.2); tl.set('#c5', { opacity: 0 }, 10.67); tl.set('#c6', { opacity: 1 }, 10.67);
       tl.fromTo('#down', { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.4, ease: 'expo.out' }, 8.4); pop('t-out', 8.7);
-      hide('t-out', 11.3); tl.to('#down', { opacity: 0, duration: 0.2 }, 11.3);
+      hide('t-out', 11.3); tl.to('#down', { opacity: 0, duration: 0.2 }, 11.3); hide('t-pole', 11.3);
       // 결론 한 줄과 모아의 반응(뛰어올랐다 내려앉기, 고개 끄덕).
       tl.fromTo('#end', { opacity: 0, y: -24, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.4, ease: 'expo.out' }, 11.65);
       tl.to('#moa', { scaleY: 0.88, scaleX: 1.08, duration: 0.12, ease: 'power2.in' }, 12.0);

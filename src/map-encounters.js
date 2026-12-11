@@ -132,8 +132,10 @@ export function mountMapEncounters({
     if(voiceDelay)later(()=>say(text),voiceDelay);else say(text);
   }
   function hit(){
-    if(closed||!current||!last||paused())return;
+    if(closed||!last||paused())return;
     const time=view?.performance.now()??performance.now();
+    // 멀리서 누르면 때리지 않고 어디로 가야 하는지만 알려 준다(2026-12-11: 버튼은 악당이 남아 있는 동안 늘 보인다).
+    if(!current){callback.textContent=live.textContent='악당 부표에게 가까이 가면 공격할 수 있어요.';clearUntil=time+2600;callback.hidden=false;lastSpeechLayout=-Infinity;return;}
     if(time-lastHit<REPEAT||current.hits>=HITS||distance(last.hero,current.point)>reach)return;
     const foe=current,n=++foe.hits;lastHit=time;
     clearUntil=0;callback.hidden=true;
@@ -272,12 +274,12 @@ export function mountMapEncounters({
     }
     lastNear=current;
     const hasFocus=doc.activeElement===attack;
-    attack.hidden=!(syncDock()&&current);
-    if(current){
-      const remaining=HITS-current.hits;
-      const description=`${current.s.name}의 악당 공격, ${remaining}번 남음`;
-      if(attack.getAttribute('aria-label')!==description)attack.setAttribute('aria-label',description);
-    }
+    // 물리칠 악당이 남아 있으면 버튼은 늘 보인다. 닿지 않는 거리에서는 흐리게만 한다(가까이 갈 때만 보이면 버튼이 없어진 줄 안다).
+    attack.hidden=!(syncDock()&&foes.some(foe=>foe.hits<HITS));
+    const far=String(!current);
+    if(attack.getAttribute('aria-disabled')!==far)attack.setAttribute('aria-disabled',far);
+    const description=current?`${current.s.name}의 악당 공격, ${HITS-current.hits}번 남음`:'악당 공격 · 악당 부표에게 가까이 가면 누를 수 있어요';
+    if(attack.getAttribute('aria-label')!==description)attack.setAttribute('aria-label',description);
     if(attack.hidden&&hasFocus){host.querySelector('canvas,[tabindex="0"]')?.focus({preventScroll:true});}
     if(now-lastSpeechLayout>=110){
       lastSpeechLayout=now;

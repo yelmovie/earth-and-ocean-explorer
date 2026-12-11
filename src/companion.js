@@ -18,11 +18,12 @@ export function companion(s,n,step){
    :task?.type==='sort'||task?.type==='match'?'자료 카드의 특징을 놓을 칸의 이름과 비교해요.'
    :task?'보기마다 관찰 기록에서 확인할 수 있는 부분을 찾아봐요.'
    :hints[n-1][step==='b'?1:0];
+ // 핵심 낱말은 장을 마친 뒤(학생이 결론을 낸 뒤)에만 보인다(2026-12-11).
  const terms=chapters[n-1].keyConcepts.map(term=>`<mark>${term}</mark>`).join(' ');
  const help=earth?`<ol class="earth-help-steps">
    <li>지구를 돌려 동그란 표시 세 곳을 눌러요. <mark>육지와 바다</mark>를 모두 찾아요.</li>
    <li><mark>대기</mark> 관찰을 눌러 지구 가장자리의 푸른 띠를 봐요.</li>
    <li>다음 화면에서 육지와 바다의 <mark>넓이</mark>를 견줘 봐요.</li>
  </ol>`:`<p>${clue}</p>`;
- return `<div class="companion-tools"><details class="moa-hint"><summary aria-label="모아의 힌트" title="모아의 힌트"><img src="${asset('moa')}" alt=""></summary><div class="moa-bubble">${help}<p class="hint-terms">${terms}</p>${s.completed.includes(n)?`<p>${chapters[n-1].conceptSummary}</p><button data-action="concept" data-value="${n}" class="concept-replay">개념 영상 다시 보기</button>`: ''}</div></details></div>`;
+ return `<div class="companion-tools"><details class="moa-hint"><summary aria-label="모아의 힌트" title="모아의 힌트"><img src="${asset('moa')}" alt=""></summary><div class="moa-bubble">${help}${s.completed.includes(n)?`<p class="hint-terms">${terms}</p><p>${chapters[n-1].conceptSummary}</p><button data-action="concept" data-value="${n}" class="concept-replay">개념 영상 다시 보기</button>`: ''}</div></details></div>`;
 }

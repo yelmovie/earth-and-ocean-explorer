@@ -12,10 +12,13 @@ test('all twenty learning pages expose chapter concepts and a plain-language rec
   for (const chapter of chapters) for (const step of 'abcd') {
     state.route = `s${chapter.id}${step}`;
     const html = learning(state, chapter.id, step);
-    for (const term of chapter.keyConcepts) assert.ok(html.includes(`<mark>${term}</mark>`));
+    // 핵심 낱말과 개념 요약은 학생이 장을 마쳐 결론을 낸 뒤에만 힌트에 보인다(2026-12-11).
+    assert.ok(!html.includes('class="hint-terms"'), 'the hint leaves the concept names for after the conclusion');
     assert.ok(!html.includes(chapter.conceptSummary), 'the hint leaves the conclusion for the learner');
     state.completed.push(chapter.id);
-    assert.ok(learning(state, chapter.id, step).includes(chapter.conceptSummary));
+    const done = learning(state, chapter.id, step);
+    assert.ok(done.includes(chapter.conceptSummary));
+    for (const term of chapter.keyConcepts) assert.ok(done.includes(`<mark>${term}</mark>`));
     state.completed.pop();
   }
 });
@@ -43,7 +46,7 @@ test('the conservation message uses only the creatures in saved observation evid
   state.evidence[5]={data:{found:['crab']}};
   assert.match(certificate(state),/게의 특징을 관찰함/);
   assert.doesNotMatch(certificate(state),/짱뚱어의 특징을 관찰/);
-  assert.ok(certificate(state).includes('생물의 구멍과 갈대를 건드리지 않고, 쓰레기는 되가져감.'));
+  assert.ok(certificate(state).includes('갯벌은 생물의 집이므로 구멍과 갈대를 건드리지 않고 쓰레기는 되가져감.'));
 });
 test('the last final case offers a route to the first remaining situation', () => {
   const state=freshState();state.links={0:{},2:{},3:{},4:{}};
@@ -107,6 +110,8 @@ test('the area comparison paints equal-area cells, counts them, then asks which 
  assert.match(html,/칠한 육지 칸 10개, 남은 바다 칸 40개/);
  assert.equal((html.match(/<i class="area-land">/g)||[]).length,10);
  for(const value of ['sea','land'])assert.ok(html.includes(`data-field="conclusion" data-value="${value}"`));
+ assert.doesNotMatch(html,/data-field="areaReason"/,'the how-many-times question waits for the learner\'s own conclusion');
+ s.drafts[1].conclusion='sea';html=learning(s,1,'b');
  for(const value of ['twice','same'])assert.ok(html.includes(`data-field="areaReason" data-value="${value}"`));
  assert.match(html,/바다 칸은 육지 칸의 몇 배쯤이야\?/);
  assert.doesNotMatch(html,/class="area-cell[^"]*reveal|area-clue|data-action="area-cell"[^>]*disabled/,'nothing is revealed before checking');

@@ -216,6 +216,8 @@
    2026-11-20: 카드 높이가 낮아 내용이 카드 밖으로 넘치던 화면(1024×600·768×1024·폰 가로)에서는 장식 「?」를 빼고,
    폰 가로처럼 아주 낮은 카드는 안내 문구도 빼서 이름만 남긴다(안내는 카드의 읽기 이름에 남아 있다). */
 .rc-locked { container: rc-locked / size; }
+/* 잠긴 카드마다 같은 말을 되풀이하지 않고 보관함 아래에 한 번만 알린다(2026-12-11). */
+.rc-album-note { margin: 12px 0 0; font-size: 18px; font-weight: 700; color: color-mix(in srgb, var(--rc-ink) 85%, var(--white)); text-align: center; word-break: keep-all; }
 @media (min-height: 600px) { @container rc-locked (max-width: 200px) { .rc-locked small { max-width: 4.6em; } } }
 @container rc-locked (max-height: 230px) { .rc-locked i { display: none; } }
 @container rc-locked (max-height: 130px) { .rc-locked small { display: none; } }

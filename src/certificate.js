@@ -13,7 +13,7 @@ export function certificatePaper({actual, date, promise}) {
           <div class="cert-class"><span class="cert-blank school" data-cert-blank="school"></span> 학교 <span class="cert-blank" data-cert-blank="grade"></span> 학년 <span class="cert-blank" data-cert-blank="class"></span> 반 <span class="cert-blank" data-cert-blank="number"></span> 번</div>
           <div class="cert-name">이름 <span class="cert-blank name" data-cert-blank="name"></span></div>
         </div>
-        <p class="cert-award">위 조사원은 지구와 바다의 다섯 가지 기록을 모으고,<br>생명이 살아가는 갯벌을 지킬 방법을 탐구하였으므로<br>이 인증서를 수여함.</p>
+        <p class="cert-award">위 조사원은 지구와 바다를 탐구하고<br>갯벌을 지킬 방법을 찾았으므로<br>이 인증서를 수여함.</p>
         <p class="cert-promise"><b>나의 갯벌 지킴 메시지</b><span>${escape(promise)}</span></p>
         <div class="cert-bottom">
           <p class="cert-date"><small>완료일</small>${escape(date)}</p>
@@ -24,12 +24,12 @@ export function certificatePaper({actual, date, promise}) {
       </div>
     </article>
     <footer class="cert-controls">
-      <p class="cert-note">${actual ? '인쇄한 뒤 빈칸을 채워요.' : '미리보기 · 탐사를 마치면 저장할 수 있어요.'}</p>
+      ${actual ? '' : '<p class="cert-note">미리보기 · 탐사를 마치면 저장할 수 있어요.</p>'}
       <div class="certificate-actions">
         <button class="primary" data-action="print" ${actual ? '' : 'disabled hidden'}>인쇄 / PDF 저장</button>
         <button class="secondary" data-action="cert-png" ${actual ? '' : 'disabled hidden'}>PNG 저장</button>
         <button class="${actual ? 'secondary' : 'primary'}" data-action="go" data-value="hub">${icon('map')} 탐사 지도</button>
-        <button type="button" class="icon-button field-note" aria-label="인증서 안내" title="인증서 안내" data-note="학교의 공식 수료증이 아닌, 이 게임의 학습 완료 기록이야. 개인정보는 포함하지 않아.">${icon('info')}</button>
+        <button type="button" class="icon-button field-note" aria-label="인증서 안내" title="인증서 안내" data-note="인쇄한 뒤 빈칸을 손으로 채워요. 학교의 공식 수료증이 아닌, 이 게임의 학습 완료 기록이야. 개인정보는 포함하지 않아.">${icon('info')}</button>
       </div>
       <p class="cert-error" role="status" aria-live="polite"></p>
     </footer>

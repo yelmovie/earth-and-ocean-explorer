@@ -216,7 +216,7 @@ test('multi choice: tapping a new option after picking enough starts a fresh pic
 });
 test('the protection poster writes each linked sentence into its own slot', () => {
   const s=freshState();s.settings.unlockAll=true;s.research[5].d=challenges[5].slice(PAGE_SIZE).findIndex(t=>t.id==='poster-build');
-  assert.match(challengeScreen(s,5,'d'),/poster-board[\s\S]*<li><b>우리의 주장<\/b><span>이은 문장이 여기에 적혀요/);
+  assert.match(challengeScreen(s,5,'d'),/poster-board[\s\S]*<li><b>우리의 주장<\/b><span><\/span>/);
   s.research[5].answers['poster-build']={protect:'claim'};
   assert.match(challengeScreen(s,5,'d'),/<li class="filled"><b>우리의 주장<\/b><span>갯벌은 빈 땅이 아니라 생물들의 집이에요/);
 });

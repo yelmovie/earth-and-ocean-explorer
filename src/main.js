@@ -150,7 +150,7 @@ function syncLinkGuidance(){
     if(hint)hint.textContent='연결 완성! 아래 버튼을 눌러 남은 상황을 이어 풀어요.';
     target=next;
   }else if(state.finalDraft.stage===null){
-    if(hint)hint.textContent='상황을 읽고, 알맞은 내 조사 기록을 골라요.';
+    if(hint)hint.textContent='기록 하나를 눌러요.';
     target=app.querySelector('.lk-records-step');
   }else if(state.finalDraft.reason===null){
     if(hint)hint.textContent='이 기록이 상황을 설명하는 까닭을 「이유」에서 골라요.';

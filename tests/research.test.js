@@ -77,7 +77,9 @@ test('wrong answers get stepped help: where to look, a clue, then half solved, n
       assert.deepEqual(mistakeHint(t,wrong,3).wrong,[bad],t.id);
     }else if(t.type==='order'){
       wrong=[...t.answer];const i=t.before?.length?1:0;[wrong[i],wrong[i+1]]=[wrong[i+1],wrong[i]];
-      assert.ok(mistakeHint(t,wrong,3).text.includes(t.items.find(x=>x.id===t.answer[0]).label),t.id);
+      const half=mistakeHint(t,wrong,3);
+      assert.deepEqual(half.wrong,t.before?.length?[wrong[i]]:[wrong[i],wrong[i+1]],t.id);
+      assert.ok(!half.text.includes(t.items.find(x=>x.id===t.answer[0]).label),t.id);
     }else{
       wrong=t.options.find(o=>o.id!==t.answer).id;
       assert.deepEqual(mistakeHint(t,wrong,4).wrong,[wrong],t.id);

@@ -52,7 +52,7 @@ export function stageGuide(state) {
     return ['지구 가장자리에 있는 대기 관찰을 눌러 지구를 둘러싼 공기를 살펴봐요.','[data-action="atmosphere"]'];
   }
   if(route==='s1b') {
-    if(!d.cells.length&&d.conclusion!=='global')return ['① 지도에서 육지가 절반보다 많은 칸을 누르거나 문질러 칠해요.','.area-grid'];
+    if(!d.cells.length&&d.conclusion!=='global')return ['① 지도 칸을 누르거나 손가락으로 문질러 칠해요.','.area-grid'];
     if(!d.conclusion)return ['② 칠한 칸과 남은 칸을 세어 보고, 어느 쪽이 더 넓은지 골라요.',choice('conclusion')];
     if(!d.areaReason)return ['③ 바다 칸과 육지 칸을 견줘 몇 배쯤인지 골라요.',choice('areaReason')];
   }
@@ -95,8 +95,8 @@ export function stageGuide(state) {
     if(next)return ['돋보기를 흔적 위로 끌거나 돋보기 표시를 눌러 가까이 봐요.',`[data-action="creature"][data-value="${next.id}"]`];
   }
   if(route==='s5b') {
-    if(!d.value)return ['도감을 보고 갯벌을 설명하는 보기를 골라요.',choice('value')];
-    if(!d.action)return ['갯벌을 조사할 때 지킬 약속을 골라요.',choice('action')];
+    if(!d.value)return ['보기를 골라요.',choice('value')];
+    if(!d.action)return ['',choice('action')];
   }
   return ['관찰 자료를 살펴보고 아직 고르지 않은 곳을 채워요.','.activity'];
 }
@@ -110,9 +110,9 @@ export function stageRecap(state,n){
 // 해 보기 전에 예상 고르기(120점 L1, 2026-12-01): 1·3·4장 첫 조작 전에 한 번 묻고, 비교를 마칠 때 위 되짚기에 붙인다.
 // 5장 흔적 예상처럼 이번 방문 동안만 쓰고 저장하지 않는다(저장 형식 그대로). 무엇을 골라도 그대로 진행한다.
 const PREDICT={
-  s1b:[1,'칠하기 전에 예상해 봐. 지구에서 더 넓은 쪽은?',[['sea','바다'],['land','육지'],['same','비슷해']],d=>!d.cells.length&&!d.conclusion],
-  s3a:[3,'사진을 찍기 전에 예상해 봐. 바닷가 지형은 어떤 모습일까?',[['differ','곳마다 생김새가 달라'],['alike','모두 비슷해']],d=>!d.photos.length],
-  s4a:[4,'시간을 움직이기 전에 예상해 봐. 바닷가의 물 높이는?',[['change','높아졌다 낮아졌다 해'],['same','늘 같아']],d=>d.a===null&&d.b===null&&!d.time],
+  s1b:[1,'예상해 봐. 지구에서 더 넓은 쪽은?',[['sea','바다'],['land','육지'],['same','비슷해']],d=>!d.cells.length&&!d.conclusion],
+  s3a:[3,'예상해 봐. 바닷가 지형은 어떤 모습일까?',[['differ','곳마다 생김새가 달라'],['alike','모두 비슷해']],d=>!d.photos.length],
+  s4a:[4,'예상해 봐. 바닷가의 물 높이는?',[['change','높아졌다 낮아졌다 해'],['same','늘 같아']],d=>d.a===null&&d.b===null&&!d.time],
 };
 const predicted={};
 export function predictAsk(state){const p=PREDICT[state.route];return p&&!predicted[p[0]]&&p[3](state.drafts[p[0]])?p:null;}
@@ -148,7 +148,7 @@ export function stageMistake(state,n,tries=1){
       :step3(tries,['먼저 물 높이가 어떻게 변했는지 떠올려요.','바닷물이 들어오면 물 높이가 높아지고, 빠지면 낮아져요.',`이번에는 물 높이가 ${rise?'높아졌어요':'낮아졌어요'}. 바닷물이 들어온 걸까요, 빠진 걸까요?`]);
   }
   if(n===5)return d.value!=='habitat'
-    ?step3(tries,['내 생태 도감을 다시 봐요. 갯벌에서 생물을 몇 가지 찾았나요?','게, 짱뚱어, 갈대가 모두 갯벌에서 살고 있었어요.','생물이 셋이나 사는 곳을 비어 있는 땅이라고 할 수 있을까요?'])
+    ?step3(tries,['내 도감을 다시 봐요. 갯벌에서 생물을 몇 가지 찾았나요?','게, 짱뚱어, 갈대가 모두 갯벌에서 살고 있었어요.','생물이 셋이나 사는 곳을 비어 있는 땅이라고 할 수 있을까요?'])
     :step3(tries,['게의 구멍과 갈대는 생물의 집이에요. 집이 그대로 남는 약속을 찾아요.','약속을 지킨 뒤에도 생물과 구멍이 갯벌에 남아 있을지 하나씩 따져 봐요.','모두 잡아 오거나 바닥을 덮으면 생물의 집이 없어져요. 집을 그대로 두는 약속은 어느 것일까요?']);
   return '관찰한 것을 다시 살펴보고 골라요.';
 }
@@ -179,7 +179,7 @@ export function mountActivityFlow(app,ctx) {
     const [text,target]=playback.heating
       ?[playback.playing?'물의 변화를 관찰해요. 가열이 끝나면 결과를 골라요.':'잠시 멈췄어요. 가열판 다이얼을 다시 돌리면 이어져요.',playback.playing?'#experiment-visual':'[data-action="heat"]']
       :route==='s5a'&&app.querySelector('[data-action="trace-guess"]')?['가까이 본 흔적이에요. 누구의 흔적일지 예상해요.','.trace-guesses']
-      :app.querySelector('[data-action="predict"]')?['먼저 예상을 골라요. 틀려도 괜찮아요.','.predict-choices']
+      :app.querySelector('[data-action="predict"]')?['먼저 예상을 골라요.','.predict-choices']
       :stageGuide(state);
     const hint=app.querySelector('#hint');
     if(hint)hint.textContent=message||text;
@@ -193,7 +193,8 @@ export function mountActivityFlow(app,ctx) {
     }
     const el=app.querySelector(target);
     // Outline the choice group, regardless of which answer the learner selects.
-    (el?.closest('.choices')||el)?.classList.add('next-target');
+    // 2장 실험대의 숨은 range 입력은 손잡이·다이얼 자리에 테두리를 그린다(2026-12-11).
+    (el?.closest('.choices')||el?.closest('.lab-reach,.lab-dial')||el)?.classList.add('next-target');
   }
   function sync() {
     if(button){

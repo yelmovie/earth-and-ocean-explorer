@@ -379,6 +379,10 @@ function syncEarthObservation(){
   app.dispatchEvent(new Event('earth-observation-change'));
 }
 // 접힌 질문 단계(1·2)에 고를 답이 남아 있으면 그 단계를 다시 펼쳐 보여 준다(✓ 표시만 보고 지나치지 않게).
+// 막 눌러 통과 막기(2026-12-12): 빈 곳을 섞어 마구 누르는 동안(3.2초 안에 네 번 넘게, 그중 빈 곳이 두 번 이상)에는 답 고르기·확인을 받지 않는다.
+// 누른 시각만 견준다. 기다리게 하는 타이머·벌점은 없고, 조작할 수 있는 곳만 누르면 아무리 빨라도 막지 않는다.
+const mash=[],MASH_WINDOW=3200,MASH_GUARDED=['choose','complete','challenge-answer','challenge-check','challenge-next','challenge-finish','challenge-look','link-stage','check-link'];
+const MASH_TOUCHABLE='button,a,input,select,textarea,summary,label,canvas,dialog,[data-action],[data-field],[data-order-slot],[data-area-half],.lab-station,.lab-bench,.tide-wipe,.survey-lens,.mudflat-view,.coast-view,.photo-card,.sort-card,.order-card,.link-card,.order-pile,.challenge-observation';
 function openWrongStep(n){if(n===5)return flatMiss(app,state.drafts[5]);if(![1,2,4].includes(n))return;const d=state.drafts[n],rise=tideHeight(d.b)>tideHeight(d.a),want=n===1?{conclusion:'sea',areaReason:'twice'}:n===2?{residue:'sea',reason:'dissolved'}:{direction:rise?'up':'down',concept:rise?'in':'out'};const field=Object.keys(want).find(k=>d[k]!==want[k]);if(field)app.querySelectorAll('.question-step').forEach(el=>{el.open=!!el.querySelector(`[data-field="${field}"]`);});}
 function updateField(field,value){const m=/^s([1-5])/.exec(state.route);if(field==='linkReason'){state.finalDraft.reason=+value;save();render();plugLinkSlot('reason');autoLink();return;}if(!m)return;const n=+m[1],d=state.drafts[n],[key,sub]=field.split('.');if(!Object.hasOwn(d,key))return;if(typeof d[key]==='number')value=+value;if(key==='features')sound('click');if(n===2&&key==='prediction')recordPrediction(state,value);else if(sub)d[key][sub]=value;else d[key]=value;save();if(key==='time'||key==='pan'){render();}else if(['fresh','sea','heatFresh','heatSea'].includes(key)){d.prepared=false;d.heated=false;d.seenBefore=false;d.seenAfter=false;d.view='before';save();render();}else if(document.activeElement?.tagName!=='SELECT')render();}
 const paragraphs=lines=>lines.map(line=>`<p>${esc(line)}</p>`).join('');
@@ -541,9 +545,11 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('click',async e=>{
   audioPlayer.start();
+  const now=performance.now();while(mash.length&&now-mash[0].t>MASH_WINDOW)mash.shift();mash.push({t:now,stray:!e.target.closest(MASH_TOUCHABLE)});
   const note=e.target.closest('[data-note]');
   if(note){sound('page');const dialog=document.createElement('dialog');dialog.className='settings-modal activity-note';dialog.setAttribute('aria-label','더 알아보기');dialog.innerHTML=`<div class="modal-head"><h2>더 알아보기</h2><button class="icon-button" aria-label="닫기">${icon('close')}</button></div><div class="settings-body"><p>${esc(note.dataset.note)}</p></div>`;dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{dialog.remove();note.focus();},{once:true});document.body.append(dialog);dialog.showModal();return;}
   const button=e.target.closest('[data-action]');if(!button||button.disabled)return;const action=button.dataset.action,value=button.dataset.value;const match=/^s([1-5])/.exec(state.route),n=match?+match[1]:0,d=state.drafts[n];
+  if(MASH_GUARDED.includes(action)&&mash.length>3&&mash.filter(tap=>tap.stray).length>1){feedback('천천히 하나씩 눌러요.');return;}
   if(['challenge-pick','challenge-task','case','tide-save','marker','link-stage'].includes(action))sound(action==='tide-save'?'camera':action==='challenge-pick'?'pickup':'click');
   if(action==='go'||action==='home'){tone();const story=action==='go'?storyBefore(button,value):null;if(story&&playStory(story,{onDone:()=>navigate(value)}))return;navigate(action==='home'?'home':value);return;}
   if(action==='story-video'){const back=button.closest('.settings-panel')?'[data-action="settings"]':`[data-action="story-video"][data-value="${value}"]`;closeSettings();playStory(value,{closeLabel:'닫기',focus:back});return;}
@@ -573,6 +579,8 @@ document.addEventListener('click',async e=>{
   if(action==='travel'){controller?.travel?.(+value-1);return;}
   if(action==='enter'){navigate(`s${value}a`);return;}
   if(action==='choose'){
+    // 4장 비교: 기둥과 바위를 직접 견준 뒤에만 답을 고를 수 있다(막 눌러 통과 막기, 2026-12-12). 기다리는 시간·벌점은 없다.
+    if(state.route==='s4b'&&d.markers.length<2){feedback(stageGuide(state)[0]);return;}
     // 3장 비교: 사진 특징은 고르는 즉시 맞고 틀림을 알려 준다(틀리면 그 보기와 사진만 흔들고 단계별 도움, 맞으면 쪽지가 살짝 튄다).
     const field=button.dataset.field,coast=state.route==='s3b'&&field.startsWith('features.')&&value,miss=coast?coastMiss(local,field,value):0;
     updateField(field,value);
@@ -628,7 +636,10 @@ document.addEventListener('click',async e=>{
       state.revised++;local.areaFails=(local.areaFails??0)+1;const wrong=areaCellsWrong(state.drafts[1]);noteMiss(state,'1b',local.areaFails);
       local.areaCheck=local.areaFails>=2?wrong:[];save();render();feedback(stageMistake(state,1,local.areaFails));if(!wrong.length)openWrongStep(1);return;
     }
-    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;const failKey=stageMistake(state,n,1);local.failCounts??={};local.stageFails=local.failCounts[failKey]=(local.failCounts[failKey]??0)+1;noteMiss(state,n+state.route.at(-1),local.stageFails);save();feedback(stageMistake(state,n,local.stageFails));openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);if(n===4)tideLook(app);if(n===3&&state.drafts[3].compare!=='through'){coastNudge(app,'.coast-feature-panel .choice.selected','is-wrong');coastNudge(app,'[data-action="pin"]:is([data-value="cave"],[data-value="arch"])','is-look');}return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
+    if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;const failKey=stageMistake(state,n,1);local.failCounts??={};local.stageFails=local.failCounts[failKey]=(local.failCounts[failKey]??0)+1;noteMiss(state,n+state.route.at(-1),local.stageFails);const help=stageMistake(state,n,local.stageFails);
+      // 4장 비교: 틀리면 틀린 답과 견준 표시를 지운다. 비교선을 직접 다시 옮겨 기둥·바위를 견줘야 보기가 다시 열린다(2026-12-12).
+      if(n===4){const rise=tideHeight(d.b)>tideHeight(d.a);if(d.direction!==(rise?'up':'down'))d.direction='';d.concept='';d.markers=[];}
+      save();if(n===4)render();feedback(help);openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);if(n===4)tideLook(app);if(n===3&&state.drafts[3].compare!=='through'){coastNudge(app,'.coast-feature-panel .choice.selected','is-wrong');coastNudge(app,'[data-action="pin"]:is([data-value="cave"],[data-value="arch"])','is-look');}return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
   }
   if(action==='case'){if(selectFinalCase(state,+value)){save();render();}return;}
   if(action==='link-stage'){state.finalDraft.stage=+value;save();render();plugLinkSlot('record');autoLink();return;}

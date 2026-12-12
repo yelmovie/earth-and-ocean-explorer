@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { tideScene, learning } from '../src/screens.js';
 import { tideHeight } from '../src/data.js';
 import { freshState, tideIntervalDirection } from '../src/state.js';
@@ -68,4 +69,15 @@ test('the tide camera names the exact time for the next photo and never a dead e
  // The observation screen tells when to shoot, never whether the water rose or which tide it is.
  assert.doesNotMatch(tideObserve(s.drafts[4],tideScene,''),/밀물|썰물|높아졌|낮아졌/);
  assert.doesNotMatch(learning(s,4,'b'),/class="compare-slider"/);
+});
+
+// 막 눌러 통과 막기(2026-12-12): 기둥과 바위를 직접 견준 뒤에만 답 보기가 열리고, 틀리면 견준 표시가 지워져 다시 견줘야 한다.
+test('tide comparison answers stay locked until both the pole and the rock are compared',()=>{
+ const s=freshState();Object.assign(s.drafts[4],{a:0,b:3});
+ assert.match(learning(s,4,'b'),/<aside class="work-panel is-locked">/);
+ s.drafts[4].markers=['pole'];assert.match(learning(s,4,'b'),/work-panel is-locked/);
+ s.drafts[4].markers=['pole','rock'];assert.doesNotMatch(learning(s,4,'b'),/is-locked/);
+ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/state\.route==='s4b'&&d\.markers\.length<2\)\{feedback\(stageGuide\(state\)\[0\]\);return;\}/);
+ assert.match(main,/if\(n===4\)\{[^}]*d\.concept='';d\.markers=\[\];\}/);
 });

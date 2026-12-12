@@ -14,3 +14,13 @@
   @keyframes apply-look { from { box-shadow: 0 0 0 0 #ffd16600, 0 10px 26px #173f4b30; } to { box-shadow: 0 0 0 7px #ffd166, 0 10px 26px #173f4b30; } }
   @keyframes apply-hint-pop { 0% { transform: translateY(8px) scale(.96); } 70% { transform: translateY(-2px) scale(1.02); } 100% { transform: none; } }
 }
+/* 2026-12-12 막 눌러 통과 막기: 고르기 문제를 틀리면 보기가 잠기고(.is-locked), 관찰 그림 위 「살펴보고 다시 고르기」를 눌러야 다시 열린다.
+   기다리는 시간·벌점은 없다. 고른 보기는 「해 본 칸」 그대로 또렷하게 두고 나머지만 흐리게 한다. */
+#app #main .learning.challenge-page .challenge-observation:has(> .look-again) { position: relative; }
+/* 그림 칸이 position 을 얻어도 문제 글(제목 칸)이 그 밑에 깔리지 않게 한다(세로 화면 4장 적용처럼 둘이 맞닿는 곳). */
+#app #main .learning.challenge-page:has(.look-again) > .page-heading { z-index: 1; }
+#app #main .learning.challenge-page .challenge-observation > .look-again.next-target { position: absolute; inset: auto 0 10px; z-index: 3; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: max-content; max-width: calc(100% - 12px); min-height: var(--touch-min); margin: 0 auto; padding: 8px 20px; border: 2px solid #b07a2a; border-radius: 999px; background: #fff6e6; color: #4a2f0c; font-size: var(--label-size); font-weight: 800; line-height: 1.2; white-space: nowrap; box-shadow: 0 4px 0 #173f4b33, 0 10px 22px #173f4b40; cursor: pointer; }
+/* 버튼이 그림 아래쪽 설명 줄 자리에 놓인다. 잠긴 동안만 그 줄을 비워 글자가 겹치지 않게 한다(어디를 볼지는 아래 도움말이 말해 준다). */
+#app #main .learning.challenge-page .challenge-observation:has(> .look-again) .visual-caption { visibility: hidden; }
+#app #main .learning .play-pick.is-locked .challenge-option { cursor: default; }
+#app #main .learning .play-pick.is-locked .challenge-option:not(.selected) { opacity: .55; box-shadow: none; }

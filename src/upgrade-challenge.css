@@ -631,7 +631,7 @@
   #app #main .learning .play-pick .challenge-option,
   #app #main .learning .challenge-board .walk-start .walk-plan { transition: transform .12s, box-shadow .12s, border-color .12s; }
   /* 틀렸을 때: 고른 카드가 모두 똑같이 한 번 흔들린다(어느 것이 틀렸는지는 알리지 않는다) */
-  #app #main .learning .play-pick.is-miss .challenge-option.selected { animation: pick-miss .38s ease-in-out; }
+  #app #main .learning .play-pick.is-miss.is-locked .challenge-option.selected { animation: pick-miss .38s ease-in-out; }
   @keyframes pick-miss { 25% { transform: translateX(-7px); } 60% { transform: translateX(6px); } 85% { transform: translateX(-3px); } }
 }
 

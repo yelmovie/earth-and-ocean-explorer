@@ -13,6 +13,7 @@ function session(){
  return {state,calls,send,visit};
 }
 function solve(run,task){
+ if(['choice','multi'].includes(task.type))run.send('challenge-look');// 앞선 시험이 남긴 잠금을 연다(잠금은 방문 동안 모듈에 남는다)
  if(task.type==='choice')run.send('challenge-answer',task.answer);
  else if(task.type==='multi')task.answer.forEach(id=>run.send('challenge-answer',id));
  else if(task.type==='order')task.answer.forEach(id=>run.send('challenge-order',id));
@@ -74,7 +75,7 @@ test('same choice pressed repeatedly neither repeats feedback nor counts extra e
  run.send('challenge-answer','1');run.send('challenge-answer','1');
  assert.equal(run.state.revised,revised);assert.equal(run.calls.feedback.length,feedback);assert.equal(run.calls.saved,saved);
  run.send('challenge-next');assert.equal(run.state.research[1].d,1);
- run.send('challenge-answer',task.answer);
+ run.send('challenge-look');run.send('challenge-answer',task.answer);
  const successFeedback=run.calls.feedback.length;
  run.send('challenge-answer',task.answer);run.send('challenge-check');
  assert.equal(run.state.research[1].solved.filter(id=>id===task.id).length,1);
@@ -166,7 +167,7 @@ test('first try correct answers are recorded apart from retried ones and survive
  solve(run, first);
  run.visit(1, challenges[1].indexOf(retried));
  run.send('challenge-answer', retried.options.find(o => o.id !== retried.answer).id);
- run.send('challenge-answer', retried.answer);
+ run.send('challenge-look'); run.send('challenge-answer', retried.answer);
  const r = run.state.research[1];
  assert.ok(r.solved.includes(first.id) && r.solved.includes(retried.id), 'both still solved: retrying keeps working');
  assert.deepEqual(r.firstTry, [first.id]);
@@ -210,7 +211,7 @@ test('multi choice: tapping a new option after picking enough starts a fresh pic
  const wrong=multi.options.map(o=>o.id).filter(id=>!multi.answer.includes(id));
  run.send('challenge-answer',wrong[0]);run.send('challenge-answer',multi.answer[0]);
  assert.ok(!run.state.research[1].solved.includes(multi.id));
- run.send('challenge-answer',multi.answer[1]);
+ run.send('challenge-look');run.send('challenge-answer',multi.answer[1]);
  assert.deepEqual(run.state.research[1].answers[multi.id],[multi.answer[1]]);
  run.send('challenge-answer',multi.answer[0]);
  assert.ok(run.state.research[1].solved.includes(multi.id));
@@ -225,9 +226,42 @@ test('the protection poster writes each linked sentence into its own slot', () =
 test('a solved task waits for the learner to press next (no timed auto-advance)',()=>{
  const source=readFileSync(new URL('../src/challenges.js',import.meta.url),'utf8');
  assert.equal(/setTimeout|auto-advance/.test(source),false);
- const {state,send}=session();state.route='s1c';
+ const {state,send}=session();state.route='s1c';send('challenge-look');
  const task=challenges[1][0];for(const id of task.answer)send('challenge-answer',id);// 1장 첫 문제는 보기 두 개를 고르는 문제
  assert.ok(state.research[1].solved.includes(task.id));
  assert.equal(state.research[1].c,0);
  send('challenge-next');assert.equal(state.research[1].c,1);
+});
+
+// 2026-12-12 막 눌러 통과 막기: 고르기 문제를 틀리면 보기가 잠기고, 관찰 그림의 버튼을 눌러야 다시 열린다(기다리는 시간·벌점 없음).
+test('a wrong pick locks the options until the learner looks at the picture again',()=>{
+ for(const [chapter,tasks] of Object.entries(challenges))for(const [index,task] of tasks.entries()){
+  if(!['choice','multi'].includes(task.type))continue;
+  const run=session(),n=Number(chapter),step=index<PAGE_SIZE?'c':'d';run.visit(n,index);
+  if(task.id==='tide-safety')run.send('challenge-walk-flat');// 걷기 화면 대신 고르기 화면으로
+  const wrong=task.options.map(o=>o.id).filter(id=>!task.answer.includes(id)),right=[task.answer].flat();
+  run.send('challenge-look');
+  if(task.type==='multi')run.send('challenge-answer',right[0]);
+  run.send('challenge-answer',wrong[0]);
+  const revised=run.state.revised,saved=JSON.stringify(run.state.research[n]);
+  let html=challengeScreen(run.state,n,step);
+  assert.match(html,/class="look-again next-target" data-action="challenge-look"/,task.id+' shows the look-again button on its picture');
+  assert.match(html,/play-pick is-miss is-locked"/,task.id);
+  assert.equal((html.match(/data-action="challenge-answer"[^>]*disabled>/g)??[]).length,task.options.length,task.id+' every option is locked');
+  for(const id of [...right,...wrong,...right])run.send('challenge-answer',id);
+  assert.equal(JSON.stringify(run.state.research[n]),saved,task.id+' taps on locked options change nothing');
+  assert.equal(run.state.revised,revised,task.id+' and are not counted as mistakes');
+  run.send('challenge-look');html=challengeScreen(run.state,n,step);
+  assert.doesNotMatch(html,/look-again|is-locked|data-action="challenge-answer"[^>]*disabled>/,task.id+' reopens after looking');
+  for(const id of task.type==='multi'?[wrong[0],right[1]]:right)run.send('challenge-answer',id);// 여러 개 고르기는 틀린 보기를 빼고 맞는 보기를 더한다
+  assert.ok(run.state.research[n].solved.includes(task.id),task.id+' can be solved after looking again');
+ }
+});
+
+// 막 눌러 통과 막기(2026-12-12): 마구 누르는 동안의 고르기만 받지 않는다. 누른 시각을 견줄 뿐 기다리게 하는 타이머는 두지 않는다.
+test('mashing guard skips answers during a burst of stray taps and never waits on a timer',()=>{
+  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8'),line=main.split('\n').find(l=>l.includes('MASH_GUARDED.includes(action)'));
+  assert.match(line,/MASH_GUARDED\.includes\(action\)&&mash\.length>3&&mash\.filter\(tap=>tap\.stray\)\.length>1\)\{feedback\('천천히 하나씩 눌러요\.'\);return;\}/);
+  assert.doesNotMatch(main.split('\n').filter(l=>/\bmash\b|MASH_/.test(l)).join('\n'),/setTimeout|setInterval/);
+  for(const action of ['choose','complete','challenge-answer','challenge-look'])assert.match(main,new RegExp(`MASH_GUARDED=\\[[^\\]]*'${action}'`));
 });

@@ -236,3 +236,6 @@
 @media (max-height: 620px) and (min-width: 700px) {
   #app #main .learning .work-panel:has(> .tide-wipe) .segment { grid-column: 1 / -1; }
 }
+
+/* 2026-12-12 막 눌러 통과 막기: 기둥과 바위를 직접 견주기 전(틀린 뒤에는 다시 견주기 전)에는 답 보기가 흐리고 눌러도 고르지 않는다. 기다리는 시간·벌점은 없다. */
+#app #main .learning .work-panel.is-locked .choice { opacity: .55; box-shadow: none; cursor: default; }

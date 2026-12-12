@@ -47,7 +47,7 @@ test('an answer card shows a check only after the task is solved', () => {
   run.send('challenge-answer', wrong); html = run.screen();
   assert.match(html, /play-pick is-miss/);
   assert.deepEqual(marks(html).filter(m => m.selected).map(m => m.checked), [false], 'a wrong pick is marked as picked, never as correct');
-  run.send('challenge-answer', task.answer); html = run.screen();
+  run.send('challenge-look'); run.send('challenge-answer', task.answer); html = run.screen();
   assert.match(html, /play-pick is-done/); assert.doesNotMatch(html, /is-miss/);
   assert.deepEqual(marks(html).filter(m => m.checked).length, 1);
 });

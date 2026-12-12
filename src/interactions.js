@@ -33,6 +33,7 @@ export function mountInteractions(app,ctx){
  function markCompared(v){
   if(n!==4||step!=='b')return;const hit=v>=60&&v<=76?'pole':v>=22&&v<=46?'rock':null;
   if(!hit||d.markers.includes(hit))return;d.markers.push(hit);save();sound('scan');
+  if(d.markers.length>1)app.querySelector('.work-panel.is-locked')?.classList.remove('is-locked');
   const el=app.querySelector(`[data-action="marker"][data-value="${hit}"]`);if(el){el.classList.add('selected');el.textContent=`✓ ${hit==='pole'?'기둥':'바위'}에서 비교함`;}
   app.querySelector('[data-compare]')?.dispatchEvent(new Event('change',{bubbles:true}));
  }

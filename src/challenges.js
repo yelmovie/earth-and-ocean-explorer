@@ -16,6 +16,9 @@ const selected=new Map();const errors=new Set();
 const fails=new Map();
 // 세 번째부터 가려 준 보기(고르기 문제). 답을 바꿔도 표시가 남아야 남은 보기에서 고를 수 있다.
 const ruledOut=new Map();
+// 막 눌러 통과 막기(2026-12-12): 고르기 문제를 틀리면 보기가 잠기고, 관찰 그림의 「살펴보고 다시 고르기」를 눌러야 다시 열린다.
+// 기다리는 시간·벌점은 없다. 다시 열릴 때마다 보기 순서를 새로 섞는다(looks). 이번 방문 동안만 쓰고 저장하지 않는다.
+const locked=new Set();const looks=new Map();
 // 카드 놀이에서 틀린 답을 낸 바로 그 화면만 놓인 카드를 한 번 흔든다(어느 카드가 틀렸는지는 알리지 않는다). 다음 조작에서 지운다.
 let shake=null;
 // 다시 도전(F5, 2026-12-05): 끝낸 장의 도전·적용을 저장된 답과 따로 새 판(보기 순서도 새로)으로 푼다. 판은 저장하지 않는다.
@@ -136,12 +139,12 @@ export function linkBins(task,key){
  return bins.length>1&&task.items.every((item,i)=>bins[i]?.id===item.answer)?[...bins.slice(1),bins[0]]:bins;
 }
 // cue: 아직 못 푼 문제에서 지금 누를 묶음 하나에 테두리(next-target)를 그린다(2026-12-01).
-function interaction(task,response,key,wrong=new Set(),cue=false,solved=false){
+function interaction(task,response,key,wrong=new Set(),cue=false,solved=false,lock=false){
  const t=cue?' next-target':'',done=solved?' is-done':'',missed=!solved&&shake===key?' is-miss':'';
  // 답 카드: 하나 고르기는 동그란 칸, 여러 개 고르기는 네모 칸. 고른 칸은 점으로 채우고, 체크 표시는 맞힌 뒤에만 보인다(고른 것과 맞은 것을 섞지 않는다).
- if(task.type==='choice'||task.type==='multi')return '<div class="challenge-options challenge-play play-pick'+done+(!solved&&errors.has(key)?' is-miss':'')+t+'" data-kind="'+task.type+'" role="group" aria-label="보기">'+shuffled(task.options,'opt:'+key).map(o=>{
+ if(task.type==='choice'||task.type==='multi')return '<div class="challenge-options challenge-play play-pick'+done+(!solved&&errors.has(key)?' is-miss':'')+(lock?' is-locked':'')+t+'" data-kind="'+task.type+'" role="group" aria-label="보기">'+shuffled(task.options,'opt:'+key+'~'+(looks.get(key)??0)).map(o=>{
   const chosen=task.type==='multi'?(response??[]).includes(o.id):response===o.id;
-  return '<button class="challenge-option '+(chosen?'selected':'')+(wrong.has(o.id)?' recheck':'')+'" data-action="challenge-answer" data-value="'+esc(o.id)+'" aria-pressed="'+chosen+'"><i class="pick-mark" aria-hidden="true">'+(chosen&&solved?icon('check'):'')+'</i><span>'+esc(o.label)+'</span>'+(wrong.has(o.id)?'<small class="option-recheck">다시 보기</small>':'')+'</button>';
+  return '<button class="challenge-option '+(chosen?'selected':'')+(wrong.has(o.id)?' recheck':'')+'" data-action="challenge-answer" data-value="'+esc(o.id)+'" aria-pressed="'+chosen+'"'+(lock?' disabled':'')+'><i class="pick-mark" aria-hidden="true">'+(chosen&&solved?icon('check'):'')+'</i><span>'+esc(o.label)+'</span>'+(wrong.has(o.id)?'<small class="option-recheck">다시 보기</small>':'')+'</button>';
  }).join('')+'</div>';
  if(task.type==='order'){
   const photos=task.id==='time-order',slots=slotsOf(task,response,key),next=slots.indexOf(null);
@@ -194,7 +197,7 @@ export function challengeScreen(s,n,step){
  const chapter=chapters[n-1],r=rec(s,n,step),tasks=pageChallenges(n,step),index=r[step]??0,task=tasks[index],key=keyOf(s,n,step,task),again=replayOn(s,n,step);
  const response=r.answers[task.id],solved=r.solved.includes(task.id)&&correctResponse(task,response);
  const done=ready(s,n,step),practice=!baseStageValid(s,n),walkOn=walking(s,task,solved);
- const hint=!solved&&errors.has(key)?mistakeHint(task,response,fails.get(key)??1):null,picture=visual(task,n,response);
+ const hint=!solved&&errors.has(key)?mistakeHint(task,response,fails.get(key)??1):null,picture=visual(task,n,response),lock=!solved&&!walkOn&&locked.has(key);
  const status=walkOn?(walk.plan?'「탐사길로 출발」을 누르면 부리와 갯벌 탐사길을 걸어요.':'우리가 돌아올 시각을 예상해서 사진을 눌러요. 그다음 탐사길을 직접 걸어요.'):solved?icon('check')+' '+successGuide(s,n,step):hint?esc(hint.text):progressText(task,response);
  const prompt=walkOn?'06:00에 갯벌로 나가요. 우리는 언제쯤 데크로 돌아와야 할까요?':task.prompt;
  const tabs=['a','b','c','d'].map((p,i)=>{
@@ -205,7 +208,7 @@ export function challengeScreen(s,n,step){
    (r.solved.includes(t.id)?icon('check'):'')+`<b>${i+1}<span class="sr-only">번 문제</span></b>`,
    'challenge-task',i,i===index?'active':''
  )).join('');
- const board=walkOn?walkStart(s):interaction(task,response,key,new Set([...(hint?.wrong??[]),...(solved?[]:ruledOut.get(key)??[])]),!solved,solved);
+ const board=walkOn?walkStart(s):interaction(task,response,key,new Set([...(hint?.wrong??[]),...(solved?[]:ruledOut.get(key)??[])]),!solved&&!lock,solved,lock);
  const walkSwitch=!walkOn&&task.id===WALK_TASK&&walkAvailable(s)
    ?button(solved?'탐사길 다시 걷기':'탐사길 걸으며 풀기','challenge-walk-3d','','text-button walk-switch'):'';
  // 끝낸 장에서만, 이 단계 문제를 다 푼 화면에 보인다. 지난 기록을 함께 보여 줘 무엇이 달라질지 알게 한다.
@@ -221,7 +224,7 @@ export function challengeScreen(s,n,step){
    ${practice?'<div class="practice-banner">연습 · 관찰과 비교를 마치면 내 기록으로 저장돼요.</div>':''}
    ${again?'<div class="practice-banner replay-banner">다시 도전 '+replay.round+'번째 · 배지와 카드는 이미 받았어요. 더 나은 기록만 남아요. '+button('그만하기','challenge-replay-stop','','text-button')+'</div>':''}
    <div class="challenge-layout${picture?'':' is-solo'}${artInTargets.has(task.id)?' art-in-targets':''}">
-     ${picture?'<aside class="challenge-card challenge-observation" aria-label="관찰 자료">'+picture+'</aside>':''}
+     ${picture?'<aside class="challenge-card challenge-observation" aria-label="관찰 자료">'+picture+(lock?button(icon('search')+'살펴보고 다시 고르기','challenge-look','','look-again next-target'):'')+'</aside>':''}
      <div class="challenge-board challenge-card">
        <div class="challenge-board-heading"><nav class="challenge-progress" aria-label="현재 활동의 문제">${problems}</nav></div>
        ${board}${walkSwitch}${explanation}${replayOffer}
@@ -264,6 +267,7 @@ export function handleChallenge(ctx){
   if(action==='challenge-walk-start'&&walk.plan&&walking(s,task,r.solved.includes(task.id)))ctx.openWalk?.({plan:walk.plan});
   return true;
  }
+ if(action==='challenge-look'){if(locked.delete(key)){looks.set(key,(looks.get(key)??0)+1);ctx.sound?.('click');render();refocus(ctx);}return true;}
  let changed=false;
  const previous=JSON.stringify(r.answers[task.id]);
  if(action==='challenge-task'){selected.delete(key);r[step]=Math.max(0,Math.min(tasks.length-1,Number(value)||0));save();render();return true;}
@@ -274,7 +278,7 @@ export function handleChallenge(ctx){
   if(task.items?.some(item=>item.id===value)){selected.set(key,value);render();}return true;
  }
  if(action==='challenge-answer'){
-  if(!task.options?.some(option=>option.id===value))return true;
+  if(!task.options?.some(option=>option.id===value)||locked.has(key))return true;
   if(task.type==='multi'){const a=Array.isArray(r.answers[task.id])?r.answers[task.id]:[];r.answers[task.id]=a.includes(value)?a.filter(x=>x!==value):a.length>=task.answer.length?[value]:[...a,value];}// 다 고른 뒤 새 보기를 누르면 새로 고르기 시작(틀린 뒤 한 장 더 눌러 바로 또 틀리던 문제, 2026-12-07)
   else if(task.type==='choice')r.answers[task.id]=value;
   changed=true;
@@ -301,11 +305,12 @@ export function handleChallenge(ctx){
   if(correctResponse(task,r.answers[task.id])){
    if(!r.solved.includes(task.id))r.solved.push(task.id);
    firstTryMark(r,task.id,true);
-   errors.delete(key);fails.delete(key);ruledOut.delete(key);return true;
+   errors.delete(key);fails.delete(key);ruledOut.delete(key);locked.delete(key);return true;
   }
   firstTryMark(r,task.id,false);
   errors.add(key);fails.set(key,(fails.get(key)??0)+1);miss(s,n,step,fails.get(key));shake=key;
-  if(['choice','multi'].includes(task.type))ruledOut.set(key,new Set([...(ruledOut.get(key)??[]),...(mistakeHint(task,r.answers[task.id],fails.get(key))?.wrong??[])]));
+  // 다시 여는 버튼은 관찰 그림 위에 놓인다. 그림이 없는 문제는 잠그지 않는다(풀 길이 막히지 않게).
+  if(['choice','multi'].includes(task.type)){if(visual(task,n,r.answers[task.id]))locked.add(key);ruledOut.set(key,new Set([...(ruledOut.get(key)??[]),...(mistakeHint(task,r.answers[task.id],fails.get(key))?.wrong??[])]));}
   return false;
  }
  if(changed){
@@ -362,7 +367,7 @@ export function judgeWalk(ctx,log){
 function refocus(ctx){
  if(ctx.event?.detail!==0||typeof document==='undefined')return;
  queueMicrotask(()=>{if(document.activeElement&&document.activeElement!==document.body)return;
-  (document.querySelector('.order-pile .order-card')??document.querySelector('.mission-footer .primary:not([disabled])')??document.querySelector('.challenge-play button:not([disabled])'))?.focus({preventScroll:true});});
+  (document.querySelector('.look-again')??document.querySelector('.order-pile .order-card')??document.querySelector('.mission-footer .primary:not([disabled])')??document.querySelector('.challenge-play button:not([disabled])'))?.focus({preventScroll:true});});
 }
 export function mountChallenges(app,ctx){
  const unmount=mountCardPlay(app,(action,value,extra)=>handleChallenge({...ctx,...extra,action,value}),ctx.sound);

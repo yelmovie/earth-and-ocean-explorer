@@ -149,7 +149,9 @@ try {
     await checkState('tide-recorded');
     await page.locator('[data-action="next"]').click();await page.waitForURL(url=>url.hash==='#s4b');await play();
     await page.waitForFunction(()=>document.querySelector('[data-autoplay]')?.getAttribute('aria-pressed')==='false');
-    assert.deepEqual([...(await saved()).drafts[4].markers].sort(),['pole','rock']);assert.equal((await saved()).drafts[4].concept,'');
+    // 12-12 오후: 자동재생은 비교선만 움직여 보여 주고 기둥·바위 견주기는 남기지 않는다. 학생이 직접 견줘야 답이 열린다.
+    assert.deepEqual((await saved()).drafts[4].markers,[]);assert.equal((await saved()).drafts[4].concept,'');
+    await page.locator('[data-action="marker"][data-value="pole"]').click();await page.locator('[data-action="marker"][data-value="rock"]').click();
     await page.locator('[data-field="direction"][data-value="up"]').click();await checkState('tide-concept');
     await seed('s5a');await speed(3);await play();await page.locator('[data-action="trace-guess"]').first().click();await page.waitForTimeout(500);await page.waitForFunction(()=>document.querySelector('[data-action="observe-feature"]'));
     assert.equal(await page.locator('[data-autoplay]').getAttribute('aria-pressed'),'false');assert.deepEqual((await saved()).drafts[5].features,{});

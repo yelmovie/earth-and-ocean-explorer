@@ -207,7 +207,7 @@ async function render(){
   cleanupInteractions?.();cleanupInteractions=null;cleanupChallenges?.();cleanupChallenges=null;controller?.dispose();controller=null;const ticket=++epoch;const r=state.route,m=/^s([1-5])([abcd])$/.exec(r);
   if(r==='link')restoreLinkDraft();
   audioPlayer.music(r==='ending'||r==='certificate'?'final':'main');
-  let content=r==='home'?home(state):r==='hub'?hub(state):m?learning(state,+m[1],m[2],{areaReveal:local.areaReveal,areaCheck:local.areaCheck,traceGuess:local.traceGuess,featureMissed:local.featureMissed,coastMissed:local.coastMissed,predict:predictAsk(state)}):r==='report'?report(state):r==='link'?link(state,{caseIndex:state.finalDraft.caseIndex,linkStage:state.finalDraft.stage,linkReason:state.finalDraft.reason}):r==='ending'?ending(state):certificate(state);
+  let content=r==='home'?home(state):r==='hub'?hub(state):m?learning(state,+m[1],m[2],{areaReveal:local.areaReveal,areaCheck:local.areaCheck,traceGuess:local.traceGuess,featureMissed:local.featureMissed,coastMissed:local.coastMissed,flatLock:local.flatLock,flatLooks:local.flatLooks,predict:predictAsk(state)}):r==='report'?report(state):r==='link'?link(state,{caseIndex:state.finalDraft.caseIndex,linkStage:state.finalDraft.stage,linkReason:state.finalDraft.reason}):r==='ending'?ending(state):certificate(state);
   const bg=r==='home'?'home':m?chapters[+m[1]-1].asset:r==='ending'?'ending':'terrace';
   document.body.classList.toggle('title-font',r==='home');
   app.className=`app route-${r}`;app.style.setProperty('--scene',`url("${asset(bg)}")`);
@@ -381,7 +381,7 @@ function syncEarthObservation(){
 // 접힌 질문 단계(1·2)에 고를 답이 남아 있으면 그 단계를 다시 펼쳐 보여 준다(✓ 표시만 보고 지나치지 않게).
 // 막 눌러 통과 막기(2026-12-12): 빈 곳을 섞어 마구 누르는 동안(3.2초 안에 네 번 넘게, 그중 빈 곳이 두 번 이상)에는 답 고르기·확인을 받지 않는다.
 // 누른 시각만 견준다. 기다리게 하는 타이머·벌점은 없고, 조작할 수 있는 곳만 누르면 아무리 빨라도 막지 않는다.
-const mash=[],MASH_WINDOW=3200,MASH_GUARDED=['choose','complete','challenge-answer','challenge-check','challenge-next','challenge-finish','challenge-look','link-stage','check-link'];
+const mash=[],MASH_WINDOW=3200,MASH_GUARDED=['choose','complete','challenge-answer','challenge-check','challenge-next','challenge-finish','challenge-look','flat-look','link-stage','check-link'];
 const MASH_TOUCHABLE='button,a,input,select,textarea,summary,label,canvas,dialog,[data-action],[data-field],[data-order-slot],[data-area-half],.lab-station,.lab-bench,.tide-wipe,.survey-lens,.mudflat-view,.coast-view,.photo-card,.sort-card,.order-card,.link-card,.order-pile,.challenge-observation';
 function openWrongStep(n){if(n===5)return flatMiss(app,state.drafts[5]);if(![1,2,4].includes(n))return;const d=state.drafts[n],rise=tideHeight(d.b)>tideHeight(d.a),want=n===1?{conclusion:'sea',areaReason:'twice'}:n===2?{residue:'sea',reason:'dissolved'}:{direction:rise?'up':'down',concept:rise?'in':'out'};const field=Object.keys(want).find(k=>d[k]!==want[k]);if(field)app.querySelectorAll('.question-step').forEach(el=>{el.open=!!el.querySelector(`[data-field="${field}"]`);});}
 function updateField(field,value){const m=/^s([1-5])/.exec(state.route);if(field==='linkReason'){state.finalDraft.reason=+value;save();render();plugLinkSlot('reason');autoLink();return;}if(!m)return;const n=+m[1],d=state.drafts[n],[key,sub]=field.split('.');if(!Object.hasOwn(d,key))return;if(typeof d[key]==='number')value=+value;if(key==='features')sound('click');if(n===2&&key==='prediction')recordPrediction(state,value);else if(sub)d[key][sub]=value;else d[key]=value;save();if(key==='time'||key==='pan'){render();}else if(['fresh','sea','heatFresh','heatSea'].includes(key)){d.prepared=false;d.heated=false;d.seenBefore=false;d.seenAfter=false;d.view='before';save();render();}else if(document.activeElement?.tagName!=='SELECT')render();}
@@ -550,7 +550,7 @@ document.addEventListener('click',async e=>{
   if(note){sound('page');const dialog=document.createElement('dialog');dialog.className='settings-modal activity-note';dialog.setAttribute('aria-label','더 알아보기');dialog.innerHTML=`<div class="modal-head"><h2>더 알아보기</h2><button class="icon-button" aria-label="닫기">${icon('close')}</button></div><div class="settings-body"><p>${esc(note.dataset.note)}</p></div>`;dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{dialog.remove();note.focus();},{once:true});document.body.append(dialog);dialog.showModal();return;}
   const button=e.target.closest('[data-action]');if(!button||button.disabled)return;const action=button.dataset.action,value=button.dataset.value;const match=/^s([1-5])/.exec(state.route),n=match?+match[1]:0,d=state.drafts[n];
   if(MASH_GUARDED.includes(action)&&mash.length>3&&mash.filter(tap=>tap.stray).length>1){feedback('천천히 하나씩 눌러요.');return;}
-  if(['challenge-pick','challenge-task','case','tide-save','marker','link-stage'].includes(action))sound(action==='tide-save'?'camera':action==='challenge-pick'?'pickup':'click');
+  if(['challenge-pick','challenge-task','case','tide-save','marker','link-stage','flat-look'].includes(action))sound(action==='tide-save'?'camera':action==='challenge-pick'?'pickup':'click');
   if(action==='go'||action==='home'){tone();const story=action==='go'?storyBefore(button,value):null;if(story&&playStory(story,{onDone:()=>navigate(value)}))return;navigate(action==='home'?'home':value);return;}
   if(action==='story-video'){const back=button.closest('.settings-panel')?'[data-action="settings"]':`[data-action="story-video"][data-value="${value}"]`;closeSettings();playStory(value,{closeLabel:'닫기',focus:back});return;}
   if(action==='back'){previous();return;}
@@ -629,7 +629,11 @@ document.addEventListener('click',async e=>{
   if(action==='predict'){if(setPrediction(state,value)){sound('reveal');render();}return;}
   if(action==='trace-guess'){if(!creatures.some(c=>c.id===value)||!d.selected)return;local.traceGuess={...local.traceGuess,[d.selected]:value};local.guessAt=performance.now();render();lensLand(app,null,'just-revealed');sound('reveal');return;}
   if(action==='observe-feature'){const creature=creatures.find(c=>c.id===button.dataset.creature);if(!creature||d.selected!==creature.id)return;if(performance.now()-(local.guessAt??-1e9)<450)return;const id=creature.id;if(d.features[id]===value&&(value!==creature.feature||d.found.includes(id)))return;d.features[id]=value;if(value!==creature.feature){d.found=d.found.filter(found=>found!==id);state.revised++;const missed=[...(local.featureMissed?.[id]??[]),value];local.featureMissed={...local.featureMissed,[id]:missed};noteMiss(state,'5a',missed.length);save();render();feedback(featureMistake(id,missed.length));return;}if(!d.found.includes(id))d.found.push(id);save();render();lensLand(app,null,'just-recorded');feedback(d.found.length===3?`${creature.name}까지 세 생물을 모두 도감에 적었어!`:`${creature.name}: ${creature.feature}. 도감에 적고 다른 흔적도 찾아봐.`,true);return;}
+  // 5장 비교: 도감을 다시 보라고 카드를 빛내고, 보기를 새 순서로 연다. 기다리는 시간·벌점은 없다.
+  // 다시 열 때 틀린 답만 지워 비어 있는 물음으로 안내가 간다(4장 비교와 같은 방식).
+  if(action==='flat-look'){if(!local.flatLock)return;local.flatLock=false;local.flatLooks=(local.flatLooks??0)+1;const d5=state.drafts[5];if(d5.value!=='habitat')d5.value='';if(d5.action!=='observe')d5.action='';save();render();app.querySelector('.creature-cards')?.classList.add('flat-look');app.querySelector('.choices .choice:not([disabled])')?.focus({preventScroll:true});return;}
   if(action==='complete'){
+    if(n===5&&local.flatLock)return;
     if(!aReady(state,n)){feedback('연습 화면이야. 앞의 관찰을 완료해야 실제 증거로 저장할 수 있어.');return;}
     // 1장 비교: 틀리면 다시 볼 곳과 단서를 준다(2번째부터는 다시 볼 칸에 테두리). 정답을 대신 채워 주거나 넘기지 않는다. 아이가 직접 맞혀야 도전으로 간다(2026-12-10).
     if(n===1&&!(baseStageValid(state,1)&&areaReasonOk(state,1))){
@@ -639,7 +643,10 @@ document.addEventListener('click',async e=>{
     if(!areaReasonOk(state,n)||!completeStage(state,n)){state.revised++;const failKey=stageMistake(state,n,1);local.failCounts??={};local.stageFails=local.failCounts[failKey]=(local.failCounts[failKey]??0)+1;noteMiss(state,n+state.route.at(-1),local.stageFails);const help=stageMistake(state,n,local.stageFails);
       // 4장 비교: 틀리면 틀린 답과 견준 표시를 지운다. 비교선을 직접 다시 옮겨 기둥·바위를 견줘야 보기가 다시 열린다(2026-12-12).
       if(n===4){const rise=tideHeight(d.b)>tideHeight(d.a);if(d.direction!==(rise?'up':'down'))d.direction='';d.concept='';d.markers=[];}
-      save();if(n===4)render();feedback(help);openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);if(n===4)tideLook(app);if(n===3&&state.drafts[3].compare!=='through'){coastNudge(app,'.coast-feature-panel .choice.selected','is-wrong');coastNudge(app,'[data-action="pin"]:is([data-value="cave"],[data-value="arch"])','is-look');}return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
+      // 5장 비교: 틀리면 보기가 잠긴다. 「살펴보고 다시 고르기」를 눌러야 새 순서로 다시 열린다(12-12 오후, 저장 안 함).
+      if(n===5)local.flatLock=true;
+      // 잠긴 화면은 안내 줄이 비어 숨으므로 도움 글을 먼저 적어 둔다(그래야 feedback이 토스트 대신 안내 줄에 쓴다).
+      save();if(n===4||n===5)render();if(n===5)app.querySelector('#hint').textContent=help;feedback(help);openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);if(n===4)tideLook(app);if(n===3&&state.drafts[3].compare!=='through'){coastNudge(app,'.coast-feature-panel .choice.selected','is-wrong');coastNudge(app,'[data-action="pin"]:is([data-value="cave"],[data-value="arch"])','is-look');}return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
   }
   if(action==='case'){if(selectFinalCase(state,+value)){save();render();}return;}
   if(action==='link-stage'){state.finalDraft.stage=+value;save();render();plugLinkSlot('record');autoLink();return;}

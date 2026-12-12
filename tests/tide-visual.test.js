@@ -81,3 +81,24 @@ test('tide comparison answers stay locked until both the pole and the rock are c
  assert.match(main,/state\.route==='s4b'&&d\.markers\.length<2\)\{feedback\(stageGuide\(state\)\[0\]\);return;\}/);
  assert.match(main,/if\(n===4\)\{[^}]*d\.concept='';d\.markers=\[\];\}/);
 });
+
+// 12-12 오후: 교사 설정 자동재생은 비교선만 움직여 보여 주고, 기둥·바위 견주기를 대신 기록하지 않는다.
+test('autoplay moves the tide compare line without recording the comparison',()=>{
+ const flow=readFileSync(new URL('../src/activity-flow.js',import.meta.url),'utf8'),inter=readFileSync(new URL('../src/interactions.js',import.meta.url),'utf8');
+ assert.doesNotMatch(flow,/markers\.push/);
+ assert.match(flow,/new CustomEvent\('input',\{bubbles:true,detail:\{auto:true\}\}\)/);
+ assert.match(inter,/if\(!e\.detail\?\.auto\)markCompared/);
+});
+
+// 12-12 오후: 5장 비교는 틀리면 보기가 잠기고 「살펴보고 다시 고르기」를 눌러야 새 순서로 열린다.
+test('chapter 5 comparison locks after a wrong check and reopens in a new order after looking again',()=>{
+ const s=freshState();Object.assign(s.drafts[5],{value:'empty',action:'collect'});
+ const open=learning(s,5,'b'),locked=learning(s,5,'b',{flatLock:true}),again=learning(s,5,'b',{flatLooks:1});
+ assert.doesNotMatch(open,/look-again|is-locked|data-action="choose"[^>]*disabled>/);
+ assert.match(locked,/class="look-again next-target" data-action="flat-look"/);
+ assert.equal((locked.match(/data-action="choose"[^>]*disabled>/g)??[]).length,5);
+ const order=html=>[...html.matchAll(/data-field="(value|action)" data-value="(\w+)"/g)].map(m=>m[2]).join();
+ assert.equal(order(open),'empty,habitat,collect,observe,pave');
+ assert.equal(order(again),'habitat,empty,observe,pave,collect');
+ assert.doesNotMatch(again,/look-again|is-locked|data-action="choose"[^>]*disabled>/);
+});

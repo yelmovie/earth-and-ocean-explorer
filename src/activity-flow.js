@@ -176,16 +176,17 @@ export function mountActivityFlow(app,ctx) {
   const clear=()=>{clearTimeout(timer);timer=null;};
   function guide(message) {
     app.querySelectorAll('.next-target').forEach(el=>el.classList.remove('next-target'));
-    const [text,target]=playback.heating
+    const hint=app.querySelector('#hint'),look=app.querySelector('.look-again');
+    // 5장 비교가 잠긴 동안(12-12 오후): 틀렸을 때의 도움 글은 그대로 두고 「살펴보고 다시 고르기」만 가리킨다.
+    const [text,target]=look?[hint?.textContent??'','.look-again']:playback.heating
       ?[playback.playing?'물의 변화를 관찰해요. 가열이 끝나면 결과를 골라요.':'잠시 멈췄어요. 가열판 다이얼을 다시 돌리면 이어져요.',playback.playing?'#experiment-visual':'[data-action="heat"]']
       :route==='s5a'&&app.querySelector('[data-action="trace-guess"]')?['가까이 본 흔적이에요. 누구의 흔적일지 예상해요.','.trace-guesses']
       :app.querySelector('[data-action="predict"]')?['먼저 예상을 골라요.','.predict-choices']
       :stageGuide(state);
-    const hint=app.querySelector('#hint');
     if(hint)hint.textContent=message||text;
     const advance=app.querySelector('.mission-footer > .primary');
     if(advance){
-      const ready=activityReady(state)&&!playback.heating;
+      const ready=activityReady(state)&&!playback.heating&&!look;
       advance.disabled=!ready;
       advance.setAttribute('aria-describedby','hint');
       advance.classList.toggle('is-ready',ready);
@@ -259,11 +260,9 @@ export function mountActivityFlow(app,ctx) {
       if(t===3){recordTideObservation(state,'b',3);playback.playing=false;playback.phase=0;save();render();return;}save();
     } else if(route==='s4b') {
       const positions=[0,25,50,75,100,75,50],value=positions[playback.phase++];
-      if(value===undefined){playback.phase=0;stop('같은 기둥과 바위를 확인하고 변화와 이름을 직접 골라요.');return;}
-      const input=app.querySelector('[data-compare]');input.value=value;automatic=true;try{input.dispatchEvent(new Event('input',{bubbles:true}));}finally{automatic=false;}
-      if(playback.phase===3&&!d.markers.includes('pole')){d.markers.push('pole');save();}
-      if(playback.phase===5&&!d.markers.includes('rock')){d.markers.push('rock');save();}
-      app.querySelectorAll('[data-action="marker"]').forEach(el=>{if(d.markers.includes(el.dataset.value)){el.classList.add('selected');el.textContent=`✓ ${el.dataset.value==='pole'?'기둥':'바위'}에서 비교함`;}});
+      if(value===undefined){playback.phase=0;stop();return;}
+      // 비교선만 움직여 보여 준다. 기둥·바위 견주기(markers)는 학생이 직접 끌거나 눌러야 남는다(12-12 오후, detail.auto).
+      const input=app.querySelector('[data-compare]');input.value=value;automatic=true;try{input.dispatchEvent(new CustomEvent('input',{bubbles:true,detail:{auto:true}}));}finally{automatic=false;}
     } else if(route==='s5a') {
       const next=creatures.find(c=>!d.found.includes(c.id));
       playback.playing=false;

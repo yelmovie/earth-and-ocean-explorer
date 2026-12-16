@@ -162,7 +162,7 @@ body:has(dialog[open]) #app .hub-page :is(.hub-labels, .hub-companion, .hub-resi
   }
 }
 
-/* ---------- 지도 도구 줄(왼쪽 아래): 조사선·탐사정·사진·손·전체 보기 ---------- */
+/* ---------- 지도 도구 줄(왼쪽 아래): 조사선·탐사정·사진. 손·전체 보기는 9번 단원처럼 오른쪽 아래 줄(.hub-view-tools)에 있다(2026-12-16) ---------- */
 #app .hub-page .hub-dock {
   position: absolute;
   z-index: 7;
@@ -177,8 +177,6 @@ body:has(dialog[open]) #app .hub-page :is(.hub-labels, .hub-companion, .hub-resi
 #app .hub-page .hub-dock [data-hub-boat] { order: 1; }
 #app .hub-page .hub-dock .expedition-launch { order: 2; }
 #app .hub-page .hub-dock .photo-restoration { order: 3; }
-#app .hub-page .hub-dock [data-hub-hand] { order: 4; }
-#app .hub-page .hub-dock [data-hub-overview] { order: 5; }
 #app .hub-page .hub-dock :is(.hub-medal, .expedition-launch),
 #app .hub-page .hub-dock .photo-restoration > summary {
   appearance: none;
@@ -255,7 +253,8 @@ body:has(dialog[open]) #app .hub-page :is(.hub-labels, .hub-companion, .hub-resi
   animation: hub-pop-up .22s cubic-bezier(.2, .9, .3, 1.2);
 }
 @keyframes hub-pop-up { from { transform: translateY(12px) scale(.94); opacity: 0; } }
-/* 공격 버튼은 이 줄에 두지 않는다(2026-12-16). 9번 단원처럼 오른쪽 아래 「다음 장소」 버튼 위에 칼 모양 단추로 선다(map-attack-control.js가 그리고 .hub-next-stack에 넣는다). */
+/* 공격 버튼은 이 줄에 두지 않는다(2026-12-16). 9번 단원처럼 오른쪽 아래 「다음 장소」 버튼 위 줄에서 손과 지도 단추 사이에 칼 모양 단추로 선다(map-attack-control.js가 그리고 .hub-view-tools에 넣는다). */
+#app .hub-page .hub-view-tools { align-items: center; align-self: flex-end; }
 /* 좁은 세로 화면: 도구 줄은 주 행동 버튼 위로 올린다. */
 @media (max-width: 640px) {
   #app .hub-page .hub-dock { bottom: calc(var(--map-bottom, 12px) + var(--map-action-height, 48px) + 10px); gap: 6px; }

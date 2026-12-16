@@ -90,10 +90,12 @@ export function hub(s) {
       </section>
       <div class="hub-dock" role="group" aria-label="지도 도구">
         <button type="button" class="hub-medal" data-hub-boat aria-pressed="true" aria-label="조사선 타고 이동하기" title="조사선 타고 이동하기">${art('btn-boat')}</button>
-        <button type="button" class="hub-medal" data-hub-hand aria-pressed="false" aria-label="손으로 지도 움직이기" title="손으로 지도 움직이기">${art('btn-hand')}</button>
-        <button type="button" class="hub-medal" data-hub-overview aria-pressed="false" aria-label="지도 전체 보기" title="지도 전체 보기">${art('btn-map')}</button>
       </div>
       <div class="hub-next-stack">
+        <div class="hub-view-tools" role="group" aria-label="지도 보기 도구">
+          <button type="button" class="icon-button" data-hub-hand aria-pressed="false" aria-label="손으로 지도 움직이기" title="손으로 지도 움직이기">${icon('hand')}</button>
+          <button type="button" class="icon-button" data-hub-overview aria-pressed="false" aria-label="지도 전체 보기" title="지도 전체 보기">${icon('map')}</button>
+        </div>
         <button class="hub-next${finalOpen ? '' : ' map-next-cue'}" data-action="${finalOpen ? 'go' : 'travel'}" data-value="${finalOpen ? 'report' : next.id}" aria-label="${esc(destination)} ${finalOpen ? '살펴보기' : '이동하기'}"><span>${esc(destination)}</span>${icon('arrow')}</button>
       </div>
       <button class="hub-companion" data-hub-guide aria-label="모아에게 다음 할 일 물어보기" title="모아에게 물어보기">${art('badge-chat')}</button>

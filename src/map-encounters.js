@@ -95,7 +95,7 @@ export function mountMapEncounters({
   attack.type='button';attack.className='map-encounter-attack';attack.hidden=true;
   attack.setAttribute('aria-keyshortcuts','J Space');
   layer.append(attack);
-  const syncDock=dockMapAttack(attack,()=>doc.querySelector('.hub-next-stack'));
+  const syncDock=dockMapAttack(attack,()=>doc.querySelector('[data-hub-hand]'));
 
   const foes=stages.filter(s=>(record[s.id]||0)<HITS).map((s,i)=>{
     const el=doc.createElement('span');
@@ -277,8 +277,8 @@ export function mountMapEncounters({
     }
     lastNear=current;
     const hasFocus=doc.activeElement===attack;
-    // 공격 버튼은 지도에서 늘 보인다(악당이 없을 때 숨기면 버튼이 없어진 줄 안다, 사용자 지적 세 번). 닿지 않거나 악당이 없으면 흐리게만 한다.
-    attack.hidden=!syncDock();
+    // 공격 버튼은 물리칠 악당이 남아 있을 때만 보인다(9번 단원과 같게, 2026-12-16 사용자 결정). 악당이 멀면 흐리게만 한다.
+    attack.hidden=!(syncDock()&&foes.some(foe=>foe.hits<HITS));
     const far=String(!current);
     if(attack.getAttribute('aria-disabled')!==far)attack.setAttribute('aria-disabled',far);
     const description=current?`${current.s.name}의 악당 공격, ${HITS-current.hits}번 남음`:'악당 공격 · '+farText();

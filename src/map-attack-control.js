@@ -1,4 +1,4 @@
-// Mount the existing attack action on the right of the map, above the next-place button:
+// Mount the existing attack action in the right-hand tool row, between the hand and the map key, above the next-place button:
 // the same sword key, size and corner as unit 9 (2026-12-16; it used to be a paddle medal at the end of the left tool row).
 const icon='<svg viewBox="0 0 32 32" width="30" height="30" focusable="false" aria-hidden="true"><path d="M7 23l5.3-5.4m-3.6 8 2.2 2.2m-.5-3.8-2.6-2.6m4.6-3.9 4.2 4.1m-2.1-2.1 10.4-10.3L27 4.6l-5 2.1L11.6 17.1m-5.9-4.9h4m-2-2v4m14.9 8.3h4m-2-2v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const styles=`
@@ -24,7 +24,7 @@ html body button.map-attack-dock[data-map-attack-dock][aria-disabled="false"]{ba
 @media (prefers-reduced-motion:reduce){html body button.map-attack-dock[data-map-attack-dock]{animation:none!important}}
 @media (max-width:440px){html body button.map-attack-dock[data-map-attack-dock]:not([hidden]){flex-basis:48px!important;width:48px!important;min-width:48px!important;height:48px!important;min-height:48px!important}}
 `;
-export function dockMapAttack(button,findStack){
+export function dockMapAttack(button,findHand){
  const doc=button.ownerDocument;
  if(!doc.querySelector('style[data-map-attack-dock-style]')){
   const sheet=doc.createElement('style');sheet.dataset.mapAttackDockStyle='';sheet.textContent=styles;doc.head.append(sheet);
@@ -32,9 +32,9 @@ export function dockMapAttack(button,findStack){
  button.classList.add('map-attack-dock');button.dataset.mapAttackDock='';
  button.innerHTML=icon;button.title='공격 · 스페이스바';
  return ()=>{
-  const stack=findStack();
-  if(!stack?.isConnected)return false;
-  if(stack.firstElementChild!==button)stack.prepend(button);
-  return !stack.hidden;
+  const hand=findHand();
+  if(!hand?.isConnected||!hand.parentElement)return false;
+  if(hand.nextElementSibling!==button)hand.after(button);
+  return !hand.hidden;
  };
 }

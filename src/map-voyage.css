@@ -162,7 +162,7 @@ body:has(dialog[open]) #app .hub-page :is(.hub-labels, .hub-companion, .hub-resi
   }
 }
 
-/* ---------- 지도 도구 줄(왼쪽 아래): 조사선·탐사정·사진·손·전체 보기, 악당이 가까우면 공격 ---------- */
+/* ---------- 지도 도구 줄(왼쪽 아래): 조사선·탐사정·사진·손·전체 보기 ---------- */
 #app .hub-page .hub-dock {
   position: absolute;
   z-index: 7;
@@ -255,27 +255,7 @@ body:has(dialog[open]) #app .hub-page :is(.hub-labels, .hub-companion, .hub-resi
   animation: hub-pop-up .22s cubic-bezier(.2, .9, .3, 1.2);
 }
 @keyframes hub-pop-up { from { transform: translateY(12px) scale(.94); opacity: 0; } }
-/* 공격: 지도에서 늘 줄 끝에 크게 보인다. 닿는 악당이 없으면 흐리다(map-attack-control.js의 버튼에 그림을 입힌다). */
-html body #app .hub-page .hub-dock button.map-attack-dock[data-map-attack-dock]:not([hidden]) {
-  order: 9;
-  flex: 0 0 calc(var(--medal) + 14px) !important;
-  width: calc(var(--medal) + 14px) !important;
-  min-width: calc(var(--medal) + 14px) !important;
-  max-width: none !important;
-  height: calc(var(--medal) + 14px) !important;
-  min-height: calc(var(--medal) + 14px) !important;
-  max-height: none !important;
-  margin-left: 8px !important;
-  border: 0 !important;
-  background: url('/assets/map-ui/btn-attack.webp') center / contain no-repeat !important;
-  box-shadow: none !important;
-  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px #ffd35a) drop-shadow(0 4px 0 #0a3c4a59);
-  animation: hub-attack-in .32s cubic-bezier(.2, 1.5, .4, 1), hub-attack-beat 1.1s .32s ease-in-out infinite;
-}
-html body #app .hub-page .hub-dock button.map-attack-dock[data-map-attack-dock] > svg { display: none; }
-html body #app .hub-page .hub-dock button.map-attack-dock[data-map-attack-dock]:active { animation: none; transform: scale(.9) !important; }
-@keyframes hub-attack-in { from { transform: scale(.3) rotate(-25deg); opacity: 0; } }
-@keyframes hub-attack-beat { 50% { transform: scale(1.07); } }
+/* 공격 버튼은 이 줄에 두지 않는다(2026-12-16). 9번 단원처럼 오른쪽 아래 「다음 장소」 버튼 위에 칼 모양 단추로 선다(map-attack-control.js가 그리고 .hub-next-stack에 넣는다). */
 /* 좁은 세로 화면: 도구 줄은 주 행동 버튼 위로 올린다. */
 @media (max-width: 640px) {
   #app .hub-page .hub-dock { bottom: calc(var(--map-bottom, 12px) + var(--map-action-height, 48px) + 10px); gap: 6px; }
@@ -434,7 +414,6 @@ html body #app .hub-page .hub-dock button.map-attack-dock[data-map-attack-dock]:
 
 @media (prefers-reduced-motion: reduce) {
   .hub-tide-water, .rc-album .rc-album-panel, .rc-album .rc-album-item, .map-album-done b, .map-album-done span, .map-album-done i,
-  #app .hub-page .map-wrap .hub-building-label .hub-badge, #app .hub-page .hub-dock .photo-restoration[open] > .photo-work,
-  html body #app .hub-page .hub-dock button.map-attack-dock[data-map-attack-dock]:not([hidden]) { animation: none !important; transition: none; }
+  #app .hub-page .map-wrap .hub-building-label .hub-badge, #app .hub-page .hub-dock .photo-restoration[open] > .photo-work { animation: none !important; transition: none; }
 }
 #app .hub-page .map-wrap :is(.hub-companion, .hub-resident)[hidden] { display: none; }

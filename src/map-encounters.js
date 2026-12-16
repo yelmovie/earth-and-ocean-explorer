@@ -95,7 +95,7 @@ export function mountMapEncounters({
   attack.type='button';attack.className='map-encounter-attack';attack.hidden=true;
   attack.setAttribute('aria-keyshortcuts','J Space');
   layer.append(attack);
-  const syncDock=dockMapAttack(attack,()=>doc.querySelector('[data-hub-hand]'));
+  const syncDock=dockMapAttack(attack,()=>doc.querySelector('.hub-next-stack'));
 
   const foes=stages.filter(s=>(record[s.id]||0)<HITS).map((s,i)=>{
     const el=doc.createElement('span');

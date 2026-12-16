@@ -13,7 +13,8 @@ const sheet = (file, cols, rows, size, names, quality = 90) => names.map((name, 
 const jobs = [
   ...sheet('boats', 1, 2, 440, ['boat-crew', 'boat-empty']),
   ...sheet('dial', 2, 2, 240, ['dial-ring', 'dial-back', 'dial-water', 'tide-arrow']),
-  ...sheet('hud', 3, 2, 144, ['btn-boat', 'btn-hand', 'btn-map', 'btn-attack', 'btn-camera', 'btn-probe']),
+  // 손·지도·공격 메달은 2026-12-16에 뺐다(오른쪽 아래 아이콘 단추로 바뀜). 시트의 그 세 칸은 건너뛴다.
+  ...sheet('hud', 3, 2, 144, ['btn-boat', '', '', '', 'btn-camera', 'btn-probe']).filter(job => job[1]),
   ...sheet('badges', 2, 2, 128, ['badge-pin', 'badge-check', 'badge-lock', 'badge-chat']),
   ...sheet('route', 3, 2, 128, ['fx-buoy', 'fx-shell', 'fx-splash', 'fx-sparkle', 'fx-post', 'fx-wake']),
   ...sheet('album', 1, 1, 1200, ['album-book'], 86),

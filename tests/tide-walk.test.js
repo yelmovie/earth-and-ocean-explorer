@@ -96,15 +96,16 @@ function trip({ speed, react }) {
   return { seen, at, home: t };
 }
 
-test('a slow child still fills all six and is back with time to spare; nobody has to wait for the gull', () => {
+// 2026-12-15: 한 칸을 24초 → 20초로 줄였다(사용자 결정). 느린 아이는 6가지를 다 모으지만 여유 있게 돌아오지는 못하고, 데크 바로 앞에서 모아가 부른다.
+test('a slow child still fills all six and is nearly home when Moa calls; a brisk child has time to spare; nobody has to wait for the gull', () => {
   const warn = WALK_WARN_SLOT * SLOT_SECONDS;
   const slow = trip({ speed: WALK_SPEED / 2, react: 2 });
   assert.equal(slow.seen.size, 6, `slow child found ${[...slow.seen]}`);
-  assert.ok(slow.home <= warn - 6, `slow child is home at ${slow.home.toFixed(1)}s, warning at ${warn}s`);
-  assert.ok(slow.at.skipper <= spotCoverSlot(spot('skipper')) * SLOT_SECONDS - 8, `slow child reaches the skipper at ${slow.at.skipper.toFixed(1)}s`);
+  assert.ok(slow.home <= warn + 1, `slow child is home at ${slow.home.toFixed(1)}s, warning at ${warn}s`);
+  assert.ok(slow.at.skipper <= spotCoverSlot(spot('skipper')) * SLOT_SECONDS - 6, `slow child reaches the skipper at ${slow.at.skipper.toFixed(1)}s`);
   const brisk = trip({ speed: WALK_SPEED, react: 1 });
   assert.equal(brisk.seen.size, 6);
-  assert.ok(brisk.home <= warn / 2, `brisk child is home at ${brisk.home.toFixed(1)}s`);
+  assert.ok(brisk.home <= warn - 15, `brisk child is home at ${brisk.home.toFixed(1)}s`);
   const rush = trip({ speed: WALK_SPEED, react: 0 });
   assert.equal(rush.seen.size, 6, 'even without a pause the gull has landed by the time the walker comes back past it');
 });

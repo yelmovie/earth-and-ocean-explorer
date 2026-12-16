@@ -22,6 +22,8 @@ const modelSlots = [0, 1, 2, 3];
 const MODEL_VERSION = '20261121';
 const model = name => new URL(`${import.meta.env?.BASE_URL ?? '/'}assets/models/${name}.glb?v=${MODEL_VERSION}`, document.baseURI).href;
 // 탐사길 윗면(높이 0)에 해당하는 물 높이 눈금. 물 높이 표시의 맨 위 기준이다.
+// 물가 물결: 한 번 밀려왔다 빠지는 시간(초)과 그동안 수면이 내려갔다 오르는 폭(m, 비탈에서 물가가 1.4m쯤 오간다). 먼바다 물결 띠가 물가까지 오는 시간(초)과 거리(m).
+const SWASH_SECONDS = 3.2, SWASH_DROP = 0.035, CREST_SECONDS = 4.5, CREST_REACH = 14;
 const pathLevel = tideHeight(0) + (0 - waterY(tideHeight(0))) / (waterY(tideHeight(WALK_LAST_SLOT)) - waterY(tideHeight(0))) * (tideHeight(WALK_LAST_SLOT) - tideHeight(0));
 // 가장 낮은 물(06:00)도 막대로 보이도록 0부터 탐사길 높이까지를 한 칸으로 잡는다.
 const gaugePercent = height => clamp(height / pathLevel * 100, 0, 100);
@@ -99,6 +101,13 @@ function buildStage(canvas) {
   const water = add(flat(190, 96), waterMaterial, 35, waterY(tideHeight(0)), -16); water.renderOrder = 1; tile(waterMaterial, 'water', 24, 12);
   // 물가의 흰 거품 띠. 물이 오르면 갯벌 비탈을 따라 데크 쪽으로 다가온다(글로 알리지 않고 눈으로 보게 한다).
   const foam = add(flat(0.5, 96), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false }), 42, 0, -16); foam.renderOrder = 2;
+  // 바다에서 물가로 밀려오는 물결 띠 세 줄(2026-12-15). 물 높이 규칙은 그대로 두고, 물이 들어오는 움직임만 눈에 보이게 한다.
+  // 자로 그은 줄처럼 보이지 않게, 띠마다 다르게 굽이친다.
+  const crests = [0, 1, 2].map(index => {
+    const geometry = new THREE.PlaneGeometry(0.3, 96, 1, 64).rotateX(-Math.PI / 2), position = geometry.attributes.position;
+    for (let i = 0; i < position.count; i++) { const z = position.getZ(i); position.setX(i, position.getX(i) + Math.sin(z * 0.21 + index * 2.1) * 0.7 + Math.sin(z * 0.63 + index * 1.3) * 0.28); }
+    const mesh = add(geometry, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false }), 42, 0, -16); mesh.renderOrder = 2; return mesh;
+  });
   // 해안 둑과 풀밭.
   const grassMaterial = lambert('#9fc47c'); box(60, 6, 96, grassMaterial, -30.3, -3.04, -16); tile(grassMaterial, 'grass', 10, 16);
   box(0.6, 3.2, 96, lambert('#b7ae9f'), -0.3, -1.62, -16);
@@ -258,14 +267,18 @@ function buildStage(canvas) {
   const view = { aspect: 1, x: 0 };
   function resize(width, height) { if (!width || !height) return; renderer.setSize(width, height, false); view.aspect = width / height; camera.aspect = view.aspect; camera.updateProjectionMatrix(); }
   function frame(state, time) {
-    water.position.y = waterY(walkHeight(state.slots)); boat.position.y = water.position.y - 0.12 + Math.sin(time * 1.3) * 0.04;
-    if (waterMaterial.map) waterMaterial.map.offset.set(time * 0.012, Math.sin(time * 0.4) * 0.01);
+    // 물결이 빠르게 밀려왔다가 천천히 빠진다. 가장 높이 올라온 때가 규칙의 물 높이이고, 그보다 높아지지는 않는다.
+    const beat = time / SWASH_SECONDS % 1, swash = beat < 0.35 ? Math.sin(beat / 0.35 * Math.PI / 2) : Math.cos((beat - 0.35) / 0.65 * Math.PI / 2);
+    water.position.y = waterY(walkHeight(state.slots)) - SWASH_DROP * (1 - swash); boat.position.y = water.position.y - 0.12 + Math.sin(time * 1.3) * 0.04;
+    if (waterMaterial.map) waterMaterial.map.offset.set(time * 0.07, Math.sin(time * 0.4) * 0.01);
+    const shore = (MUD_TOP - water.position.y) / MUD_SLOPE;
+    crests.forEach((crest, index) => { const run = (time / CREST_SECONDS + index / crests.length) % 1; crest.position.set(shore + 0.6 + (1 - run) * CREST_REACH, water.position.y + 0.012, -16); crest.material.opacity = 0.28 * Math.sin(Math.PI * run); });
     const walkingNow = state.moving && state.pose === 'walk';
     const animated = pose(hero, 'hero', walkingNow ? 'walk' : state.pose === 'walk' ? 'idle' : state.pose, state.pose === 'walk' ? time * WALK_FPS : time * 5, state.face < 0);
     hero.position.set(state.x, walkingNow && !animated ? Math.abs(Math.sin(time * 9)) * 0.09 : 0, state.z);
     shadow.position.set(state.x, 0.014, state.z);
     pose(moa, 'moa', state.calling ? 'call' : 'idle', time * 6, false);
-    foam.position.set((MUD_TOP - water.position.y) / MUD_SLOPE + 0.3 + Math.sin(time * 1.6) * 0.1, water.position.y + 0.012, -16);
+    foam.position.set(shore + 0.3, water.position.y + 0.012, -16);
     // 물이 닿기 조금 전(0.2칸)부터 구멍으로 내려가 숨는다. 0이면 나와 있고 1이면 다 숨었다.
     const sunk = cover => Number.isFinite(cover) ? clamp((state.slots - cover) / 0.2 + 1, 0, 1) : 0;
     for (const spot of spots) {

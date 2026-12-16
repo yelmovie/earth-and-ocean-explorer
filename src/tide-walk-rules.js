@@ -6,8 +6,9 @@ import { tideHeight } from './data.js';
 export const WALK_TASK = 'tide-safety';
 export const WALK_LAST_SLOT = 3;
 export const WALK_WARN_SLOT = 2;
-// 한 칸(2시간)을 화면에서 보여 주는 시간(초).
-export const SLOT_SECONDS = 24;
+// 한 칸(2시간)을 화면에서 보여 주는 시간(초). 24 → 20(2026-12-15): 물이 들어오는 속도감을 위해 줄였다.
+// 경고 눈금까지 40초다. 보통 빠르기로 걸으면 20초쯤에 돌아오고, 절반 빠르기로 머뭇거리며 걷는 아이는 6가지를 다 모으지만 데크 바로 앞에서 모아가 부른다.
+export const SLOT_SECONDS = 20;
 // 화면에는 '칸'이 보이지 않아 아이가 무엇을 가리키는지 알 수 없었다(2026-12-09). 화면에 보이는 시계와 물 높이로 말한다.
 export const WALK_NOTE = '시계와 물 높이는 학습용 관측 모형이에요. 실제 밀물·썰물 시각과 높이는 장소와 날짜에 따라 달라요.';
 // 임무 문장. 언제 돌아와야 하는지(경고 눈금)는 말하지 않는다. 그것은 물때 안내판을 본 아이가 스스로 알아내는 내용이다.

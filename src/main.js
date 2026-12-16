@@ -442,10 +442,10 @@ function storyBefore(button,value){
   return null;
 }
 // 영상 소리 트랙은 대사뿐이다: 목소리가 꺼져 있으면 음소거(자막은 영상 안에 남음).
-// 영상이 열려 있는 동안 게임 배경음은 멈추고(2026-12-05 9~16번 통일 기준), 닫으면 그 화면의 곡을 0.25초에 걸쳐 다시 올린다.
+// 영상이 열려 있는 동안 인트로는 메인 테마, 파이널은 파이널 곡이 대사 아래로 깔린다(2026-12-16 사용자 지시, audio.js STORY_DUCK). 닫으면 그 화면의 곡을 0.25초에 걸쳐 다시 올린다.
 function playStory(kind,{closeLabel,onDone,focus}={}){
   const audible=voiceOn();
-  const opened=()=>{voice.stop();audioPlayer.video(true);if(kind==='finale')audioPlayer.music('final');if(state.storyVideos&&!state.storyVideos[kind]){state.storyVideos[kind]=true;save();}};
+  const opened=()=>{voice.stop();audioPlayer.video(true);audioPlayer.music(kind==='finale'?'final':'main');if(state.storyVideos&&!state.storyVideos[kind]){state.storyVideos[kind]=true;save();}};
   const closed=()=>{
     audioPlayer.video(false);
     if(onDone){onDone();return;}

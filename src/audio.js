@@ -1,11 +1,13 @@
 // Suno background music (references/suno) + locally hosted Kenney CC0 feedback.
 // The main theme loops from the first tap; the final theme plays once on the ending/certificate
 // and while the map finale dialog is open, then the main theme carries on at ×0.45 until the learner leaves.
+// The intro film plays over the main theme and the finale film over the final theme (2026-12-16): the films carry dialogue only.
 // Effects come in three lanes: UI (one at a time), battle·reward (up to four at once, never cut by UI or steps)
 // and footsteps (their own single player). The settings' effect volume (sfxVolume, 0–1, default 1) scales every lane,
 // so the default sounds exactly as before.
 import { audioContext, setLevel, getLevel } from './media-gain.js';
 // 크기는 setLevel로 바꾼다: 첫 터치 뒤 같은 출처 소리는 GainNode(iPad 사파리도 적용), 안 되면 el.volume.
+const BASE = import.meta.env?.BASE_URL ?? '/';
 export function createAudio(getSettings) {
   let context, started = false, videoQuiet = false, videoOn = false, voiceDuck = false, uiEffect, stepPlayer, stepTurn = 0;
   let routeTrack = 'main', mapFinale = false, finalDone = false, finalHold = 0, fadeFrom = 0, holdTimer = 0, fadeTimer = 0;
@@ -44,7 +46,7 @@ export function createAudio(getSettings) {
   function stopEffect(){stopUi();stopBattle();stopStep();}
   function load(map,name,file){
     let player=map.get(name);
-    if(!player){player=new Audio(`${import.meta.env.BASE_URL}assets/audio/${file}.mp3`);player.preload='auto';map.set(name,player);}
+    if(!player){player=new Audio(`${BASE}assets/audio/${file}.mp3`);player.preload='auto';map.set(name,player);}
     return player;
   }
   function effect(name='click'){
@@ -76,7 +78,7 @@ export function createAudio(getSettings) {
   function track(name){
     let player=music.get(name);
     if(!player){
-      player=new Audio(`${import.meta.env.BASE_URL}assets/audio/bgm/${musicFiles[name]}`);
+      player=new Audio(`${BASE}assets/audio/bgm/${musicFiles[name]}`);
       player.preload='auto';player.loop=name==='main';player.dataset.track=name;
       if(name==='final')player.addEventListener('ended',()=>{finalDone=true;syncMusic();});
       music.set(name,player);
@@ -88,8 +90,9 @@ export function createAudio(getSettings) {
   function syncEffectVolume(){for(const player of [uiEffect,...battle])if(player&&player.baseVolume!=null)setLevel(player,player.baseVolume*sfxVolume());if(stepPlayer)setLevel(stepPlayer,stepVolume());}
   const battlePlaying=()=>[...battle].some(player=>!player.paused&&!player.ended);
   // 9~16번 통일 기준(_shared/AUDIO-MIX-STANDARD-20261205.md, earshot): 대사 -13.7 LUFS에 대해 배경음은 평소 7.6 LU, 대사 중 9.0 LU 작게.
-  // 파이널 곡 파일이 메인보다 0.9 LU 작아 x1.1로 맞춘다. 크기는 0.25초에 걸쳐 바꾸고, 영상 중에는 멈췄다가 닫으면 다시 올린다.
-  const TRACK_GAIN={main:1,final:1.1},DUCK=.85,GLIDE_MS=250;
+  // 파이널 곡 파일이 메인보다 0.9 LU 작아 x1.1로 맞춘다. 크기는 0.25초에 걸쳐 바꾼다.
+  // 인트로·파이널 이야기 영상(대사 -15.8 LUFS, 영상 음량 1) 중에는 멈추지 않고 x0.67로 깐다(2026-12-16 사용자 지시): 메인 -24.8, 파이널 -24.9 LUFS로 대사보다 9 LU 작다.
+  const TRACK_GAIN={main:1,final:1.1},DUCK=.85,STORY_DUCK=.67,GLIDE_MS=250;
   function glide(player,target,ms=GLIDE_MS){
     clearInterval(player.glideTimer);player.glideTimer=0;
     if(ms<=0||Math.abs(getLevel(player)-target)<.003){setLevel(player,target);if(player.stopAfter){player.stopAfter=false;player.pause();}return;}
@@ -105,15 +108,15 @@ export function createAudio(getSettings) {
     const now=performance.now();
     // The map finale waits for the card set jingle to finish (at most 3 s), then fades the final theme in.
     if(finalHold&&(now>=finalHold||!battlePlaying()||name!=='final')){finalHold=0;clearTimeout(holdTimer);if(name==='final')fadeFrom=now;}
-    // 이야기·개념 영상 중에는 배경음을 멈춘다. 지도 피날레 영상은 무음이라 파이널 곡이 그 영상의 소리다.
-    const silent=!canPlayMusic()||finalHold>0||videoOn&&!mapFinale;
+    // 이야기 영상 중에도 배경음은 멈추지 않는다(아래에서 줄이기만 한다). 지도 피날레 영상은 무음이라 파이널 곡이 그 영상의 소리다.
+    const silent=!canPlayMusic()||finalHold>0;
     for(const [key,player] of music)if(silent||key!==name)(document.hidden?player.pause():fadeOut(player));
     if(silent)return;
     const player=track(name);
     const fade=fadeFrom?Math.min(1,(now-fadeFrom)/900):1;
     if(fade>=1)fadeFrom=0;else{clearTimeout(fadeTimer);fadeTimer=setTimeout(syncMusic,60);}
     // 대사·대화 창 동안은 x0.85로 줄인다(멈추지 않음).
-    const target=Math.min(1,volume()*.8*TRACK_GAIN[name]*level*fade*(videoQuiet||voiceDuck?DUCK:1));
+    const target=Math.min(1,volume()*.8*TRACK_GAIN[name]*level*fade*(videoOn?STORY_DUCK:videoQuiet||voiceDuck?DUCK:1));
     player.stopAfter=false;
     if(player.paused){setLevel(player,fadeFrom?target:0);player.play().catch(()=>{});}
     glide(player,target,fadeFrom?0:GLIDE_MS);
@@ -145,7 +148,7 @@ export function createAudio(getSettings) {
   });
   window.addEventListener('pagehide',()=>{stopEffect();for(const player of music.values())player.pause();context?.suspend().catch(()=>{});});
   return { start, sync, tone, effect, step, stopStep, effectsAllowed:()=>!settings().muted&&settings().sfxEnabled!==false,effectVolume:sfxVolume, quiet(value){videoQuiet=value;if(value)stopEffect();sync();},
-    // 이야기·개념 영상이 열려 있는 동안: 배경음을 멈추고 효과음도 끈다. 닫으면 0.25초에 걸쳐 다시 올린다.
+    // 이야기 영상(인트로·파이널)이 열려 있는 동안: 배경음을 대사 아래로 줄이고 효과음은 끈다. 닫으면 0.25초에 걸쳐 다시 올린다.
     video(value){videoOn=!!value;if(value)stopEffect();sync();},
     // 지도에 새 장소가 열릴 때: 잠금 풀림 + 0.12초 뒤 반짝(전투·보상 갈래라 UI 소리에 끊기지 않는다).
     opened(){effect('map-open');setTimeout(()=>effect('map-open-shine'),120);},

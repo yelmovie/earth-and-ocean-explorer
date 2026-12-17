@@ -21,6 +21,14 @@
 .shell-pile img:nth-child(even) { transform: translateY(3px) rotate(9deg); }
 .shell-pile img.is-new { animation: shell-chip-pop .5s ease-out; }
 .shell-pile i { display: grid; place-items: center; width: 26px; height: 26px; border: 2px dashed #00000033; border-radius: 50%; font-style: normal; font-size: 14px; color: var(--black-33); }
+/* 휴대폰: 조개를 겹쳐 쌓을 자리가 없어 마지막에 주운 것 하나와 개수만 보인다. 더 좁으면 머리줄 아래 오른쪽으로 내린다. */
+@media (max-width: 1000px) {
+  .shell-pile img { margin-left: 0; }
+  .shell-pile img:not(:last-child) { display: none; }
+}
+@media (max-width: 700px) {
+  .shell-chip { position: absolute; top: calc(68px + env(safe-area-inset-top, 0px)); right: 12px; }
+}
 @keyframes shell-chip-pop { 0% { scale: .3; } 55% { scale: 1.7; } 100% { scale: 1; } }
 
 /* ---------- 지도 위 조개 ---------- */

@@ -77,6 +77,15 @@ body:has(dialog[open]) #app .hub-page :is(.hub-labels, .hub-companion, .hub-resi
   #app .hub-page .hub-tide { --dial: 64px; }
   .hub-tide-text b { font-size: 18px; }
 }
+/* 태블릿·가로 휴대폰: 조개 바구니가 쌓이면서 가운데까지 넓어지므로 홈·뒤로 버튼 바로 옆에 둔다. */
+@media (max-width: 1200px) {
+  #app .hub-page .hub-tide { left: calc(146px + env(safe-area-inset-left, 0px)); transform: none; }
+  #app .hub-page .hub-tide:active { transform: scale(.95); }
+}
+/* 휴대폰 가로: 왼쪽에 두면 1번 악당과 겹쳐 흐려지므로 작아진 바구니(map-shells.css) 바로 왼쪽에 둔다. 420px = 바구니부터 오른쪽 끝까지. */
+@media (min-width: 701px) and (max-width: 1000px) {
+  #app .hub-page .hub-tide { left: auto; right: calc(420px + env(safe-area-inset-right, 0px)); }
+}
 /* 세로 휴대폰: 위쪽은 공통 버튼이 꽉 차서 그 아래 왼쪽에 둔다. */
 @media (max-width: 600px) {
   #app .hub-page .hub-tide { top: calc(68px + env(safe-area-inset-top, 0px)); left: var(--map-left, 12px); transform: none; }

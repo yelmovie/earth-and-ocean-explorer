@@ -138,7 +138,7 @@ export function mountMapEncounters({
     if(closed||!last||paused())return;
     const time=view?.performance.now()??performance.now();
     // 멀리서 누르면 때리지 않고 어디로 가야 하는지, 악당이 없으면 왜 없는지만 알려 준다(2026-12-11: 버튼은 지도에서 늘 보인다).
-    if(!current){callback.textContent=live.textContent=farText();clearUntil=time+2600;callback.hidden=false;lastSpeechLayout=-Infinity;return;}
+    if(!current){if(finaleHold())return;callback.textContent=live.textContent=farText();clearUntil=time+2600;callback.hidden=false;lastSpeechLayout=-Infinity;return;}
     if(time-lastHit<REPEAT||current.hits>=HITS||distance(last.hero,current.point)>reach)return;
     const foe=current,n=++foe.hits;lastHit=time;
     clearUntil=0;callback.hidden=true;
@@ -270,7 +270,8 @@ export function mountMapEncounters({
     lastNear=current;
     const hasFocus=doc.activeElement===attack;
     // 공격 버튼은 물리칠 악당이 남아 있을 때만 보인다(9번 단원과 같게, 2026-12-16 사용자 결정). 악당이 멀면 흐리게만 한다.
-    attack.hidden=!(syncDock()&&foes.some(foe=>foe.hits<HITS));
+    // 마지막 악당을 물리친 뒤에도 카드가 나올 때까지는 자리를 지킨다: 바로 숨기면 손 버튼이 그 자리로 밀려와 연달아 두드리던 손가락에 눌린다.
+    attack.hidden=!(syncDock()&&(foes.some(foe=>foe.hits<HITS)||finaleHold()));
     const far=String(!current);
     if(attack.getAttribute('aria-disabled')!==far)attack.setAttribute('aria-disabled',far);
     const description=current?`${current.s.name}의 악당 공격, ${HITS-current.hits}번 남음`:'악당 공격 · '+farText();

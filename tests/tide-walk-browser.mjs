@@ -1,6 +1,6 @@
 // 4장 적용 문제의 3D 탐사길 걷기를 실제 브라우저에서 끝까지 해 본다.
 // 사용: GAME_URL=http://127.0.0.1:5174 node tests/tide-walk-browser.mjs  (개발 서버, 빌드 미리보기, 운영 주소 모두 가능)
-// WALK_QUICK=1 이면 48초씩 기다리는 두 경로(모아가 부름, 탐사길 닫힘)를 건너뛴다.
+// WALK_QUICK=1 이면 경고 눈금(28초)까지 기다리는 두 경로(모아가 부름, 탐사길 닫힘)를 건너뛴다.
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';

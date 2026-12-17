@@ -30,7 +30,8 @@ test('the clock follows the two-hour model slots without a countdown', () => {
   assert.equal(walkClock(7), '12:00');
   assert.match(WALK_NOTE, /학습용 관측 모형/);
   assert.doesNotMatch(WALK_NOTE, /한 칸/, 'the note names what the screen shows, not an unseen slot');
-  assert.ok(SLOT_SECONDS >= 20, 'one slot leaves time to walk and look');
+  // 2026-12-17: 20 → 14(사용자 결정). 13이면 절반 빠르기 아이가 네 가지만 모아도 불린다(아래 걸음 테스트).
+  assert.ok(SLOT_SECONDS >= 14, 'one slot leaves time to walk and look');
 });
 
 test('rising water covers the far mudflat first and never the walkway', () => {
@@ -85,27 +86,32 @@ test('the gull comes to the stake by the deck at 07:00 and only the two mud anim
 });
 
 // 규칙 값만으로 걸어 본다. 안내판을 보고, 바다 쪽으로 가며 보이는 것을 살펴보고, 끝에서 돌아서 데크까지 온다.
-// react는 「살펴보기」가 뜬 뒤 누르기까지 머뭇거리는 시간(초). 카드가 떠 있는 동안 시계는 멈추므로 세지 않는다.
-function trip({ speed, react }) {
+// react는 「살펴보기」가 뜬 뒤 누르기까지 머뭇거리는 시간(초). 카드가 떠 있는 동안 시계는 멈추므로 세지 않는다. turn을 주면 그 관찰 지점에서 돌아선다.
+function trip({ speed, react, turn }) {
   const dt = 0.02, seen = new Set(), at = {};
   let x = course.start.x, t = react + (course.start.x - (course.board.x + WALK_REACH)) / speed;   // 안내판까지 걷고 살펴본다
   const look = () => { const slots = t / SLOT_SECONDS, near = nearSpot(x, slots); if (near && !seen.has(near.id) && !spotCovered(near, slots)) { t += react; if (!spotCovered(near, t / SLOT_SECONDS)) { seen.add(near.id); at[near.id] = t; } } };
-  const far = Math.max(...course.spots.map(item => item.x)) - WALK_REACH;
+  const far = (turn ? spot(turn).x : Math.max(...course.spots.map(item => item.x))) - WALK_REACH;
   for (; x < far; x += speed * dt, t += dt) look();
   for (; x > -0.6; x -= speed * dt, t += dt) look();
   return { seen, at, home: t };
 }
 
-// 2026-12-15: 한 칸을 24초 → 20초로 줄였다(사용자 결정). 느린 아이는 6가지를 다 모으지만 여유 있게 돌아오지는 못하고, 데크 바로 앞에서 모아가 부른다.
-test('a slow child still fills all six and is nearly home when Moa calls; a brisk child has time to spare; nobody has to wait for the gull', () => {
+// 2026-12-17: 한 칸을 20초 → 14초로 줄였다(사용자 결정: 물이 들어오는 속도감). 멈추지 않고 걷는 아이만 6가지를 다 모으고,
+// 머뭇거리는 아이는 4~5가지에서 돌아서야 모아가 부르기 전에 돌아온다. 끝까지 욕심내면 불린다(안전하게 돌아오는 것이 먼저라는 문제의 뜻).
+test('a brisk child fills all six with time to spare; an unhurried child is home in time with four or five; nobody has to wait for the gull', () => {
   const warn = WALK_WARN_SLOT * SLOT_SECONDS;
-  const slow = trip({ speed: WALK_SPEED / 2, react: 2 });
-  assert.equal(slow.seen.size, 6, `slow child found ${[...slow.seen]}`);
-  assert.ok(slow.home <= warn + 1, `slow child is home at ${slow.home.toFixed(1)}s, warning at ${warn}s`);
-  assert.ok(slow.at.skipper <= spotCoverSlot(spot('skipper')) * SLOT_SECONDS - 6, `slow child reaches the skipper at ${slow.at.skipper.toFixed(1)}s`);
   const brisk = trip({ speed: WALK_SPEED, react: 1 });
   assert.equal(brisk.seen.size, 6);
-  assert.ok(brisk.home <= warn - 15, `brisk child is home at ${brisk.home.toFixed(1)}s`);
+  assert.ok(brisk.home <= warn - 6, `brisk child is home at ${brisk.home.toFixed(1)}s, warning at ${warn}s`);
+  assert.ok(brisk.at.skipper <= spotCoverSlot(spot('skipper')) * SLOT_SECONDS - 6, `brisk child reaches the skipper at ${brisk.at.skipper.toFixed(1)}s`);
+  const steady = trip({ speed: WALK_SPEED * 0.75, react: 1.5, turn: 'skipper' });
+  assert.equal(steady.seen.size, 5, `steady child found ${[...steady.seen]}`);
+  assert.ok(steady.home <= warn - 4, `steady child is home at ${steady.home.toFixed(1)}s, warning at ${warn}s`);
+  const slow = trip({ speed: WALK_SPEED / 2, react: 2, turn: 'crab' });
+  assert.equal(slow.seen.size, 4, `slow child found ${[...slow.seen]}`);
+  assert.ok(slow.home <= warn - 1, `slow child is home at ${slow.home.toFixed(1)}s, warning at ${warn}s`);
+  assert.ok(trip({ speed: WALK_SPEED / 2, react: 2 }).home > warn, 'a slow child who goes all the way out is called back');
   const rush = trip({ speed: WALK_SPEED, react: 0 });
   assert.equal(rush.seen.size, 6, 'even without a pause the gull has landed by the time the walker comes back past it');
 });

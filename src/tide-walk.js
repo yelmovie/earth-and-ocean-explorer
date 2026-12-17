@@ -23,7 +23,8 @@ const MODEL_VERSION = '20261121';
 const model = name => new URL(`${import.meta.env?.BASE_URL ?? '/'}assets/models/${name}.glb?v=${MODEL_VERSION}`, document.baseURI).href;
 // 탐사길 윗면(높이 0)에 해당하는 물 높이 눈금. 물 높이 표시의 맨 위 기준이다.
 // 물가 물결: 한 번 밀려왔다 빠지는 시간(초)과 그동안 수면이 내려갔다 오르는 폭(m, 비탈에서 물가가 1.4m쯤 오간다). 먼바다 물결 띠가 물가까지 오는 시간(초)과 거리(m).
-const SWASH_SECONDS = 3.2, SWASH_DROP = 0.035, CREST_SECONDS = 4.5, CREST_REACH = 14;
+// 2026-12-17: 물이 차는 속도(SLOT_SECONDS 20 → 14)에 맞춰 물결도 1.5배쯤 빠르게 했다(3.2 → 2.2초, 4.5 → 3초, 물 무늬 흐름 0.07 → 0.1).
+const SWASH_SECONDS = 2.2, SWASH_DROP = 0.035, CREST_SECONDS = 3, CREST_REACH = 14;
 const pathLevel = tideHeight(0) + (0 - waterY(tideHeight(0))) / (waterY(tideHeight(WALK_LAST_SLOT)) - waterY(tideHeight(0))) * (tideHeight(WALK_LAST_SLOT) - tideHeight(0));
 // 가장 낮은 물(06:00)도 막대로 보이도록 0부터 탐사길 높이까지를 한 칸으로 잡는다.
 const gaugePercent = height => clamp(height / pathLevel * 100, 0, 100);
@@ -270,7 +271,7 @@ function buildStage(canvas) {
     // 물결이 빠르게 밀려왔다가 천천히 빠진다. 가장 높이 올라온 때가 규칙의 물 높이이고, 그보다 높아지지는 않는다.
     const beat = time / SWASH_SECONDS % 1, swash = beat < 0.35 ? Math.sin(beat / 0.35 * Math.PI / 2) : Math.cos((beat - 0.35) / 0.65 * Math.PI / 2);
     water.position.y = waterY(walkHeight(state.slots)) - SWASH_DROP * (1 - swash); boat.position.y = water.position.y - 0.12 + Math.sin(time * 1.3) * 0.04;
-    if (waterMaterial.map) waterMaterial.map.offset.set(time * 0.07, Math.sin(time * 0.4) * 0.01);
+    if (waterMaterial.map) waterMaterial.map.offset.set(time * 0.1, Math.sin(time * 0.4) * 0.01);
     const shore = (MUD_TOP - water.position.y) / MUD_SLOPE;
     crests.forEach((crest, index) => { const run = (time / CREST_SECONDS + index / crests.length) % 1; crest.position.set(shore + 0.6 + (1 - run) * CREST_REACH, water.position.y + 0.012, -16); crest.material.opacity = 0.28 * Math.sin(Math.PI * run); });
     const walkingNow = state.moving && state.pose === 'walk';

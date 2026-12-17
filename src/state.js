@@ -1,5 +1,6 @@
 import {normalizeMapHits} from './map-encounters.js';
 import {normalizeExpeditions} from './expedition-state.js';
+import {normalizeShells} from './map-shells.js';
 import { freshResearch, normalizeResearch, researchReady, pageReady } from './challenge-data.js';
 import { chapters, sites, terrains, creatures, routes, tideHeight, finalCases, AREA_GRID } from './data.js';
 export const SAVE_KEY = 'blue-planet-hq:v2';
@@ -10,7 +11,7 @@ export function freshState() {
     3: { photos: [], pins: {}, features: {}, compare: '', pan: 50, target: 'sand', photoVersion: 2 },
     4: { time: 0, a: null, b: null, markers: [], direction: '', concept: '' },
     5: { found: [], features: {}, selected: '', value: '', action: '' },
-  }, expeditions: {}, restoration: {}, mapHits: {}, completed: [], evidence: {}, links: {}, finalDrafts: {}, finalDraft: { caseIndex: 0, stage: null, reason: null }, achievement: { miss: {}, done: [] }, issuedAt: null, revised: 0, mapPosition: null, storyVideos: { intro: false, finale: false } };
+  }, expeditions: {}, restoration: {}, mapHits: {}, shells: [], completed: [], evidence: {}, links: {}, finalDrafts: {}, finalDraft: { caseIndex: 0, stage: null, reason: null }, achievement: { miss: {}, done: [] }, issuedAt: null, revised: 0, mapPosition: null, storyVideos: { intro: false, finale: false } };
 }
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 function sanitizedDraft(n,d) {
@@ -56,6 +57,8 @@ export function normalize(raw) {
   }
   base.achievement=normalizeAchievement(raw.achievement,base.completed);
   base.mapHits=normalizeMapHits(raw.mapHits,base.completed.map(String));
+  // 지도에서 주운 조개(보너스): 아는 id만 남긴다. 이 칸이 없는 옛 저장은 빈 바구니로 시작한다.
+  base.shells=normalizeShells(raw.shells);
   base.restoration = Object.fromEntries(base.completed.map(n=>[n,Array.isArray(raw.restoration?.[n])?[...new Set(raw.restoration[n].filter(i=>[0,1,2].includes(i)))]:[]]));
   for (let i = 0; i < finalCases.length; i++) if (object(raw.links?.[i])) {
     const l = raw.links[i]; if (l.stage === finalCases[i].stage && l.reason === finalCases[i].answer && base.completed.includes(l.stage)) base.links[i] = { stage: l.stage, reason: l.reason };

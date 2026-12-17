@@ -1,4 +1,5 @@
 import {mountMapEncounters} from './map-encounters.js';
+import {mountMapShells} from './map-shells.js';
 import {mapVillainStages} from './map-villain-content.js';
 import {planVoyage,midVoyage,nearestDock,nearestLane,laneRoute,docks,seaLane,berthOf,SAIL_SPEED,drawTide,drawBoat,drawBunting,drawSplash,drawDockPosts,drawRoute,drawPin,stamp,preloadMapArt,tideFraction,tideRising,nextEntryTide,tideView,tideSceneAt,tideSceneTruth} from './map-voyage.js';
 // 물때 예측(2026-11-30): 두 장면의 예측과 확인 여부. 물때처럼 앱을 연 동안만 기억하고 저장하지 않는다.
@@ -125,7 +126,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   const quietSteps=()=>{if(stepAt>-Infinity){stepAt=-Infinity;footstepStop?.();}};
   let width=960,height=540,scale=1,zoom=1,view={x:480,y:270},camera={x:0,y:0},lastView=null,guideOpen=false;
   // Dragging frees the camera; walking again hands it back to Buri.
-  const touches=new Map(),controls='.hub-tide,.hub-tide-lab,.hub-next-stack,.hub-art-status,.hub-companion,.hub-resident';
+  const touches=new Map(),controls='.hub-tide,.hub-tide-lab,.hub-next-stack,.hub-art-status,.hub-companion,.hub-resident,.map-shell-card';
   let hand=false,free=null,beforeOverview=null,grab=null,pinch=null,glide=null,dragged=false,overview=false,wasMoving=false,guide=[],guideAt=0;
   const handButton=document.querySelector('[data-hub-hand]'),overviewButton=document.querySelector('[data-hub-overview]');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -165,6 +166,9 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     progress:s.mapHits,onSave:patch=>{const before=s.mapHits;s.mapHits={...s.mapHits,...patch};onPosition?.();encounterSave?.(before,patch);},
     art:{left:import.meta.env.BASE_URL+'assets/map-encounter/map-villain-poses-left.webp',frames:6,nativeFacing:1},palette:'#44cfea',reach:82,contact:23,
     blocked:()=>stopped||entered||overview||hand||target!==null||guideOpen||paused(),reduced:()=>reduced,tone:encounterTone,say:encounterSay,finaleHold:encounterHold});
+  // 길 위의 조개껍데기(보너스): 걸어서 가까이 가면 줍는다. 주운 목록만 저장한다.
+  // 장소로 가는 길(「다음 장소」·건물 누르기)에는 줍지 않는다: 도착하면 화면이 바뀌어 조개 카드를 읽을 수 없다.
+  const shells=mountMapShells({host:wrap,collected:s.shells,done:n=>s.settings.unlockAll||s.completed.includes(n),onPick:id=>{s.shells=[...(s.shells??[]),id];onPosition?.();},tone:cue,blocked:()=>stopped||entered||target!==null});
   function clearInput(){input.clear();pads.clear();padPointers.clear();wrap.querySelectorAll('.is-held').forEach(button=>button.classList.remove('is-held'));previous=0;}
   function syncNext(){
     if(!nextButton)return;
@@ -314,6 +318,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     if(target!==null&&path.length){drawRoute(c,[pos,...path],t,reduced);if(!next||target!==next.id-1)drawPin(c,hubDoors[target],t,reduced);}
     else if(next&&enabled(next.id-1)&&!(revealing&&newlyCompleted.length)){if(t-guideAt>350){guideAt=t;guide=(!midVoyage(pos,path)&&planVoyage(pos,next.id-1,findHubPath,tideFraction(tidePhase))?.path)||findHubPath(pos,hubDoors[next.id-1]);}drawRoute(c,guide,t,reduced);}
     const reaction=encounters.update({hero:pos,ally:friend,project:worldToScreen,scale});
+    shells.update({hero:aboard?null:pos,project:worldToScreen,scale});
     const ordered=hubDoors.map((door,index)=>({y:door.buildingY+32,draw:()=>{
       const sprite=facilities[index],done=s.completed.includes(index+1);
       const rise=done?(revealing&&newlyCompleted.includes(index+1)?Math.min(1,elapsed/1100):1):0;
@@ -416,5 +421,5 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   listen(companion,'click',()=>{cancelTravel();guideOpen=true;message(next?'건물이나 오른쪽 아래 버튼을 누르면 함께 걸어가요.':'최종 보고서에서 우리가 찾은 기록을 연결해요.',true);});
   const modalObserver=new MutationObserver(()=>{if(artReady()&&paused()){clearInput();cancelTravel();}});modalObserver.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','inert']});
   const observer=new ResizeObserver(size);observer.observe(wrap);size();raf=requestAnimationFrame(render);
-  return{travel,dispose(){stopped=true;quietSteps();encounters.destroy();cancelAnimationFrame(raf);clearTimeout(arrivalTimer);clearInput();observer.disconnect();modalObserver.disconnect();listeners.forEach(remove=>remove());buriSprite.onload=buriSprite.onerror=moa.onload=moa.onerror=null;artStatus.remove();}};
+  return{travel,dispose(){stopped=true;quietSteps();encounters.destroy();shells.destroy();cancelAnimationFrame(raf);clearTimeout(arrivalTimer);clearInput();observer.disconnect();modalObserver.disconnect();listeners.forEach(remove=>remove());buriSprite.onload=buriSprite.onerror=moa.onload=moa.onerror=null;artStatus.remove();}};
 }

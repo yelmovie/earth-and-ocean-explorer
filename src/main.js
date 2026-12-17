@@ -15,6 +15,7 @@ import './responsive-stages.css';
 import './glass-ui.css';
 import './flow-polish.css';
 import './reward-cards.css';
+import './map-shells.css';
 import './certificate.css';
 import './earth-observation.css';
 import './learning-scene.css';
@@ -41,6 +42,7 @@ import { icon } from './icons.js';
 import { openStoryVideo } from './story-video.js';
 import { createAudio } from './audio.js';
 import { bindRewardSound, rewardSlotsHtml, awardRewardCards, rewardCardPending } from './map-reward-cards.js';
+import { shellChipHtml } from './map-shells.js';
 import { createVoice, hasVoice } from './voice.js';
 import { VOICE_TEXT } from './voice-ids.js';
 let copy;
@@ -195,7 +197,7 @@ function markLinkWrong(index,tries){
 const plugLinkSlot=kind=>app.querySelector(`.link-page .lk-slot-${kind}`)?.classList.add('link-just');
 function autoLink(){const d=state.finalDraft;if(state.route==='link'&&Number.isInteger(d?.caseIndex)&&d.stage!==null&&d.reason!==null&&!state.links[d.caseIndex]&&!linkStillWrong())runLinkCheck(d.caseIndex);}
 const allSoundOff=()=>state.settings.muted||(state.settings.bgmEnabled===false&&state.settings.sfxEnabled===false&&state.settings.voiceEnabled===false);
-function header(){const silent=allSoundOff();return `<header class="topbar" aria-label="공통 도구"><div class="nav-group"><button class="icon-button" data-action="home" aria-label="홈" ${state.route==='home'?'disabled':''}>${icon('home')}</button><button class="icon-button" data-action="back" aria-label="이전 화면" ${state.route==='home'?'disabled':''}>${icon('back')}</button>${['home','hub'].includes(state.route)?'':`<button class="icon-button" data-action="go" data-value="hub" aria-label="탐사 지도로 돌아가기" title="탐사 지도">${icon('map')}</button>`}</div>${state.route==='home'?'':`<span class="sr-only" id="save-status" role="status">${studentState?'미리보기 · 저장하지 않음':warning?'저장 확인 필요':'자동 저장됨'}</span>`}<div class="nav-group">${['hub','home'].includes(state.route)?'':`<button class="icon-button" data-action="voice-replay" aria-label="대사 다시 듣기" title="대사 다시 듣기" ${lastVoice?'':'hidden'}>${icon('play')}</button>`}${state.route==='hub'?rewardSlotsHtml(state.mapHits):''}<button class="icon-button" data-action="sound" aria-label="${silent?'소리 켜기':'소리 끄기'}" aria-pressed="${silent}">${icon(silent?'mute':'sound')}</button><button class="icon-button" data-action="settings" aria-label="설정">${icon('settings')}</button></div></header>`;}
+function header(){const silent=allSoundOff();return `<header class="topbar" aria-label="공통 도구"><div class="nav-group"><button class="icon-button" data-action="home" aria-label="홈" ${state.route==='home'?'disabled':''}>${icon('home')}</button><button class="icon-button" data-action="back" aria-label="이전 화면" ${state.route==='home'?'disabled':''}>${icon('back')}</button>${['home','hub'].includes(state.route)?'':`<button class="icon-button" data-action="go" data-value="hub" aria-label="탐사 지도로 돌아가기" title="탐사 지도">${icon('map')}</button>`}</div>${state.route==='home'?'':`<span class="sr-only" id="save-status" role="status">${studentState?'미리보기 · 저장하지 않음':warning?'저장 확인 필요':'자동 저장됨'}</span>`}<div class="nav-group">${['hub','home'].includes(state.route)?'':`<button class="icon-button" data-action="voice-replay" aria-label="대사 다시 듣기" title="대사 다시 듣기" ${lastVoice?'':'hidden'}>${icon('play')}</button>`}${state.route==='hub'?shellChipHtml(state.shells)+rewardSlotsHtml(state.mapHits):''}<button class="icon-button" data-action="sound" aria-label="${silent?'소리 켜기':'소리 끄기'}" aria-pressed="${silent}">${icon(silent?'mute':'sound')}</button><button class="icon-button" data-action="settings" aria-label="설정">${icon('settings')}</button></div></header>`;}
 async function render(){
   if(state.route!=='s4d')closeWalk?.();
   cleanupActivityFlow?.();cleanupActivityFlow=null;

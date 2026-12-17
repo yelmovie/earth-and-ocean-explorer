@@ -31,9 +31,6 @@ body dialog::backdrop{background:var(--scrim)}
  #app #main .learning .challenge-layout{grid-template-rows:minmax(0,.3fr) minmax(0,1fr)}
  #app #main .learning .challenge-option{padding:5px 7px}
 }
-#app .photo-restoration{background:var(--glass-read);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow)}
-#app .photo-restoration:not([open]){width:max-content}
-#app .photo-restoration summary{gap:var(--space-2);padding:var(--space-2) var(--space-3);font-size:18px}
 @media(max-height:620px) and (min-width:700px){
  #app:is(.route-s2c,.route-s2d) #main .learning .challenge-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
  #app #main .learning .challenge-observation .visual-caption{font-size:14px;line-height:1.15;padding:4px}

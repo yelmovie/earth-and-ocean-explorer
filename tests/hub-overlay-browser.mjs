@@ -41,14 +41,11 @@ async function measure() {
     };
     return {
       titleChip: !!document.querySelector('.hub-quest'),
-      // The photo work is a medal in the tool row; its panel opens upward.
-      photo: rect(document.querySelector('.photo-restoration[open] .photo-work') ?? document.querySelector('.photo-restoration summary')),
       icons: [...document.querySelectorAll('.topbar button')].map(rect).filter(Boolean),
-      // Labels that step aside for a bubble, a villain or the open panel are faded out on purpose.
+      // Labels that step aside for a bubble or a villain are faded out on purpose.
       labels: [...document.querySelectorAll('.hub-building-label')].filter(element => getComputedStyle(element).opacity !== '0').map(element => ({ text: element.textContent, rect: rect(element) })).filter(label => label.rect),
       tide: rect(document.querySelector('.hub-tide')),
       next: rect(document.querySelector('.hub-next')),
-      launch: rect(document.querySelector('.expedition-launch')),
       overflow: Math.max(document.documentElement.scrollWidth - innerWidth, 0),
     };
   });
@@ -64,17 +61,11 @@ async function check(width, height, state, open) {
   assert.equal(result.titleChip, false, 'The map should not have a visible heading chip');
   for (const [index, icon] of result.icons.entries()) {
     assert.ok(icon.width >= 48 && icon.height >= 48, 'Header controls need 48px touch targets');
-    assert.ok(!overlaps(icon, result.photo), 'Header control overlaps photo work');
     for (const other of result.icons.slice(index + 1)) assert.ok(!overlaps(icon, other), 'Header controls overlap');
-  }
-  if (open) {
-    for (const control of [result.tide, result.next, result.launch]) {
-      assert.ok(!overlaps(result.photo, control), 'Open photo work overlaps map navigation');
-    }
   }
   for (const icon of result.icons) assert.ok(!overlaps(icon, result.tide), `Tide dial overlaps a header control at ${result.width}x${result.height} ${JSON.stringify(result.tide)}`);
   for (const label of result.labels) {
-    for (const [name, obstacle] of [['photo work', result.photo], ...result.icons.map(icon => ['header', icon])]) {
+    for (const [name, obstacle] of result.icons.map(icon => ['header', icon])) {
       assert.ok(!overlaps(label.rect, obstacle), `${label.text} overlaps ${name}`);
     }
   }
@@ -105,7 +96,6 @@ try {
       fixture.resume = 'hub';
       fixture.settings.muted = true;
       fixture.settings.unlockAll = state === 'teacher';
-      fixture.restoration = {};
       if (state === 'fresh') {
         fixture.completed = [];
         fixture.evidence = {};
@@ -125,19 +115,7 @@ try {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForFunction(() => [...document.querySelectorAll('.hub-building-label')].every(label => label.style.left));
       await check(width, height, state, false);
-      if (state === 'fresh') {
-        await checkMapMovement(width, height, state);
-        continue;
-      }
-      await page.locator('.photo-restoration summary').tap();
-      await check(width, height, state, true);
-      // A smaller scrolling photo panel must still support placement and folding.
-      await page.locator('[data-photo="0"]').tap();
-      await page.locator('[data-pin="0"]').tap();
-      assert.equal(await page.locator('.restoration-photo-pin.placed').count(), 1);
-      await page.locator('[data-fold]').tap();
-      assert.equal(await page.locator('.photo-restoration').evaluate(panel => panel.open), false, 'Folding photo work should close its panel');
-      if (state === 'completed') await checkMapMovement(width, height, state);
+      if (state === 'fresh' || state === 'completed') await checkMapMovement(width, height, state);
     }
   }
   assert.deepEqual(report.errors, []);

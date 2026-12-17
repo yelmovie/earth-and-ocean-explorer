@@ -162,105 +162,11 @@ body:has(dialog[open]) #app .hub-page :is(.hub-labels, .hub-companion, .hub-resi
   }
 }
 
-/* ---------- 지도 도구 줄(왼쪽 아래): 조사선·탐사정·사진. 손·전체 보기는 9번 단원처럼 오른쪽 아래 줄(.hub-view-tools)에 있다(2026-12-16) ---------- */
-#app .hub-page .hub-dock {
-  position: absolute;
-  z-index: 7;
-  left: var(--map-left, 16px);
-  bottom: var(--map-bottom, 16px);
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  pointer-events: none;
-}
-#app .hub-page .hub-dock > * { pointer-events: auto; }
-#app .hub-page .hub-dock [data-hub-boat] { order: 1; }
-#app .hub-page .hub-dock .expedition-launch { order: 2; }
-#app .hub-page .hub-dock .photo-restoration { order: 3; }
-#app .hub-page .hub-dock :is(.hub-medal, .expedition-launch),
-#app .hub-page .hub-dock .photo-restoration > summary {
-  appearance: none;
-  position: relative;
-  inset: auto;
-  display: block;
-  flex: none;
-  width: var(--medal);
-  min-width: var(--medal);
-  height: var(--medal);
-  min-height: var(--medal);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none center / contain no-repeat;
-  box-shadow: none;
-  backdrop-filter: none;
-  color: transparent;
-  font-size: 0;
-  line-height: 0;
-  list-style: none;
-  cursor: pointer;
-  touch-action: manipulation;
-  transform: none;
-  filter: var(--medal-shadow);
-  transition: transform .12s ease, filter .16s ease;
-}
-#app .hub-page .hub-dock .hub-medal > img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-#app .hub-page .hub-dock .expedition-launch { background-image: url('/assets/map-ui/btn-probe.webp'); }
-#app .hub-page .hub-dock .photo-restoration > summary { background-image: url('/assets/map-ui/btn-camera.webp'); }
-#app .hub-page .hub-dock .photo-restoration > summary::-webkit-details-marker { display: none; }
-#app .hub-page .hub-dock :is(.expedition-launch, .photo-restoration > summary) > svg { display: none; }
-#app .hub-page .hub-dock :is(.hub-medal, .expedition-launch, .photo-restoration > summary):is(:hover, :focus-visible) { transform: translateY(-3px); }
-#app .hub-page .hub-dock :is(.hub-medal, .expedition-launch, .photo-restoration > summary):active { transform: scale(.92); }
-#app .hub-page .hub-dock :is(.hub-medal, .expedition-launch, .photo-restoration > summary):focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
-/* 켜진 도구는 금빛으로 빛나고, 꺼 둔 조사선은 빛이 바랜다. */
-#app .hub-page .hub-dock .hub-medal[aria-pressed="true"],
-#app .hub-page .hub-dock .photo-restoration[open] > summary { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px #ffd35a) drop-shadow(0 3px 0 #0a3c4a59); transform: translateY(-3px); }
-#app .hub-page .hub-dock [data-hub-boat][aria-pressed="false"] { filter: grayscale(.9) brightness(.94) var(--medal-shadow); }
-/* 사진 꾸미기: 메달을 누르면 작업판이 위로 펼쳐진다. */
-#app .hub-page .hub-dock .photo-restoration {
-  position: relative;
-  top: auto;
-  left: auto;
-  width: var(--medal);
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  backdrop-filter: none;
-}
-#app .hub-page .hub-dock .photo-restoration[open] > .photo-work {
-  position: absolute;
-  left: calc(-2 * (var(--medal) + 8px));
-  bottom: calc(100% + 12px);
-  width: 340px;
-  max-width: calc(100vw - 2 * var(--map-left, 16px));
-  max-height: calc(100dvh - var(--medal) - 110px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 12px 10px 10px;
-  border: 3px solid #bc945e;
-  border-radius: 15px;
-  background: #fff8e6;
-  color: #164552;
-  box-shadow: 0 5px 0 #073b5722, 0 14px 30px #0a3c4a40;
-  font-size: 18px;
-  line-height: 1.4;
-  animation: hub-pop-up .22s cubic-bezier(.2, .9, .3, 1.2);
-}
-@keyframes hub-pop-up { from { transform: translateY(12px) scale(.94); opacity: 0; } }
 /* 공격 버튼은 이 줄에 두지 않는다(2026-12-16). 9번 단원처럼 오른쪽 아래 「다음 장소」 버튼 위 줄에서 손과 지도 단추 사이에 칼 모양 단추로 선다(map-attack-control.js가 그리고 .hub-view-tools에 넣는다). */
 #app .hub-page .hub-view-tools { align-items: center; align-self: flex-end; }
-/* 좁은 세로 화면: 도구 줄은 주 행동 버튼 위로 올린다. */
 @media (max-width: 640px) {
-  #app .hub-page .hub-dock { bottom: calc(var(--map-bottom, 12px) + var(--map-action-height, 48px) + 10px); gap: 6px; }
   #app .hub-page .hub-next-stack { max-width: calc(100% - var(--map-left) - var(--map-right)); }
   #app .hub-page :is(.arrival, .hub-art-status) { bottom: calc(var(--map-bottom, 12px) + var(--map-action-height, 48px) + var(--medal) + 30px); }
-  #app .hub-page .hub-dock .photo-restoration[open] > .photo-work { left: calc(-2 * (var(--medal) + 6px)); max-height: calc(100dvh - 330px); }
 }
 
 /* ---------- 악당 공격 칸: 남은 횟수만큼 부표가 떠 있고, 맞히면 물보라로 바뀐다 ---------- */
@@ -413,6 +319,6 @@ body:has(dialog[open]) #app .hub-page :is(.hub-labels, .hub-companion, .hub-resi
 
 @media (prefers-reduced-motion: reduce) {
   .hub-tide-water, .rc-album .rc-album-panel, .rc-album .rc-album-item, .map-album-done b, .map-album-done span, .map-album-done i,
-  #app .hub-page .map-wrap .hub-building-label .hub-badge, #app .hub-page .hub-dock .photo-restoration[open] > .photo-work { animation: none !important; transition: none; }
+  #app .hub-page .map-wrap .hub-building-label .hub-badge { animation: none !important; transition: none; }
 }
 #app .hub-page .map-wrap :is(.hub-companion, .hub-resident)[hidden] { display: none; }

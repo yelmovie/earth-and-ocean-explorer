@@ -53,7 +53,7 @@
 | boats | boat-crew, boat-empty | 부리·모아가 탄 조사선 / 빈 조사선(좌우 뒤집어 씀) |
 | dial | dial-ring, dial-back, dial-water, tide-arrow | 물때 다이얼: 놋쇠 창틀, 갯벌 원판, 오르내리는 물, 방향 화살표 |
 | hightide, lowtide | tide-high, tide-low | 지도 왼쪽 아래 갯벌 조각을 같은 구도로 다시 그린 밀물(잠긴 갯벌)·썰물(젖은 갯벌, 돌길, 게, 조개, 물 빠진 수로) |
-| hud | btn-boat, btn-camera, btn-probe (btn-hand, btn-map, btn-attack는 2026-12-16에 뺌: 손·지도·공격이 오른쪽 아래 아이콘 단추로 바뀌어 안 씀) | 지도 도구 줄 메달 3개 |
+| hud | (안 씀) btn-hand, btn-map, btn-attack는 2026-12-16에(손·지도·공격이 오른쪽 아래 아이콘 단추로 바뀜), btn-boat, btn-camera, btn-probe는 2026-12-17에 뺌(지도 왼쪽 아래 조사선·사진·탐사정 버튼과 기능 삭제) | 지도 도구 줄 메달 3개 |
 | badges | badge-pin, badge-check, badge-lock, badge-chat | 장소 배지(가야 할 곳·완료·잠김), 대화 아이콘, 이동 중 도착 표시 |
 | route | fx-buoy, fx-shell, fx-splash, fx-sparkle, fx-post, fx-wake | 바닷길 부표 점선, 뭍길 조개 표식, 타고 내릴 때 물보라, 반짝임, 부두 말뚝, 배 물살 |
 | album | album-book | 표본 앨범 책 |

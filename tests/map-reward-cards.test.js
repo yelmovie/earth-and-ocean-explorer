@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {REWARD_CARDS,ownedRewardCards,newRewardCards} from '../src/map-reward-cards.js';
+import {REWARD_CARDS,ownedRewardCards,newRewardCards,awardRewardCards,rewardCardPending} from '../src/map-reward-cards.js';
 import {mapEncounterIds} from '../src/map-villain-content.js';
 import {chapters} from '../src/data.js';
 
@@ -26,4 +26,15 @@ test('a card is won only by the hit that takes a villain from under three to thr
   assert.deepEqual(newRewardCards({2:2},{2:3}),[1]);
   assert.deepEqual(newRewardCards({2:3},{2:3}),[]);
   assert.deepEqual(newRewardCards({1:3,5:2},{1:3,5:3}),[4]);
+});
+
+test('a won card waits for the map instead of being dropped when the learner left it',t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  let hits={2:3};
+  awardRewardCards({2:2},{2:3},()=>hits,()=>false); // the map is not the open screen
+  assert.equal(rewardCardPending(),true);
+  t.mock.timers.tick(5000);
+  assert.equal(rewardCardPending(),true,'still waiting for the map');
+  hits={};t.mock.timers.tick(300); // progress reset: nothing left to show
+  assert.equal(rewardCardPending(),false);
 });

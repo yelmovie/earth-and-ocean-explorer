@@ -1,7 +1,6 @@
 import {mountCertificateWax} from './certificate-wax.js';
 import { saveCertificatePng } from './certificate-png.js';
 import { playShutter, coastMiss, coastNudge } from './upgrade-coast.js';
-let cleanupExpedition;
 import './npc-button.css';
 import { showChapterReward } from './chapter-reward.js';
 let closeResidentScene, closeGuideScene;
@@ -199,7 +198,6 @@ const allSoundOff=()=>state.settings.muted||(state.settings.bgmEnabled===false&&
 function header(){const silent=allSoundOff();return `<header class="topbar" aria-label="공통 도구"><div class="nav-group"><button class="icon-button" data-action="home" aria-label="홈" ${state.route==='home'?'disabled':''}>${icon('home')}</button><button class="icon-button" data-action="back" aria-label="이전 화면" ${state.route==='home'?'disabled':''}>${icon('back')}</button>${['home','hub'].includes(state.route)?'':`<button class="icon-button" data-action="go" data-value="hub" aria-label="탐사 지도로 돌아가기" title="탐사 지도">${icon('map')}</button>`}</div>${state.route==='home'?'':`<span class="sr-only" id="save-status" role="status">${studentState?'미리보기 · 저장하지 않음':warning?'저장 확인 필요':'자동 저장됨'}</span>`}<div class="nav-group">${['hub','home'].includes(state.route)?'':`<button class="icon-button" data-action="voice-replay" aria-label="대사 다시 듣기" title="대사 다시 듣기" ${lastVoice?'':'hidden'}>${icon('play')}</button>`}${state.route==='hub'?rewardSlotsHtml(state.mapHits):''}<button class="icon-button" data-action="sound" aria-label="${silent?'소리 켜기':'소리 끄기'}" aria-pressed="${silent}">${icon(silent?'mute':'sound')}</button><button class="icon-button" data-action="settings" aria-label="설정">${icon('settings')}</button></div></header>`;}
 async function render(){
   if(state.route!=='s4d')closeWalk?.();
-  cleanupExpedition?.();cleanupExpedition=null;
   cleanupActivityFlow?.();cleanupActivityFlow=null;
   closeResidentScene?.();closeResidentScene=null;
   if(state.route==='s4b'&&app.classList.contains('route-s4b'))local.tideWipe=app.querySelector('[data-compare]')?.value??local.tideWipe;
@@ -229,16 +227,12 @@ async function render(){
     status.textContent='탐사 지도를 준비하고 있어…';wrap.append(status);
     let timeout;
     try{
-      const [{mountHub},{mountPhotoRestoration},{mountExpedition}]=await Promise.race([
-        Promise.all([import('./hub.js'),import('./photo-restoration.js'),import('./expedition.js'),import('./photo-restoration.css')]),
+      const {mountHub}=await Promise.race([
+        import('./hub.js'),
         new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('map timeout')),10000);})
       ]);
       if(ticket!==epoch)return;
       controller=mountHub(wrap.querySelector('#hub-map'),state,id=>navigate(`s${id}a`),save,{encounterTone:(kind,n)=>sound(mapCues[kind==='victory'&&rewardCardPending()?'exit':kind]?.(n)??'click'),encounterSay:villainSay,encounterHold:rewardCardPending,encounterSave:(before,patch)=>awardRewardCards(before,patch,()=>state.mapHits,()=>state.route==='hub',()=>villainLine(voice.playing)),cue:name=>sound(name),footstep:()=>audioPlayer.step('map'),footstepStop:()=>audioPlayer.stopStep()});
-      // 지도 왼쪽 아래 도구 줄(.hub-dock)에 메달 하나씩으로 들어간다.
-      const dock=wrap.querySelector('.hub-dock')??wrap;
-      if(state.completed.length||state.settings.unlockAll)cleanupExpedition=mountExpedition(dock,state,save,navigate,sound);
-      mountPhotoRestoration(dock,state,save,sound);
       status.remove();
     }catch{
       if(ticket!==epoch)return;

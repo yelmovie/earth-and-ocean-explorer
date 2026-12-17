@@ -13,8 +13,6 @@ import { canAccess } from './state.js';
 import { separateHubLabel, hubMap, hubDoors, hubResidents, hubPointBehind, hubViewZoom, hubCoverScale, clampHubZoom, clampHubView, hubScreenToWorld, anchorHubView, glideHubView, hubSegments, hubDistance, nearestHubRoad, canStandInHub, moveHubPoint, findHubPath, createHubInput } from './hub-world.js';
 
 const seenCompleted = new WeakMap();
-// 조사선 버튼(이동 모습만 바꾼다). 앱을 연 동안만 기억한다.
-let boatMode=true;
 // Keep the decoded map for return visits and load it on the first map entry.
 const background=new Image();background.decoding='async';
 const rect=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);};
@@ -119,16 +117,15 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   let boat={...berth(firstDock),dock:firstDock,route:[],facing:1,moving:false},aboard=false;
   let tideGoal=null,tideShown='',tideDrawn=-1,yieldAt=0;
   const splashes=[];let dipAt=-Infinity;preloadMapArt();
-  const tideButton=wrap.querySelector('[data-hub-tide]'),boatButton=wrap.querySelector('[data-hub-boat]'),tideLabEl=wrap.querySelector('[data-tide-lab]');
+  const tideButton=wrap.querySelector('[data-hub-tide]'),tideLabEl=wrap.querySelector('[data-tide-lab]');
   let labKey='';const labOpen=()=>!!tideLabEl&&!tideLabEl.hidden;
-  boatButton?.setAttribute('aria-pressed',String(boatMode));
   let path=[],target=null,raf=0,previous=0,stopped=false,facing=1,entered=false,manualIntent=false,arrivalTimer=0;
   // Footsteps sound every 300 ms while Buri actually moves (held key, pad or a guided walk) and stop with him.
   let stepAt=-Infinity;
   const quietSteps=()=>{if(stepAt>-Infinity){stepAt=-Infinity;footstepStop?.();}};
   let width=960,height=540,scale=1,zoom=1,view={x:480,y:270},camera={x:0,y:0},lastView=null,guideOpen=false;
   // Dragging frees the camera; walking again hands it back to Buri.
-  const touches=new Map(),controls='.hub-tide,.hub-tide-lab,.hub-dock,.hub-next-stack,.photo-restoration,.expedition-launch,.hub-art-status,.hub-companion,.hub-resident';
+  const touches=new Map(),controls='.hub-tide,.hub-tide-lab,.hub-next-stack,.hub-art-status,.hub-companion,.hub-resident';
   let hand=false,free=null,beforeOverview=null,grab=null,pinch=null,glide=null,dragged=false,overview=false,wasMoving=false,guide=[],guideAt=0;
   const handButton=document.querySelector('[data-hub-hand]'),overviewButton=document.querySelector('[data-hub-overview]');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -186,7 +183,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     if(!enabled(i)){message(`먼저 ${chapters[i-1]?.title??chapters[0].title}의 조사를 마쳐 주세요.`);return;}
     resumeFollow();canvas.focus({preventScroll:true});
     if(reduced||hubDistance(pos,hubDoors[i])<11){enter(i);return;}
-    const voyage=boatMode?planVoyage(pos,i,findHubPath,tideFraction(tidePhase)):null;
+    const voyage=planVoyage(pos,i,findHubPath,tideFraction(tidePhase));
     path=voyage?voyage.path:findHubPath(pos,hubDoors[i]);
     if(voyage&&boat.dock!==voyage.origin){boat.route=[{x:boat.x,y:boat.y},...laneRoute(nearestLane(boat),nearestLane(voyage.path.find(p=>p.board)))];boat.dock=voyage.origin;}
     if(!path.length){message('길을 찾지 못했어요. 길 위에서 다시 눌러 주세요.');return;}
@@ -256,7 +253,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     const now=performance.now();if(now-yieldAt<110)return;yieldAt=now;
     const box=el=>{if(!el||el.hidden)return null;const b=el.getBoundingClientRect();return b.width&&b.height?b:null;};
     const hit=(a,b,pad=4)=>a.left<b.right+pad&&a.right+pad>b.left&&a.top<b.bottom+pad&&a.bottom+pad>b.top;
-    const strong=[...wrap.querySelectorAll('.map-encounter-say:not([hidden]),.map-encounter-clear:not([hidden]),.map-encounter-foe:not([hidden]) .map-encounter-meter,.map-encounter-foe:not([hidden]) .map-encounter-body,.photo-restoration[open] .photo-work')].map(box).filter(Boolean);
+    const strong=[...wrap.querySelectorAll('.map-encounter-say:not([hidden]),.map-encounter-clear:not([hidden]),.map-encounter-foe:not([hidden]) .map-encounter-meter,.map-encounter-foe:not([hidden]) .map-encounter-body')].map(box).filter(Boolean);
     // The open tide panel hides place labels and chat icons beneath it, but never its own dial.
     const shown=[],labBox=box(tideLabEl),over=labBox?[...strong,labBox]:strong;
     for(const label of labels){const b=box(label),off=!!b&&over.some(s=>hit(b,s));label.classList.toggle('is-yielding',off);if(b&&!off&&!label.classList.contains('is-offscreen'))shown.push(b);}
@@ -286,7 +283,8 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     if(aboard){boat.x=pos.x;boat.y=pos.y;boat.facing=facing;boat.moving=moving;}
     else if(!blocked&&boat.route.length){const p=boat.route[0],d=hubDistance(boat,p),step=dt*SAIL_SPEED;if(d<=step){boat.x=p.x;boat.y=p.y;boat.route.shift();}else{if(Math.abs(p.x-boat.x)>.05)boat.facing=Math.sign(p.x-boat.x);boat.x+=(p.x-boat.x)/d*step;boat.y+=(p.y-boat.y)/d*step;}boat.moving=true;}
     else{boat.moving=false;if(!blocked&&boat.dock>=0&&docks[boat.dock].low){const home=berth(boat.dock);if(hubDistance(boat,home)>3)boat.route=[{x:boat.x,y:boat.y},...laneRoute(nearestLane(boat),nearestLane(home))];}}
-    if(manualIntent&&moving&&!path.length){const i=hubDoors.findIndex(door=>hubDistance(pos,door)<11);if(i>=0){enter(i);if(entered)return;}}
+    // A won card is about to show (map-reward-cards.js): stay on the map until it has, so it is not missed.
+    if(manualIntent&&moving&&!path.length&&!rewardCardPending()){const i=hubDoors.findIndex(door=>hubDistance(pos,door)<11);if(i>=0){enter(i);if(entered)return;}}
     if(moving&&!blocked&&!aboard){if(t-stepAt>=300){stepAt=t;footstep?.();}}else quietSteps();
     // Follow the recorded footsteps, so the helper turns at the same bends and
     // never cuts across a cliff to catch up with the player.
@@ -314,7 +312,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     const festive=ownedRewardCards(s.mapHits).every(Boolean)&&!rewardCardPending();if(festive)drawBunting(c,t,reduced);drawDockPosts(c);
     const elapsed=t-startedAt,revealing=!reduced&&elapsed<1800;
     if(target!==null&&path.length){drawRoute(c,[pos,...path],t,reduced);if(!next||target!==next.id-1)drawPin(c,hubDoors[target],t,reduced);}
-    else if(next&&enabled(next.id-1)&&!(revealing&&newlyCompleted.length)){if(t-guideAt>350){guideAt=t;guide=(boatMode&&!midVoyage(pos,path)&&planVoyage(pos,next.id-1,findHubPath,tideFraction(tidePhase))?.path)||findHubPath(pos,hubDoors[next.id-1]);}drawRoute(c,guide,t,reduced);}
+    else if(next&&enabled(next.id-1)&&!(revealing&&newlyCompleted.length)){if(t-guideAt>350){guideAt=t;guide=(!midVoyage(pos,path)&&planVoyage(pos,next.id-1,findHubPath,tideFraction(tidePhase))?.path)||findHubPath(pos,hubDoors[next.id-1]);}drawRoute(c,guide,t,reduced);}
     const reaction=encounters.update({hero:pos,ally:friend,project:worldToScreen,scale});
     const ordered=hubDoors.map((door,index)=>({y:door.buildingY+32,draw:()=>{
       const sprite=facilities[index],done=s.completed.includes(index+1);
@@ -341,7 +339,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     if(newlyCompleted.length&&!reduced&&elapsed<3600)for(const id of newlyCompleted){const door=hubDoors[id-1],k=elapsed/3600;for(let i=0;i<5;i++){const a=i/5*Math.PI*2+k*2,r=14+Math.min(1,k*3)*22;stamp(c,'fx-sparkle',door.x+Math.cos(a)*r,door.y-34+Math.sin(a)*r*.55-k*10,12,{alpha:1-k,anchorY:.5,scale:.6+Math.sin(k*Math.PI)*.7});}}
     overlays();
   }
-  const keydown=e=>{if(e.defaultPrevented||paused()||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,select,textarea,[contenteditable]:not([contenteditable="false"])'))return;if(input.press(e.key,e.code)){e.preventDefault();guideOpen=false;if(!e.repeat)nudge();}else if((e.code==='Enter'||e.code==='Space')&&e.target===canvas){e.preventDefault();const i=hubDoors.findIndex(door=>hubDistance(pos,door)<35);if(i>=0)enter(i);else message('건물 이름을 누르면 부리와 수달 모아가 함께 걸어가요.');}};
+  const keydown=e=>{if(e.defaultPrevented||paused()||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,select,textarea,[contenteditable]:not([contenteditable="false"])'))return;if(input.press(e.key,e.code)){e.preventDefault();guideOpen=false;if(!e.repeat)nudge();}else if((e.code==='Enter'||e.code==='Space')&&e.target===canvas){e.preventDefault();if(rewardCardPending())return;const i=hubDoors.findIndex(door=>hubDistance(pos,door)<35);if(i>=0)enter(i);else message('건물 이름을 누르면 부리와 수달 모아가 함께 걸어가요.');}};
   const suspend=()=>{clearInput();cancelTravel();cancelGesture();glide=null;};
   listen(window,'keydown',keydown);listen(window,'keyup',e=>input.release(e.key,e.code));listen(window,'blur',suspend);listen(document,'visibilitychange',suspend);
   const local=e=>{const box=canvas.getBoundingClientRect();return{x:e.clientX-box.left,y:e.clientY-box.top};};
@@ -415,7 +413,6 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   });
   // 6(18:00)은 다시 물이 가장 낮은 때다. 한 바퀴 넘겨 06:00의 밀물로 읽히지 않게 바로 앞에서 멈춘다.
   listen(tideLabEl,'input',e=>{if(!e.target.matches('[data-tide-move]')||target!==null||midVoyage(pos,path))return;tideGoal=null;tidePhase=Math.min(+e.target.value,5.99);syncTide();syncLab();});
-  listen(boatButton,'click',()=>{boatMode=!boatMode;boatButton.setAttribute('aria-pressed',String(boatMode));guideAt=0;});
   listen(companion,'click',()=>{cancelTravel();guideOpen=true;message(next?'건물이나 오른쪽 아래 버튼을 누르면 함께 걸어가요.':'최종 보고서에서 우리가 찾은 기록을 연결해요.',true);});
   const modalObserver=new MutationObserver(()=>{if(artReady()&&paused()){clearInput();cancelTravel();}});modalObserver.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','inert']});
   const observer=new ResizeObserver(size);observer.observe(wrap);size();raf=requestAnimationFrame(render);

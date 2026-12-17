@@ -88,9 +88,6 @@ export function hub(s) {
         <p data-tide-now role="status"></p>
         <button type="button" class="tide-lab-close" data-tide-close>닫기</button>
       </section>
-      <div class="hub-dock" role="group" aria-label="지도 도구">
-        <button type="button" class="hub-medal" data-hub-boat aria-pressed="true" aria-label="조사선 타고 이동하기" title="조사선 타고 이동하기">${art('btn-boat')}</button>
-      </div>
       <div class="hub-next-stack">
         <div class="hub-view-tools" role="group" aria-label="지도 보기 도구">
           <button type="button" class="icon-button" data-hub-hand aria-pressed="false" aria-label="손으로 지도 움직이기" title="손으로 지도 움직이기">${icon('hand')}</button>

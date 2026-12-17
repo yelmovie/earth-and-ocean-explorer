@@ -11,7 +11,7 @@ function layoutSpeech(host, entries){
  const sx=bounds.width/w,sy=bounds.height/h;
  const rect=r=>({l:(r.left-bounds.left)/sx,t:(r.top-bounds.top)/sy,r:(r.right-bounds.left)/sx,b:(r.bottom-bounds.top)/sy});
  const occupied=[];
- const selectors='button,a[href],.map-encounter-body,.map-encounter-prop,.map-encounter-meter,.villain-line,.village-sprite,.map-walker,.expedition-player,.expedition-companion,[data-map-resident],[data-hub-resident],.npc-bubble,.companion-bubble,.photo-restoration,[role="status"],.map-resident,.world-pin,.map-label,.map-node,.building-label,.map-encounter-reaction';
+ const selectors='button,a[href],.map-encounter-body,.map-encounter-prop,.map-encounter-meter,.villain-line,.village-sprite,.map-walker,[data-map-resident],[data-hub-resident],.npc-bubble,.companion-bubble,[role="status"],.map-resident,.world-pin,.map-label,.map-node,.building-label,.map-encounter-reaction';
  for(const part of host.ownerDocument.querySelectorAll(selectors)){
   if(visible.some(({el})=>el===part||part.contains(el))||part.closest('[hidden],[aria-hidden="true"][inert]'))continue;
   const box=part.getBoundingClientRect();
@@ -90,7 +90,7 @@ export function mountMapEncounters({
   live.className='map-encounter-sr';live.role='status';live.setAttribute('aria-live','polite');layer.append(live);
   const callback=doc.createElement('p');
   callback.className='map-encounter-clear';callback.hidden=true;callback.setAttribute('role','status');layer.append(callback);
-  let clearReady=null,clearUntil=0,clearId=null,lastSpeechLayout=-Infinity,launchBox=null;
+  let clearReady=null,clearUntil=0,clearId=null,lastSpeechLayout=-Infinity;
   const attack=doc.createElement('button');
   attack.type='button';attack.className='map-encounter-attack';attack.hidden=true;
   attack.setAttribute('aria-keyshortcuts','J Space');
@@ -204,14 +204,6 @@ export function mountMapEncounters({
       const {el,actor}=foe;
       el.style.transform=`translate(${point.x.toFixed(1)}px,${point.y.toFixed(1)}px)`;
       el.style.setProperty('--encounter-size',size.toFixed(1)+'px');
-      // Nudge the hit meter off the expedition button by the shortest move: up, right or left (size and text unchanged).
-      const mw=foe.meterW??0,mb=point.y-size+1,ml=point.x-mw/2,box=launchBox;
-      let nudge='';
-      if(box&&mw&&ml+mw>box.l-4&&ml<box.r+4&&mb>box.t-4&&mb-(foe.meterH??0)<box.b){
-        const up=mb-box.t+6,right=box.r+6-ml,left=ml+mw-box.l+6,move=Math.ceil(Math.min(up,right,left));
-        nudge=move===Math.ceil(up)?`0 ${-move}px`:move===Math.ceil(right)?`${move}px 0`:`${-move}px 0`;
-      }
-      if(nudge!==(foe.meterNudge??'')){foe.meterNudge=nudge;foe.meter.style.translate=nudge;}
       const d=distance(hero,foe.point);
       if(!stop&&foe.hits<HITS&&point.x>=0&&point.x<=width&&point.y>=0&&point.y<=height&&d<=reach&&d<best){nearest=foe;best=d;}
       if(now>=foe.poseUntil){
@@ -286,9 +278,6 @@ export function mountMapEncounters({
     if(attack.hidden&&hasFocus){host.querySelector('canvas,[tabindex="0"]')?.focus({preventScroll:true});}
     if(now-lastSpeechLayout>=110){
       lastSpeechLayout=now;
-      const launch=doc.querySelector('.expedition-launch');
-      if(launch&&!launch.hidden&&launch.offsetParent){const b=host.getBoundingClientRect(),q=launch.getBoundingClientRect(),sx=b.width/host.clientWidth||1,sy=b.height/host.clientHeight||1;launchBox={l:(q.left-b.left)/sx,r:(q.right-b.left)/sx,t:(q.top-b.top)/sy,b:(q.bottom-b.top)/sy};}else launchBox=null;
-      for(const foe of foes)if(!foe.el.hidden){foe.meterW=foe.meter.offsetWidth;foe.meterH=foe.meter.offsetHeight;}
       layoutSpeech(host,[{el:callback},...foes.map(foe=>({el:foe.bubble,anchor:foe.actor}))]);
     }
     return {hero:output('hero',now),ally:output('ally',now)};

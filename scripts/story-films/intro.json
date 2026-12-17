@@ -62,10 +62,10 @@
    "text": "어서 와요! [길]은 내가 안내할게요."
   },
   {
-   "file": "../../assets/generated/20261121-story/voice/film-intro-6.mp3",
+   "file": "../../assets/generated/20261121-story/voice/film-intro-6-cut.wav",
    "at": 20.7,
    "who": "짱이",
-   "text": "조사원, [네 도움]이 필요해. 우리랑 같이 가자!"
+   "text": "조사원, [도움]이 필요해. 우리랑 같이 가자!"
   }
  ],
  "crf": 28

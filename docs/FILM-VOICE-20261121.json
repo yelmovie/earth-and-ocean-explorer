@@ -100,15 +100,16 @@
    "at": 20.7,
    "speaker": "짱이",
    "voiceId": "FhznnhFhq61uh1kbvfw1",
-   "text": "조사원, 네 도움이 필요해. 우리랑 같이 가자!",
+   "text": "조사원, 도움이 필요해. 우리랑 같이 가자!",
    "prompt": "[excited, inviting] 조사원, 네 도움이 필요해. 우리랑 같이 가자!",
    "reuse": null,
    "requestId": "nmmracNmI8Nr8QMw553E",
    "model": "eleven_v4",
-   "asr": "조서원, 네. 도움이 필요해. 우리랑 같이 가자.",
-   "lufs": -17.18,
+   "asr": "조서원, 도움이 필요해. 우리랑 같이 가자.",
+   "lufs": -17.32,
    "peakDbtp": -1.83,
-   "sha256": "c8af5875ad7ad90e9e046ef85b608cb9256aa2ec0398c4c93a8f8c5673c4cb08"
+   "sha256": "9f6154fbb01127cb108b2304892d4e65096bb5b0e84a9bbd095d7ed111c6b3ff",
+   "edit": "2026-12-17 사용자 지시로 「네」를 잘라냄(새 녹음 아님). 원본 film-intro-6.mp3(sha256 c8af5875…, 3.84초)의 0.67~1.15초를 빼고 0.02초 겹쳐 이은 film-intro-6-cut.wav(3.30초). prompt는 처음 녹음할 때 보낸 문장 그대로"
   },
   {
    "key": "film-final-1",

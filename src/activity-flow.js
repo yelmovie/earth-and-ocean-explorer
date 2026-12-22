@@ -87,7 +87,7 @@ export function stageGuide(state) {
     return [`해를 ${at}까지 끌어요. ${name} 사진은 그때 찍어요.`,choice('time')];
   }
   if(route==='s4b') {
-    if(d.markers.length<2)return ['그림 위의 손잡이를 좌우로 끌어 기둥과 바위를 지나가 봐요.','.wipe-handle'];
+    if(d.markers.length<2)return ['손잡이를 끌어 기둥과 바위를 지나가 봐요.','.wipe-handle'];
     if(!d.direction)return ['A에서 B로 물 높이가 어떻게 변했는지 골라요.',choice('direction')];
     if(!d.flat&&!state.completed.includes(4))return ['A와 B에서 물 밖으로 드러난 갯벌의 넓이를 견줘 골라요.',choice('flat')];
     if(!d.concept)return ['관찰한 변화의 이름을 골라요.',choice('concept')];
@@ -99,7 +99,7 @@ export function stageGuide(state) {
   }
   if(route==='s5b') {
     if(!d.value)return ['보기를 골라요.',choice('value')];
-    if(!d.reason&&!state.completed.includes(5))return ['내 도감에서 갯벌을 지켜야 하는 근거 한 가지를 골라요.',choice('reason')];
+    if(!d.reason&&!state.completed.includes(5))return ['근거 하나를 골라요.',choice('reason')];
     if(!d.action)return ['',choice('action')];
   }
   return ['관찰 자료를 살펴보고 아직 고르지 않은 곳을 채워요.','.activity'];
@@ -210,7 +210,8 @@ export function mountActivityFlow(app,ctx) {
     const [text,target]=look?[hint?.textContent??'','.look-again']:playback.heating
       ?[playback.playing?'물의 변화를 관찰해요. 가열이 끝나면 결과를 골라요.':'잠시 멈췄어요. 가열판 다이얼을 다시 돌리면 이어져요.',playback.playing?'#experiment-visual':'[data-action="heat"]']
       :route==='s5a'&&app.querySelector('[data-action="trace-guess"]')?['가까이 본 흔적이에요. 누구의 흔적일지 예상해요.','.trace-guesses']
-      :app.querySelector('[data-action="predict"]')?['먼저 예상을 골라요.','.predict-choices']
+      // 예상 창의 물음이 이미 「예상해 봐」라고 말하므로 아래 말풍선은 비운다(2026-12-22 글 양 점검: 같은 안내는 한 곳에만).
+      :app.querySelector('[data-action="predict"]')?['','.predict-choices']
       :stageGuide(state);
     if(hint)hint.textContent=message||text;
     const advance=app.querySelector('.mission-footer > .primary');

@@ -8,7 +8,7 @@ import { icon } from './icons.js';
 import { shuffled } from './shuffle.js';
 import { challenges, CHAPTER_TASKS } from './challenge-data.js';
 import { chapters, sites, terrains, creatures, finalCases, asset, tideHeight, timeLabel, AREA_GRID } from './data.js';
-import { aReady, canAccess, allLinked, tideIntervalDirection, earthProgress } from './state.js';
+import { aReady, canAccess, allLinked, tideIntervalDirection, earthProgress, areaReasonRight } from './state.js';
 import { achievementPanel } from './achievement.js';
 import { specimen } from './specimens.js';
 import { illustration } from './illustrations.js';
@@ -136,8 +136,9 @@ function stageScreen(s,n,step,practice,review) {
   // 5장 비교 막 찍기 막기(12-12 오후): 「설명 확인」이 틀리면 보기가 잠기고, 「살펴보고 다시 고르기」를 눌러야 새 순서로 다시 열린다(review.flatLock·flatLooks, 저장 안 함).
   // 근거 한 가지(2026-12-22): 「갯벌은 어떤 곳일까?」를 고르면 내 도감의 관찰 가운데 지켜야 하는 근거 하나를 남긴다(세 가지 모두 근거가 된다).
   // 남긴 근거는 약속 위에 쪽지로 남고, 누르면 다시 고른다. 12-22 이전에 완료한 장을 다시 볼 때는 묻지 않는다.
+  // 도감 카드는 그림과 이름만 둔다(2026-12-22 글 양 점검). 생김새 글은 「1. 관찰」과 기록 보기에 있고, 이 화면의 세 물음에는 쓰지 않는다.
   const lock=!!review.flatLock,k=review.flatLooks??0,mine=creatures.find(c=>c.id===d.reason)?.evidence;
-  return `<div class="work-panel${lock?' is-locked':''}"><h2>내 도감</h2><div class="creature-cards">${creatures.map(c=>`<article><span class="creature-icon">${specimen(c.id)}</span><div><b>${c.name}</b><p>${esc(d.features[c.id]||c.feature)}</p></div></article>`).join('')}</div><h3 class="flat-ask">갯벌은 어떤 곳일까?</h3>${choose('value',turned([['empty','갯벌은 비어 있는 땅이야'],['habitat','갯벌은 다양한 생물이 살아가는 곳이야']],k),d.value,lock)}</div><aside class="work-panel${lock?' is-locked':''}">${!d.value?'':!mine&&!s.completed.includes(5)?`<h2>지켜야 하는 근거 한 가지는?</h2>${choose('reason',creatures.map(c=>[c.id,c.evidence]),d.reason,lock)}`:`${mine?`<div class="choices flat-reason"><button class="choice selected" data-action="choose" data-field="reason" data-value="" aria-label="내가 남긴 근거: ${esc(mine)}. 눌러서 다시 고르기"${lock?' disabled':''}><span class="choice-dot"></span><span><small>내가 남긴 근거</small>${esc(mine)}</span></button></div>`:''}<h2>지킬 약속은?</h2>${choose('action',turned([['collect','보이는 생물을 모두 잡아 와'],['observe','구멍을 파헤치지 않고 관찰하고 쓰레기는 되가져가'],['pave','생물이 살기 좋도록 갯벌을 바닥재로 덮어']],k),d.action,lock)}`}${lock?btn(icon('search')+'살펴보고 다시 고르기','flat-look','','look-again next-target'):note('네가 찾은 생물과 특징이 최종 보호 제안의 근거가 될 거야.')}</aside>`;
+  return `<div class="work-panel${lock?' is-locked':''}"><h2>내 도감</h2><div class="creature-cards">${creatures.map(c=>`<article><span class="creature-icon">${specimen(c.id)}</span><div><b>${c.name}</b></div></article>`).join('')}</div><h3 class="flat-ask">갯벌은 어떤 곳일까?</h3>${choose('value',turned([['empty','갯벌은 비어 있는 땅이야'],['habitat','갯벌은 다양한 생물이 살아가는 곳이야']],k),d.value,lock)}</div><aside class="work-panel${lock?' is-locked':''}">${!d.value?'':!mine&&!s.completed.includes(5)?`<h2>지켜야 하는 근거 한 가지는?</h2>${choose('reason',creatures.map(c=>[c.id,c.evidence]),d.reason,lock)}`:`${mine?`<div class="choices flat-reason"><button class="choice selected" data-action="choose" data-field="reason" data-value="" aria-label="내가 남긴 근거: ${esc(mine)}. 눌러서 다시 고르기"${lock?' disabled':''}><span class="choice-dot"></span><span><small>내가 남긴 근거</small>${esc(mine)}</span></button></div>`:''}<h2>지킬 약속은?</h2>${choose('action',turned([['collect','보이는 생물을 모두 잡아 와'],['observe','구멍을 파헤치지 않고 관찰하고 쓰레기는 되가져가'],['pave','생물이 살기 좋도록 갯벌을 바닥재로 덮어']],k),d.action,lock)}`}${lock?btn(icon('search')+'살펴보고 다시 고르기','flat-look','','look-again next-target'):note('네가 찾은 생물과 특징이 최종 보호 제안의 근거가 될 거야.')}</aside>`;
 }
 function earthObservation(d) {
   const observed=earthProgress(d);
@@ -180,10 +181,12 @@ function areaCompare(d,review) {
   const wide=d.conclusion==='land'?'육지':'바다',other=wide==='바다'?'육지':'바다';
   const reasons=[['tally',`넓이가 같은 칸으로 세면 ${wide} 칸이 더 많아서`],['bigger',`${wide} 칸 하나가 ${other} 칸 하나보다 커서`],['spots','지구본에서 누른 몇 곳만 봐도 알 수 있어서']];
   const said=d.conclusion&&reasons.find(([id])=>id===d.areaReason)?.[1];
+  // 맞는 설명까지 마치면 칠하기 지시와 「칸 넓이는 같아요」 줄을 거둔다: 「내 설명」이 같은 말을 한다(2026-12-22 글 양 점검).
+  const explained=said&&!reveal&&d.conclusion==='sea'&&areaReasonRight(d);
   const step=(n,field,title,options)=>`<details class="question-step${fixedField.has(field)?' reveal':''}"${reveal?'':' name="area-result"'} ${reveal||(field==='conclusion'?!d.conclusion:d.conclusion&&!said)?'open':''}><summary><span class="area-step" aria-hidden="true">${n}</span>${title} ${d[field]?'<i class="step-picked" aria-hidden="true"></i>':''}</summary>${choose(field,options,d[field])}</details>`;
   return `<div class="work-panel area-paint${reveal?' revealing':''}">
-    <h2><span class="area-step" aria-hidden="true">1</span>육지가 절반보다 많은 칸 칠하기</h2>
-    <p class="area-rule">칸 ${total}개의 실제 넓이는 모두 같아요.</p>
+    <h2><span class="area-step" aria-hidden="true">1</span>${explained?'내가 칠한 지도':'육지가 절반보다 많은 칸 칠하기'}</h2>
+    ${explained?'':`<p class="area-rule">칸 ${total}개의 실제 넓이는 모두 같아요.</p>`}
     <figure class="area-map-box"><div class="area-map"><img src="${illustration('area-world-map')}" alt="넓이가 같은 칸으로 나눈 세계 지도" decoding="async" draggable="false"><div class="area-grid" role="group" aria-label="넓이가 같은 칸 ${total}개" style="--cols:${AREA_GRID.cols};--rows:${AREA_GRID.rows}">${cells}</div></div></figure>
     <div class="area-halves" role="group" aria-label="지도에서 볼 쪽"><button type="button" class="area-half" data-area-half="w" aria-pressed="true">◀ 왼쪽 지도</button><button type="button" class="area-half" data-area-half="e" aria-pressed="false">오른쪽 지도 ▶</button></div>
   </div><aside class="work-panel area-count${reveal?' revealing':''}">

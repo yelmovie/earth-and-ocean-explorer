@@ -100,6 +100,8 @@ function speak(ids,{replayHost}={}){const list=[].concat(ids).filter(hasVoice);i
 // 그 뒤 지도에 처음 보이는 새 열림만 한 번 알린다(새로고침·재방문 땐 기준이 다시 잡혀 울리지 않는다). 교사 전체 해금은 알리지 않는다.
 const openPlaces=s=>[...chapters.filter(c=>canAccess(s,`s${c.id}a`)).map(c=>`s${c.id}`),...(canAccess(s,'report')?['report']:[])];
 let announcedPlaces=new Set(openPlaces(state));
+// 장소 열림 소리(딸깍 0.26초 + 0.12초 뒤 반짝 1.2초)가 끝난 뒤에 지도 목표 대사를 시작한다(2026-12-22 소리 검사: 0.3초 뒤 시작해 반짝과 1초 겹쳤다).
+const OPEN_CUE_MS=1350;
 function newlyOpenedPlaces(){const open=openPlaces(state),fresh=state.settings.unlockAll?[]:open.filter(id=>!announcedPlaces.has(id));announcedPlaces=new Set(open);return fresh;}
 // 화면 첫 대사(홈 타이틀·지도 목표·엔딩)는 브라우저가 첫 입력 전 재생을 막으니(새로고침 직후 포함), 시도하지 않고 미뤄 두었다가
 // 첫 입력 뒤 같은 화면에 그대로 있으면 한 번 읽는다(그 입력이 화면을 바꿨거나 대화창·다른 대사가 나오면 읽지 않는다).
@@ -222,7 +224,7 @@ async function render(){
   syncLinkGuidance();
   document.querySelector('h1')?.setAttribute('tabindex','-1');
   if(focusSelector)document.querySelector(focusSelector)?.focus({preventScroll:true});
-  if(r!==voiceRoute){voiceRoute=r;const next=chapters.find(c=>!state.completed.includes(c.id));const entry=r==='home'?['title-bubble']:r==='hub'?(state.completed.length?(next?[`goal-${next.id}`]:[]):['hub-first','goal-1']):r==='ending'&&!state.settings.unlockAll&&allLinked(state)?['ending-jjang']:[];if(!userActed){pendingEntry=entry.length?{route:r,ids:[...entry]}:null;entry.length=0;}else pendingEntry=null;const opened=r==='hub'&&newlyOpenedPlaces().length>0;if(opened)audioPlayer.opened();if(entry.length){if(opened)setTimeout(()=>{if(state.route===r)speak(entry);},300);else speak(entry);}}
+  if(r!==voiceRoute){voiceRoute=r;const next=chapters.find(c=>!state.completed.includes(c.id));const entry=r==='home'?['title-bubble']:r==='hub'?(state.completed.length?(next?[`goal-${next.id}`]:[]):['hub-first','goal-1']):r==='ending'&&!state.settings.unlockAll&&allLinked(state)?['ending-jjang']:[];if(!userActed){pendingEntry=entry.length?{route:r,ids:[...entry]}:null;entry.length=0;}else pendingEntry=null;const opened=r==='hub'&&newlyOpenedPlaces().length>0;if(opened)audioPlayer.opened();if(entry.length){if(opened)setTimeout(()=>{if(state.route===r&&!voice.playing&&!document.querySelector('dialog[open]'))speak(entry);},OPEN_CUE_MS);else speak(entry);}}
   if(r==='hub'){
     const wrap=app.querySelector('.map-wrap'),next=chapters.find(c=>!state.completed.includes(c.id)&&canAccess(state,`s${c.id}a`));
     const status=document.createElement('section');status.className='hub-load-status';status.setAttribute('role','status');
@@ -439,7 +441,7 @@ function storyBefore(button,value){
   return null;
 }
 // 영상 소리 트랙은 대사뿐이다: 목소리가 꺼져 있으면 음소거(자막은 영상 안에 남음).
-// 영상이 열려 있는 동안 인트로는 메인 테마, 파이널은 파이널 곡이 대사 아래로 깔린다(2026-12-16 사용자 지시, audio.js STORY_DUCK). 닫으면 그 화면의 곡을 0.25초에 걸쳐 다시 올린다.
+// 영상이 열려 있는 동안 인트로는 메인 테마, 파이널은 파이널 곡이 대사 아래로 깔린다(2026-12-16 사용자 지시, audio.js DUCK). 닫으면 그 화면의 곡을 0.25초에 걸쳐 다시 올린다.
 function playStory(kind,{closeLabel,onDone,focus}={}){
   const audible=voiceOn();
   const opened=()=>{voice.stop();audioPlayer.video(true);audioPlayer.music(kind==='finale'?'final':'main');if(state.storyVideos&&!state.storyVideos[kind]){state.storyVideos[kind]=true;save();}};

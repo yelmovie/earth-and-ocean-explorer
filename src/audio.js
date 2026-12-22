@@ -91,8 +91,10 @@ export function createAudio(getSettings) {
   const battlePlaying=()=>[...battle].some(player=>!player.paused&&!player.ended);
   // 9~16번 통일 기준(_shared/AUDIO-MIX-STANDARD-20261205.md, earshot): 대사 -13.7 LUFS에 대해 배경음은 평소 7.6 LU, 대사 중 9.0 LU 작게.
   // 파이널 곡 파일이 메인보다 0.9 LU 작아 x1.1로 맞춘다. 크기는 0.25초에 걸쳐 바꾼다.
-  // 인트로·파이널 이야기 영상(대사 -15.8 LUFS, 영상 음량 1) 중에는 멈추지 않고 x0.67로 깐다(2026-12-16 사용자 지시): 메인 -24.8, 파이널 -24.9 LUFS로 대사보다 9 LU 작다.
-  const TRACK_GAIN={main:1,final:1.1},DUCK=.85,STORY_DUCK=.67,GLIDE_MS=250;
+  // 인트로·파이널 이야기 영상 중에는 멈추지 않고 대사 때와 같은 x0.85로 깐다(2026-12-16 사용자 지시, 12-22 다시 잼).
+  // 영상 대사는 story-video.js가 x0.87로 틀어 -14.0 LUFS, 그 구간 배경음은 메인 -22.3, 파이널 -22.5 LUFS로 대사보다 8.3~8.6 LU 작다(기준 8~10).
+  // 12-16의 x0.67은 영상 대사를 한쪽 채널 값(-15.8)으로 잡은 계산이라 실제로는 11.6~11.9 LU 작게 깔렸다.
+  const TRACK_GAIN={main:1,final:1.1},DUCK=.85,GLIDE_MS=250;
   function glide(player,target,ms=GLIDE_MS){
     clearInterval(player.glideTimer);player.glideTimer=0;
     if(ms<=0||Math.abs(getLevel(player)-target)<.003){setLevel(player,target);if(player.stopAfter){player.stopAfter=false;player.pause();}return;}
@@ -115,8 +117,8 @@ export function createAudio(getSettings) {
     const player=track(name);
     const fade=fadeFrom?Math.min(1,(now-fadeFrom)/900):1;
     if(fade>=1)fadeFrom=0;else{clearTimeout(fadeTimer);fadeTimer=setTimeout(syncMusic,60);}
-    // 대사·대화 창 동안은 x0.85로 줄인다(멈추지 않음).
-    const target=Math.min(1,volume()*.8*TRACK_GAIN[name]*level*fade*(videoOn?STORY_DUCK:videoQuiet||voiceDuck?DUCK:1));
+    // 대사·대화 창·이야기 영상 동안은 x0.85로 줄인다(멈추지 않음).
+    const target=Math.min(1,volume()*.8*TRACK_GAIN[name]*level*fade*(videoOn||videoQuiet||voiceDuck?DUCK:1));
     player.stopAfter=false;
     if(player.paused){setLevel(player,fadeFrom?target:0);player.play().catch(()=>{});}
     glide(player,target,fadeFrom?0:GLIDE_MS);

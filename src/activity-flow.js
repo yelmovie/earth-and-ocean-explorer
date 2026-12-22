@@ -30,8 +30,10 @@ export function activityReady(state) {
   if(n===1)return (d.cells.length>0||d.conclusion==='global')&&Boolean(d.conclusion)&&(Boolean(d.areaReason)||state.completed.includes(1));
   if(n===2)return d.heated&&d.seenBefore&&d.seenAfter&&Boolean(d.residue&&d.reason);
   if(n===3)return terrains.every(t=>d.pins[t.id]&&d.features[t.id])&&Boolean(d.compare);
-  if(n===4)return d.markers.includes('pole')&&d.markers.includes('rock')&&Boolean(d.direction&&d.concept);
-  return Boolean(d.value&&d.action);
+  // 12-22에 생긴 물음(4장 드러난 갯벌, 5장 근거 한 가지)은 그 전에 완료한 장을 다시 볼 때는 비어 있어도 된다.
+  const done=state.completed.includes(n);
+  if(n===4)return d.markers.includes('pole')&&d.markers.includes('rock')&&Boolean(d.direction&&d.concept)&&(Boolean(d.flat)||done);
+  return Boolean(d.value&&d.action)&&(Boolean(d.reason)||done);
 }
 
 function observedKinds(d) {
@@ -54,7 +56,7 @@ export function stageGuide(state) {
   if(route==='s1b') {
     if(!d.cells.length&&d.conclusion!=='global')return ['① 지도 칸을 누르거나 손가락으로 문질러 칠해요.','.area-grid'];
     if(!d.conclusion)return ['② 칠한 칸과 남은 칸을 세어 보고, 어느 쪽이 더 넓은지 골라요.',choice('conclusion')];
-    if(!d.areaReason)return ['③ 바다 칸과 육지 칸을 견줘 몇 배쯤인지 골라요.',choice('areaReason')];
+    if(!d.areaReason)return ['③ 그렇게 말할 수 있는 근거를 골라요.',choice('areaReason')];
   }
   if(route==='s2a') {
     if(d.fresh!==d.sea)return ['그릇 속 물을 위아래로 끌어 두 물의 양을 같게 맞춰요.',choice('sea')];
@@ -87,6 +89,7 @@ export function stageGuide(state) {
   if(route==='s4b') {
     if(d.markers.length<2)return ['그림 위의 손잡이를 좌우로 끌어 기둥과 바위를 지나가 봐요.','.wipe-handle'];
     if(!d.direction)return ['A에서 B로 물 높이가 어떻게 변했는지 골라요.',choice('direction')];
+    if(!d.flat&&!state.completed.includes(4))return ['A와 B에서 물 밖으로 드러난 갯벌의 넓이를 견줘 골라요.',choice('flat')];
     if(!d.concept)return ['관찰한 변화의 이름을 골라요.',choice('concept')];
   }
   if(route==='s5a') {
@@ -96,6 +99,7 @@ export function stageGuide(state) {
   }
   if(route==='s5b') {
     if(!d.value)return ['보기를 골라요.',choice('value')];
+    if(!d.reason&&!state.completed.includes(5))return ['내 도감에서 갯벌을 지켜야 하는 근거 한 가지를 골라요.',choice('reason')];
     if(!d.action)return ['',choice('action')];
   }
   return ['관찰 자료를 살펴보고 아직 고르지 않은 곳을 채워요.','.activity'];
@@ -104,25 +108,44 @@ export function stageGuide(state) {
 // 틀렸을 때의 도움(2026-12-01): 틀린 횟수에 따라 다시 볼 곳 → 견줄 단서 → 절반 함께 풀기. 정답은 말하지 않는다.
 // 비교를 맞게 마치고 도전으로 넘어갈 때, 방금 본 증거를 한 문장으로 되짚는다(2026-12-01).
 export function stageRecap(state,n){
-  const d=state.drafts[n],mine=predicted[n]?`내 예상은 「${predicted[n]}」였어. `:'';
+  const d=state.drafts[n],said=predictionRecall(state,n),mine=said?`내 예상은 「${said.text}」였어. `:'';
   return mine+recapLine(state,d,n);
 }
 // 해 보기 전에 예상 고르기(120점 L1, 2026-12-01): 1·3·4장 첫 조작 전에 한 번 묻고, 비교를 마칠 때 위 되짚기에 붙인다.
 // 5장 흔적 예상처럼 이번 방문 동안만 쓰고 저장하지 않는다(저장 형식 그대로). 무엇을 골라도 그대로 진행한다.
+// 4장(2026-12-22): 원인을 외우는 대신, A 사진을 찍은 뒤 B를 찍기 전에 물 높이와 드러난 갯벌을 차례로 예상한다.
+// 한 줄은 [열쇠, 물음(글 또는 d=>글), 보기, 물을 때, 이름표]. 열쇠의 첫 글자가 장 번호다.
+const awaitingB=d=>tideShotTarget(d).slot==='b'&&d.b===null;
 const PREDICT={
-  s1b:[1,'예상해 봐. 지구에서 더 넓은 쪽은?',[['sea','바다'],['land','육지'],['same','비슷해']],d=>!d.cells.length&&!d.conclusion],
-  s3a:[3,'예상해 봐. 바닷가 지형은 어떤 모습일까?',[['differ','곳마다 생김새가 달라'],['alike','모두 비슷해']],d=>!d.photos.length],
-  s4a:[4,'예상해 봐. 바닷가의 물 높이는?',[['change','높아졌다 낮아졌다 해'],['same','늘 같아']],d=>d.a===null&&d.b===null&&!d.time],
+  s1b:[['1','예상해 봐. 지구에서 더 넓은 쪽은?',[['sea','바다'],['land','육지'],['same','비슷해']],d=>!d.cells.length&&!d.conclusion]],
+  s3a:[['3','예상해 봐. 바닷가 지형은 어떤 모습일까?',[['differ','곳마다 생김새가 달라'],['alike','모두 비슷해']],d=>!d.photos.length]],
+  s4a:[
+    ['4h',d=>`예상해 봐. ${timeLabel(d.a)}에서 ${timeLabel(tideShotTarget(d).time)}가 되면 물 높이는?`,[['up','높아져'],['same','그대로야'],['down','낮아져']],awaitingB,'물 높이'],
+    ['4f','그러면 물 밖으로 드러난 갯벌은?',[['less','좁아져'],['same','그대로야'],['more','넓어져']],awaitingB,'드러난 갯벌'],
+  ],
 };
 const predicted={};
-export function predictAsk(state){const p=PREDICT[state.route];return p&&!predicted[p[0]]&&p[3](state.drafts[p[0]])?p:null;}
-export function setPrediction(state,value){const p=PREDICT[state.route],o=p?.[2].find(([id])=>id===value);if(!o)return false;predicted[p[0]]=o[1];return true;}
+export function predictAsk(state){
+  const d=state.drafts[state.route[1]],p=PREDICT[state.route]?.find(p=>!predicted[p[0]]&&p[3](d));
+  return p?[p[0],typeof p[1]==='function'?p[1](d):p[1],p[2]]:null;
+}
+// 연타(2026-12-22): 보기를 고르면 화면이 바뀌어 같은 자리에 다음 물음의 보기가 온다. 방금 고른 자리를 0.4초 안에 또 두드렸는지 본다(누른 시각만 견준다. 기다리는 타이머는 없다).
+export const sameSpotAgain=(last,now,x,y)=>now-last.t<400&&Math.hypot(x-last.x,y-last.y)<40;
+export function setPrediction(state,value){const p=predictAsk(state),o=p?.[2].find(([id])=>id===value);if(!o)return false;predicted[p[0]]={id:value,label:o[1]};return true;}
+// 이번 방문에 한 예상을 되짚는 글과, 4장에서는 관찰한 답과 같았는지(hits: 아직 답하지 않았으면 null). 예상이 없으면 null.
+export function predictionRecall(state,n){
+  const asks=Object.values(PREDICT).flat().filter(p=>p[0][0]===String(n)&&predicted[p[0]]);
+  if(!asks.length)return null;
+  const d=state.drafts[n],seen={'4h':d.direction,'4f':d.flat};
+  return {text:asks.map(p=>(p[4]?p[4]+': ':'')+predicted[p[0]].label).join(' · '),hits:asks.map(p=>seen[p[0]]?seen[p[0]]===predicted[p[0]].id:null)};
+}
 function recapLine(state,d,n){
   if(n===1){const land=d.cells.length,sea=AREA_GRID.cells.length-land;return `칠해 보니 바다 ${sea}칸, 육지 ${land}칸이었지. 바다가 육지보다 넓어.`;}
   if(n===2)return '가열하고 나니 바닷물 쪽에만 흰 물질이 뚜렷하게 남았지. 바닷물에는 물질이 녹아 있어.';
   if(n===3)return '사진을 견줘 보니 동굴은 안쪽이 어둡고, 구멍 난 바위는 구멍 너머로 바다가 보였지.';
-  if(n===4){const rise=tideHeight(d.b)>tideHeight(d.a);return `A ${timeLabel(d.a)}보다 B ${timeLabel(d.b)}에 물이 ${rise?'더 높았지. 바닷물이 들어오는 밀물이야.':'더 낮았지. 바닷물이 빠지는 썰물이야.'}`;}
-  return '도감에 게, 짱뚱어, 갈대를 적었지. 갯벌은 여러 생물이 사는 곳이야.';
+  if(n===4){const rise=tideHeight(d.b)>tideHeight(d.a);return `A ${timeLabel(d.a)}보다 B ${timeLabel(d.b)}에 물이 ${rise?'더 높았고 드러난 갯벌은 좁아졌지. 바닷물이 들어오는 밀물이야.':'더 낮았고 드러난 갯벌은 넓어졌지. 바닷물이 빠지는 썰물이야.'}`;}
+  const mine=creatures.find(c=>c.id===d.reason)?.evidence;
+  return `도감에 게, 짱뚱어, 갈대를 적었지. ${mine?`내가 남긴 근거는 「${mine}」야. `:''}갯벌은 여러 생물이 사는 곳이야.`;
 }
 const step3=(tries,lines)=>lines[Math.min(3,Math.max(1,tries))-1];
 // 비교 단계(2~5장)에서 틀린 설명을 냈을 때. 어느 물음이 어긋났는지 보고 그 물음에 맞는 말을 고른다.
@@ -133,7 +156,11 @@ export function stageMistake(state,n,tries=1){
     const wrong=areaCellsWrong(d).length,land=d.cells.length,sea=AREA_GRID.cells.length-land;
     if(wrong)return step3(tries,['지도를 다시 봐요. 땅이 절반보다 많은 칸만 칠했나요?',`테두리가 생긴 칸 ${wrong}개를 다시 봐요. 칠할지 지울지 지도를 보고 정해요.`,`테두리가 생긴 칸 ${wrong}개를 다시 봐요. 칠할지 지울지 지도를 보고 정해요.`]);
     if(d.conclusion!=='sea')return step3(tries,['위쪽 칸 그림을 봐요. 바다 칸과 육지 칸 가운데 어느 쪽이 더 많나요?',`바다는 ${sea}칸, 육지는 ${land}칸이에요. 칸이 많은 쪽이 더 넓어요.`,`바다는 ${sea}칸, 육지는 ${land}칸이에요. 칸이 많은 쪽이 더 넓어요.`]);
-    return step3(tries,['바다 칸 수와 육지 칸 수를 세어 견줘 봐요.',`육지 ${land}칸을 두 번 더하면 ${land*2}칸이에요. 바다 ${sea}칸은 그보다 많나요?`,`육지 ${land}칸을 두 번 더하면 ${land*2}칸이에요. 바다 ${sea}칸은 그보다 많나요?`]);
+    // 근거 물음(2026-12-22): 고른 근거가 왜 모자란지 되묻는다. 지구본에서 본 몇 곳은 넓이의 근거가 못 되고, 칸의 크기는 모두 같다.
+    const total=AREA_GRID.cells.length;
+    return d.areaReason==='spots'
+      ?step3(tries,['근거를 다시 골라요. 넓이를 견줄 때 무엇을 세었나요?','지구본에서 누른 곳은 몇 곳뿐이에요. 지구 전체에서 어느 쪽이 넓은지는 무엇을 세어야 알 수 있을까요?',`지구본에서 본 것은 몇 곳뿐이에요. 위쪽 칸 그림에는 넓이가 같은 칸 ${total}개가 모두 있어요.`])
+      :step3(tries,['근거를 다시 골라요. 넓이를 견줄 때 무엇을 세었나요?',`칸 ${total}개의 실제 넓이는 모두 같아요. 그러면 무엇이 달라서 넓이가 다를까요?`,`칸 ${total}개의 실제 넓이는 모두 같아요. 위쪽 칸 그림에서 바다 칸과 육지 칸의 수를 견줘 봐요.`]);
   }
   if(n===2)return d.residue!=='sea'
     ?step3(tries,['「가열 후 보기」를 눌러 두 그릇의 바닥을 다시 봐요.','바닥에 흰 것이 뚜렷하게 보이는 그릇은 하나일까요, 둘일까요?','육지의 물 그릇 바닥은 거의 비어 있어요. 바닷물 그릇 바닥과 견줘 봐요.'])
@@ -145,6 +172,8 @@ export function stageMistake(state,n,tries=1){
     const rise=tideHeight(d.b)>tideHeight(d.a);
     return d.direction!==(rise?'up':'down')
       ?step3(tries,['비교선을 기둥 위로 옮겨 봐요. A와 B에서 물이 닿은 눈금을 살펴봐요.','물이 닿은 눈금이 더 위에 있는 쪽은 A일까요, B일까요?',`A ${timeLabel(d.a)}보다 B ${timeLabel(d.b)}에 바위가 더 많이 ${rise?'잠겼어요':'드러났어요'}. 물 높이는 어떻게 된 걸까요?`])
+      :!state.completed.includes(4)&&d.flat!==(rise?'less':'more')
+      ?step3(tries,['비교선을 바위 위로 옮겨 봐요. A와 B에서 물 밖으로 나온 모래와 바위를 견줘요.','물 밖으로 나온 바닥이 더 넓은 쪽은 A일까요, B일까요?',`물 높이가 ${rise?'높아지면':'낮아지면'} 물에 잠기는 바닥이 늘까요, 줄까요? 그림에서 물 밖 바닥을 다시 봐요.`])
       :step3(tries,['먼저 물 높이가 어떻게 변했는지 떠올려요.','바닷물이 들어오면 물 높이가 높아지고, 빠지면 낮아져요.',`이번에는 물 높이가 ${rise?'높아졌어요':'낮아졌어요'}. 바닷물이 들어온 걸까요, 빠진 걸까요?`]);
   }
   if(n===5)return d.value!=='habitat'

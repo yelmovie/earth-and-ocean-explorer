@@ -2,7 +2,7 @@ import { companion } from './companion.js';
 import { chapters, asset, tideHeight, timeLabel } from './data.js';
 import { pageChallenges, correctResponse, pageReady, researchReady, mistakeHint, PAGE_SIZE } from './challenge-data.js';
 import { stageRecap } from './activity-flow.js';
-import { aReady, areaReasonOk, baseStageValid, completeStage, tideIntervalDirection, noteMiss, recordReplay } from './state.js';
+import { aReady, explainOk, baseStageValid, completeStage, tideIntervalDirection, noteMiss, recordReplay } from './state.js';
 import { activityRecord } from './achievement.js';
 import { icon } from './icons.js';
 import { shuffled } from './shuffle.js';
@@ -241,7 +241,7 @@ export function handleChallenge(ctx){
  const {action,value,state:s,save,render,feedback,navigate}=ctx;
  shake=null;
  const base=/^s([1-5])b$/.exec(s.route);
- if(action==='complete'&&base&&baseStageValid(s,+base[1])&&areaReasonOk(s,+base[1])){save();ctx.sound?.('ding');navigate('s'+base[1]+'c');feedback(stageRecap(s,+base[1]),true);return true;}
+ if(action==='complete'&&base&&baseStageValid(s,+base[1])&&explainOk(s,+base[1])){save();ctx.sound?.('ding');navigate('s'+base[1]+'c');feedback(stageRecap(s,+base[1]),true);return true;}
  if(!action.startsWith('challenge-'))return false;
  const v=ids(s);if(!v)return true;
  const {n,step,r,tasks,task,key}=v;

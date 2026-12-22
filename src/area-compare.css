@@ -49,6 +49,9 @@
 #app .area-tally .area-key-land { background: #527a31; } /* 흰 글자 대비 4.05 → 5.02 (120점 고도화, C9) */
 
 #app #main .learning .activity .area-count .area-clue { flex: none; margin: 0; padding: 6px 12px; border-radius: 10px; background: #fff1c9; font-size: var(--label-size); line-height: 1.35; }
+/* 내 설명(2026-12-22): 고른 근거와 결론을 이은 한 문장. 칸 그림과 같은 종이 색에 이름표만 붙인다. */
+#app #main .learning .activity .area-count .area-explain { flex: none; margin: 0; padding: 8px 12px; border: 1px solid #b9d1c6; border-radius: 12px; background: #eff6ee; font-size: var(--reading-size); font-weight: 700; line-height: 1.4; }
+#app .area-explain > b { display: inline-block; margin-right: 8px; padding: 0 10px; border-radius: 999px; background: #173f4b; color: var(--white); font-size: var(--label-size); }
 #app #main .learning .activity .area-count .question-step > summary { display: flex; align-items: center; gap: 8px; }
 #app #main .learning .activity .area-count .question-step > summary .area-step { width: 26px; height: 26px; font-size: 15px; }
 
@@ -66,6 +69,10 @@
   #app #main .learning .activity .area-count .question-step > summary { min-height: 48px; font-size: 17px; }
   #app #main .learning .activity .area-count .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
   #app #main .learning .activity .area-count .choice { padding: 4px 6px; min-height: 48px; font-size: 16px; line-height: 1.25; }
+  /* 내 설명이 나오면 두 질문이 모두 접혀 함께 보인다. 칸 그림은 숫자 이름표만 남겨 설명 문장이 들어갈 자리를 낸다. */
+  #app #main .learning .activity .area-count:has(> .area-explain) .area-tiles { display: none; }
+  #app #main .learning .activity .area-count .area-explain { padding: 4px 8px; font-size: 16px; line-height: 1.3; }
+  #app .area-explain > b { font-size: 14px; }
 }
 
 /* 낮은 가로 화면에서 칸이 48px 아래로 줄던 것(915×412 45px, 830×515 44px, 2026-12-02): 지도 칸에 폭을 더 주고, 아주 낮은 화면은 위아래 틈을 줄인다. */

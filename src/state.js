@@ -9,8 +9,8 @@ export function freshState() {
     1: { samples: [], atmosphere: false, classifications: {}, cells: [], conclusion: '', areaReason: '' },
     2: { fresh: 40, sea: 60, heatFresh: 1, heatSea: 2, prediction: '', firstPrediction: '', prepared: false, heated: false, seenBefore: false, seenAfter: false, view: 'before', residue: '', reason: '' },
     3: { photos: [], pins: {}, features: {}, compare: '', pan: 50, target: 'sand', photoVersion: 2 },
-    4: { time: 0, a: null, b: null, markers: [], direction: '', concept: '' },
-    5: { found: [], features: {}, selected: '', value: '', action: '' },
+    4: { time: 0, a: null, b: null, markers: [], direction: '', flat: '', concept: '' },
+    5: { found: [], features: {}, selected: '', value: '', reason: '', action: '' },
   }, expeditions: {}, restoration: {}, mapHits: {}, shells: [], completed: [], evidence: {}, links: {}, finalDrafts: {}, finalDraft: { caseIndex: 0, stage: null, reason: null }, achievement: { miss: {}, done: [] }, issuedAt: null, revised: 0, mapPosition: null, storyVideos: { intro: false, finale: false } };
 }
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -155,6 +155,7 @@ export function recordTideObservation(s, slot, time) {
   if (slot === 'a' && draft.b !== null && !tideIntervalDirection(time, draft.b)) draft.b = null;
   draft.markers = [];
   draft.direction = '';
+  draft.flat = '';
   draft.concept = '';
   return 'saved';
 }
@@ -173,18 +174,28 @@ export function earthProgress(d) {
   const kinds = new Set(sites.filter(v => d.samples.includes(v.id)).map(v => v.type)).size;
   return { sites: Math.min(new Set(d.samples).size, kinds < 2 ? 2 : 3), air: d.atmosphere ? 1 : 0 };
 }
-// 바다 칸이 육지 칸의 몇 배쯤인지(2026-11-30)는 비교에서 도전으로 넘어갈 때만 확인한다.
+// 비교에서 도전으로 넘어갈 때만 더 확인하는 설명(explainOk): 1장 「바다가 더 넓다」의 근거(2026-11-30 몇 배쯤 → 2026-12-22 근거 고르기),
+// 4장 드러난 갯벌의 변화, 5장 보전 근거 한 가지(2026-12-22).
 // 이 물음이 없던 때의 완료 기록과 이미 도전 단계에 있는 저장은 그대로 인정한다(baseStageValid는 바꾸지 않는다).
 // 육지 칸(L)은 모두 칠하고 바다 칸(S)은 하나도 칠하지 않았는지. 해안 칸(?)은 어느 쪽도 맞다.
 export const areaCellsOk = d => [...AREA_GRID.cells].every((k, i) => k === '?' || (k === 'L') === d.cells.includes(String(i)));
 export const areaCellsWrong = d => [...AREA_GRID.cells].flatMap((k, i) => k !== '?' && (k === 'L') !== d.cells.includes(String(i)) ? [i] : []);
-export const areaReasonOk = (s, n = 1) => n !== 1 || s.completed.includes(1) || s.drafts[1].areaReason === 'twice';
+// 'twice'는 12-22 이전 물음(몇 배쯤)의 정답이다. 그때 고른 저장도 그대로 맞게 본다.
+export const areaReasonRight = d => ['tally', 'twice'].includes(d.areaReason);
+export function explainOk(s, n) {
+  if (s.completed.includes(n)) return true;
+  const d = s.drafts[n];
+  if (n === 1) return areaReasonRight(d);
+  if (n === 4) return d.flat === (tideHeight(d.b) > tideHeight(d.a) ? 'less' : 'more');
+  if (n === 5) return creatures.some(c => c.id === d.reason);
+  return true;
+}
 // 틀리게 내도 정답을 한 번 보여 주고 넘어간다(2026-11-30): 잘못 칠한 칸을 바로잡고 두 질문을 정답으로 채운 뒤, 고친 칸 번호를 돌려준다.
 export function revealArea(d) {
   const changed = areaCellsWrong(d);
   for (const i of changed) { const k = String(i), at = d.cells.indexOf(k); if (at < 0) d.cells.push(k); else d.cells.splice(at, 1); }
-  const fields = ['conclusion', 'areaReason'].filter(k => d[k] !== { conclusion: 'sea', areaReason: 'twice' }[k]);
-  d.conclusion = 'sea'; d.areaReason = 'twice';
+  const fields = ['conclusion', 'areaReason'].filter(k => d[k] !== { conclusion: 'sea', areaReason: 'tally' }[k]);
+  d.conclusion = 'sea'; d.areaReason = 'tally';
   return { cells: changed, fields };
 }
 export function baseStageValid(s, n) {

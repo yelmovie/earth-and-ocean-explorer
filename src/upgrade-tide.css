@@ -236,6 +236,14 @@
 @media (max-height: 620px) and (min-width: 700px) {
   #app #main .learning .work-panel:has(> .tide-wipe) .segment { grid-column: 1 / -1; }
 }
+/* 내 예상 줄(2026-12-22): 2장 실험대에 자리가 없어 좁은 화면에서 숨기던 규칙을 4장 비교에서는 풀어 둔다(물음 옆에 자리가 있다). */
+#app #main .learning .activity[data-chapter="4"] .prediction-recall { display: block; margin: 0 !important; }
+/* 낮은 가로 화면(폰): 비교 물음이 셋이 되어(2026-12-22) 보기를 두 칸으로 나란히 둬야 세 물음이 한 화면에 든다. 예상 줄은 자리가 없어 접고, 정리 말에서 다시 알려 준다. */
+@media (max-height: 520px) and (orientation: landscape) {
+  #app #main .learning .activity[data-chapter="4"] .prediction-recall { display: none; }
+  #app #main .learning .activity[data-chapter="4"] .question-step .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  #app #main .learning .activity[data-chapter="4"] .question-step .choice { padding: 4px 6px; min-height: 48px; font-size: 16px; line-height: 1.25; }
+}
 
 /* 2026-12-12 막 눌러 통과 막기: 기둥과 바위를 직접 견주기 전(틀린 뒤에는 다시 견주기 전)에는 답 보기가 흐리고 눌러도 고르지 않는다. 기다리는 시간·벌점은 없다. */
 #app #main .learning .work-panel.is-locked .choice { opacity: .55; box-shadow: none; cursor: default; }

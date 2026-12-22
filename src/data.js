@@ -58,10 +58,11 @@ export const terrains = [
   { id: 'cave', name: '동굴', x: 90, y: 38, feature: '바위 안쪽으로 깊은 빈 공간이 있어', detail: '입구 안쪽으로 어두운 공간이 이어져.', position: '100% 32%' },
   { id: 'arch', name: '구멍 난 바위', x: 48.5, y: 37, feature: '바위의 구멍 너머로 바다가 보여', detail: '뚫린 부분 반대편까지 바라볼 수 있어.', position: '48% 31%' },
 ];
+// evidence(2026-12-22): 갯벌을 지켜야 하는 근거로 남길 수 있는 내 관찰 한 가지(5장 비교).
 export const creatures = [
-  { id: 'crab', name: '게', trace: '작은 구멍과 옆으로 난 발자국', feature: '집게와 여러 다리로 옆으로 걸어', symbol: '🦀', x: 24, y: 62 },
-  { id: 'skipper', name: '짱뚱어', trace: '물가에서 폴짝이는 움직임', feature: '눈이 위로 솟고 지느러미로 움직여', symbol: '🐟', x: 57, y: 73 },
-  { id: 'reed', name: '갈대', trace: '진흙에서 솟은 가느다란 잎', feature: '뿌리를 내리고 줄기와 잎이 자라', symbol: '🌿', x: 7, y: 39 },
+  { id: 'crab', name: '게', trace: '작은 구멍과 옆으로 난 발자국', evidence: '게의 구멍과 발자국을 봤어', feature: '집게와 여러 다리로 옆으로 걸어', symbol: '🦀', x: 24, y: 62 },
+  { id: 'skipper', name: '짱뚱어', trace: '물가에서 폴짝이는 움직임', evidence: '물가에서 뛰는 짱뚱어를 봤어', feature: '눈이 위로 솟고 지느러미로 움직여', symbol: '🐟', x: 57, y: 73 },
+  { id: 'reed', name: '갈대', trace: '진흙에서 솟은 가느다란 잎', evidence: '진흙에서 자라는 갈대를 봤어', feature: '뿌리를 내리고 줄기와 잎이 자라', symbol: '🌿', x: 7, y: 39 },
 ];
 export const finalCases = [
   { title: '새 지구 전시의 설명을 골라 줘', problem: '친구가 “내가 본 곳은 육지가 더 많으니 지구도 육지가 더 넓어!”라고 말했어.', stage: 1, reasons: ['몇 곳만 보면 지구 전체를 알 수 있어', '내가 본 몇 곳과 지구 전체 넓이는 따로 견줘야 해', '초록색이 예쁘니까 육지가 더 넓어'], answer: 1 },

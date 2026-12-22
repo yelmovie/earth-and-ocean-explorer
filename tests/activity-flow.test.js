@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activityReady, stageGuide, predictAsk, setPrediction, stageRecap } from '../src/activity-flow.js';
+import { activityReady, stageGuide, predictAsk, setPrediction, stageRecap, predictionRecall, sameSpotAgain } from '../src/activity-flow.js';
 import { freshState } from '../src/state.js';
 import { sites, terrains, creatures, AREA_GRID } from '../src/data.js';
 
@@ -26,7 +26,7 @@ function explained(n) {
   if (n === 1) {
     draft.cells = [...AREA_GRID.cells].flatMap((kind, i) => kind === 'L' ? [String(i)] : []);
     draft.conclusion = 'sea';
-    draft.areaReason = 'twice';
+    draft.areaReason = 'tally';
   }
   if (n === 2) Object.assign(draft, { heated: true, seenBefore: true, seenAfter: true, residue: 'sea', reason: 'dissolved' });
   if (n === 3) {
@@ -34,8 +34,8 @@ function explained(n) {
     draft.features = Object.fromEntries(terrains.map(terrain => [terrain.id, terrain.feature]));
     draft.compare = 'through';
   }
-  if (n === 4) Object.assign(draft, { markers: ['pole', 'rock'], direction: 'up', concept: 'in' });
-  if (n === 5) Object.assign(draft, { value: 'habitat', action: 'observe' });
+  if (n === 4) Object.assign(draft, { markers: ['pole', 'rock'], direction: 'up', flat: 'less', concept: 'in' });
+  if (n === 5) Object.assign(draft, { value: 'habitat', reason: 'crab', action: 'observe' });
   return state;
 }
 
@@ -102,7 +102,7 @@ test('wrong explanations remain submittable without a different label or answer 
 });
 
 test('missing explanation input keeps the next action and requirement specific', () => {
-  const missing = { 1: 'conclusion', 2: 'reason', 3: 'compare', 4: 'concept', 5: 'action' };
+  const missing = { 1: 'conclusion', 2: 'reason', 3: 'compare', 4: 'flat', 5: 'reason' };
   for (let n = 1; n <= 5; n++) {
     const state = explained(n);
     state.drafts[n][missing[n]] = '';
@@ -188,8 +188,19 @@ test('base-stage, feature and link mistakes get three different steps of help', 
   s.drafts[1].cells = land;
   assert.match(stageMistake(s, 1, 1), /어느 쪽이 더 많나요/); assert.match(stageMistake(s, 1, 2), /바다는 40칸, 육지는 10칸/);
   s.drafts[1].conclusion = 'sea';
-  assert.match(stageMistake(s, 1, 2), /육지 10칸을 두 번 더하면 20칸/);
-  for (const tries of [1, 2]) assert.doesNotMatch(stageMistake(s, 1, tries), /두 배보다 많아|바다가 육지보다 넓어/);
+  // 근거 물음(2026-12-22): 고른 근거가 왜 모자란지에 맞춰 말하고, 정답 보기의 글은 말하지 않는다.
+  s.drafts[1].areaReason = 'spots';
+  assert.match(stageMistake(s, 1, 1), /근거/); assert.match(stageMistake(s, 1, 2), /몇 곳뿐/);
+  s.drafts[1].areaReason = 'bigger';
+  assert.match(stageMistake(s, 1, 2), /칸 50개의 실제 넓이는 모두 같아요/);
+  for (const tries of [1, 2, 3]) assert.doesNotMatch(stageMistake(s, 1, tries), /세면 바다 칸이 더 많아서|바다가 육지보다 넓어/);
+  // 4장 비교: 물 높이 → 드러난 갯벌 → 이름 순서로 돕는다.
+  s.drafts[4].flat = 'more';
+  const flatHelp = [1, 2, 3].map(tries => stageMistake(s, 4, tries));
+  assert.equal(new Set(flatHelp).size, 3); assert.match(flatHelp[0], /모래와 바위/);
+  for (const line of flatHelp) assert.doesNotMatch(line, /밀물|썰물|좁아졌어/);
+  s.drafts[4].flat = 'less';
+  assert.match(stageMistake(s, 4, 1), /물 높이가 어떻게 변했는지/, 'with the flat right, the name is the open question');
   for (const id of ['crab', 'skipper', 'reed']) assert.equal(new Set([1, 2, 3].map(t => featureMistake(id, t))).size, 3);
   const c = finalCases[0];
   assert.match(linkMistake(0, c.stage, (c.answer + 1) % 3, 2), /조사 기록은 잘 골랐어요/);
@@ -211,4 +222,28 @@ test('prediction is asked once before the first action in chapters 1, 3, 4 and e
   assert.equal(predictAsk(state), null, 'not asked once the learner has started');
   state.route = 's2a';
   assert.equal(predictAsk(state), null, 'chapter 2 keeps its own prediction');
+  // 4장(2026-12-22): A 사진을 찍은 뒤 B를 찍기 전에 물 높이와 드러난 갯벌을 차례로 예상한다.
+  state.route = 's4a';
+  assert.equal(predictAsk(state), null, 'nothing to predict from before the first photo');
+  state.drafts[4].a = 0;
+  assert.match(predictAsk(state)[1], /06:00.*12:00.*물 높이/);
+  assert.equal(setPrediction(state, 'less'), false, 'the flat choice is not offered yet');
+  assert.ok(setPrediction(state, 'up'));
+  assert.match(predictAsk(state)[1], /드러난 갯벌/);
+  assert.ok(setPrediction(state, 'more'));
+  assert.equal(predictAsk(state), null, 'both asked only once');
+  Object.assign(state.drafts[4], { b: 3, markers: ['pole', 'rock'], direction: 'up', flat: 'less', concept: 'in' });
+  assert.deepEqual(predictionRecall(state, 4), { text: '물 높이: 높아져 · 드러난 갯벌: 넓어져', hits: [true, false] });
+  assert.match(stageRecap(state, 4), /^내 예상은 「물 높이: 높아져 · 드러난 갯벌: 넓어져」였어\. A 06:00보다 B 12:00에 물이 더 높았고 드러난 갯벌은 좁아졌지\. 바닷물이 들어오는 밀물이야\.$/);
+  assert.equal(predictionRecall(state, 5), null);
+  // 5장: 내가 남긴 근거를 되짚는다.
+  state.drafts[5].reason = 'reed';
+  assert.match(stageRecap(state, 5), /갈대/);
+});
+
+test('a second tap on the same spot right after a pick is told apart from a new pick', () => {
+  const last = { t: 1000, x: 300, y: 200 };
+  assert.equal(sameSpotAgain(last, 1150, 304, 197), true);
+  assert.equal(sameSpotAgain(last, 1150, 300, 260), false);
+  assert.equal(sameSpotAgain(last, 1450, 300, 200), false);
 });

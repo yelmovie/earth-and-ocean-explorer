@@ -93,12 +93,38 @@ test('autoplay moves the tide compare line without recording the comparison',()=
 // 12-12 오후: 5장 비교는 틀리면 보기가 잠기고 「살펴보고 다시 고르기」를 눌러야 새 순서로 열린다.
 test('chapter 5 comparison locks after a wrong check and reopens in a new order after looking again',()=>{
  const s=freshState();Object.assign(s.drafts[5],{value:'empty',action:'collect'});
+ // 근거 한 가지(2026-12-22): 어떤 곳인지 고른 뒤, 약속보다 먼저 내 도감에서 근거 하나를 남긴다. 남긴 근거는 쪽지로 남아 누르면 다시 고른다.
+ const asking=learning(s,5,'b');
+ assert.match(asking,/지켜야 하는 근거 한 가지는\?/);assert.doesNotMatch(asking,/지킬 약속은\?|flat-reason/);
+ assert.equal([...asking.matchAll(/data-field="reason" data-value="(\w+)"/g)].map(m=>m[1]).join(),'crab,skipper,reed');
+ s.drafts[5].reason='crab';
+ assert.match(learning(s,5,'b'),/class="choices flat-reason"><button class="choice selected" data-action="choose" data-field="reason" data-value=""[^>]*><span class="choice-dot"><\/span><span><small>내가 남긴 근거<\/small>게의 구멍과 발자국을 봤어</);
+ // 12-22 이전에 완료한 장을 다시 볼 때는 근거를 묻지 않고 약속을 그대로 보여 준다.
+ const done=freshState();Object.assign(done.drafts[5],{value:'habitat',action:'observe'});done.completed.push(5);
+ assert.match(learning(done,5,'b'),/지킬 약속은\?/);assert.doesNotMatch(learning(done,5,'b'),/지켜야 하는 근거|flat-reason/);
  const open=learning(s,5,'b'),locked=learning(s,5,'b',{flatLock:true}),again=learning(s,5,'b',{flatLooks:1});
  assert.doesNotMatch(open,/look-again|is-locked|data-action="choose"[^>]*disabled>/);
  assert.match(locked,/class="look-again next-target" data-action="flat-look"/);
- assert.equal((locked.match(/data-action="choose"[^>]*disabled>/g)??[]).length,5);
+ assert.equal((locked.match(/data-action="choose"[^>]*disabled>/g)??[]).length,6,'the two value choices, the evidence note and the three promises');
  const order=html=>[...html.matchAll(/data-field="(value|action)" data-value="(\w+)"/g)].map(m=>m[2]).join();
  assert.equal(order(open),'empty,habitat,collect,observe,pave');
  assert.equal(order(again),'habitat,empty,observe,pave,collect');
  assert.doesNotMatch(again,/look-again|is-locked|data-action="choose"[^>]*disabled>/);
+});
+
+// 2026-12-22: 4장 비교는 물 높이 → 드러난 갯벌 → 변화의 이름 순서로 하나씩 열리고, 관찰에서 한 예상을 위에 되짚는다.
+test('chapter 4 comparison asks about the exposed flat between the water height and the name',()=>{
+ const s=freshState();Object.assign(s.drafts[4],{a:0,b:3,markers:['pole','rock']});
+ const opened=html=>[...html.matchAll(/<details class="question-step" name="tide-result" (open)?><summary>(\d)\. ([^<]+?) </g)].map(m=>(m[1]?'*':'')+m[2]+m[3]).join('|');
+ assert.equal(opened(learning(s,4,'b')),'*1물 높이가 어떻게 됐어?|2드러난 갯벌은 어떻게 됐어?|3이 변화의 이름은?');
+ s.drafts[4].direction='up';
+ assert.equal(opened(learning(s,4,'b')),'1물 높이가 어떻게 됐어?|*2드러난 갯벌은 어떻게 됐어?|3이 변화의 이름은?');
+ for(const value of ['less','more'])assert.ok(learning(s,4,'b').includes(`data-field="flat" data-value="${value}"`));
+ s.drafts[4].flat='less';
+ assert.equal(opened(learning(s,4,'b')),'1물 높이가 어떻게 됐어?|2드러난 갯벌은 어떻게 됐어?|*3이 변화의 이름은?');
+ assert.doesNotMatch(learning(s,4,'b'),/prediction-recall/);
+ assert.match(learning(s,4,'b',{predicted:{text:'물 높이: 높아져 · 드러난 갯벌: 좁아져',hits:[true,true]}}),/<p class="prediction-recall">내 예상 · <b>물 높이: 높아져 · 드러난 갯벌: 좁아져<\/b><\/p>/);
+ // 12-22 이전에 완료한 장을 다시 볼 때는 그때 없던 물음을 끼워 넣지 않는다.
+ const done=freshState();Object.assign(done.drafts[4],{a:0,b:3,markers:['pole','rock'],direction:'up',concept:'in'});done.completed.push(4);
+ assert.equal(opened(learning(done,4,'b')),'1물 높이가 어떻게 됐어?|*2이 변화의 이름은?');
 });

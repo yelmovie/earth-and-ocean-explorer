@@ -112,8 +112,21 @@ test('the area comparison paints equal-area cells, counts them, then asks which 
  for(const value of ['sea','land'])assert.ok(html.includes(`data-field="conclusion" data-value="${value}"`));
  assert.doesNotMatch(html,/data-field="areaReason"/,'the how-many-times question waits for the learner\'s own conclusion');
  s.drafts[1].conclusion='sea';html=learning(s,1,'b');
- for(const value of ['twice','same'])assert.ok(html.includes(`data-field="areaReason" data-value="${value}"`));
- assert.match(html,/바다 칸은 육지 칸의 몇 배쯤이야\?/);
+ for(const value of ['tally','bigger','spots'])assert.ok(html.includes(`data-field="areaReason" data-value="${value}"`));
+ assert.match(html,/그 근거는 무엇이야\?/);
+ assert.doesNotMatch(html,/area-explain/,'the explanation appears only once the learner picked the evidence');
+ // 근거를 고르면 ③이 접히고, 고른 근거와 결론을 이은 「내 설명」이 칸 그림 아래에 나온다. 틀린 근거도 내 말 그대로 보여 준다(맞고 틀림은 확인할 때).
+ for(const [reason,line] of [['tally','넓이가 같은 칸으로 세면 바다 칸이 더 많아서, 바다가 육지보다 넓어.'],['bigger','바다 칸 하나가 육지 칸 하나보다 커서, 바다가 육지보다 넓어.']]){
+  s.drafts[1].areaReason=reason;const said=learning(s,1,'b');
+  assert.ok(said.includes(`<p class="area-explain"><b>내 설명</b>${line}</p>`),reason);
+  assert.doesNotMatch(said,/<details class="question-step" name="area-result" open>/,'both questions fold so the sentence has room');
+ }
+ s.drafts[1].conclusion='land';s.drafts[1].areaReason='tally';
+ assert.ok(learning(s,1,'b').includes('넓이가 같은 칸으로 세면 육지 칸이 더 많아서, 육지가 바다보다 넓어.'),'the options follow the learner\'s own conclusion');
+ // 몇 배쯤 물음 때의 저장(twice)은 보기에 없으니 설명 문장 없이 ③을 다시 연다.
+ s.drafts[1].conclusion='sea';s.drafts[1].areaReason='twice';
+ assert.doesNotMatch(learning(s,1,'b'),/area-explain/);
+ s.drafts[1].areaReason='';html=learning(s,1,'b');
  assert.doesNotMatch(html,/class="area-cell[^"]*reveal|area-clue|data-action="area-cell"[^>]*disabled/,'nothing is revealed before checking');
  s.drafts[1].conclusion='sea';
  assert.match(learning(s,1,'b'),/<details class="question-step" name="area-result" open><summary><span class="area-step" aria-hidden="true">3<\/span>/);

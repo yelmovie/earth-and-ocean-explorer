@@ -31,10 +31,13 @@ test('earth progress counts three varied surface spots and the air separately fr
 });
 test('the area reason gates only new comparisons; older saves and completed chapters keep their progress',()=>{
   const s=investigated(freshState(),1);
-  assert.equal(stateModule.areaReasonOk(s,1),false);
-  s.drafts[1].areaReason='count';assert.equal(stateModule.areaReasonOk(s,1),false);
-  s.drafts[1].areaReason='twice';assert.equal(stateModule.areaReasonOk(s,1),true);
-  assert.equal(stateModule.areaReasonOk(s,2),true);
+  assert.equal(stateModule.explainOk(s,1),false);
+  s.drafts[1].areaReason='count';assert.equal(stateModule.explainOk(s,1),false);
+  for(const wrong of ['bigger','spots','same'])  {s.drafts[1].areaReason=wrong;assert.equal(stateModule.explainOk(s,1),false,wrong);}
+  // 2026-12-22: 물음이 「근거 고르기」로 바뀌었다. 새 정답(tally)과 그 전 물음(몇 배쯤)의 정답(twice)을 모두 인정한다.
+  s.drafts[1].areaReason='tally';assert.equal(stateModule.explainOk(s,1),true);
+  s.drafts[1].areaReason='twice';assert.equal(stateModule.explainOk(s,1),true);
+  assert.equal(stateModule.explainOk(s,2),true);
   // A save made before the question existed: no areaReason field at all.
   const old=investigated(freshState(),1);delete old.drafts[1].areaReason;
   assert.ok(completeStage(old,1));
@@ -42,7 +45,7 @@ test('the area reason gates only new comparisons; older saves and completed chap
   assert.deepEqual(loaded.completed,[1]);
   assert.equal(loaded.drafts[1].areaReason,'');
   assert.ok(canAccess(loaded,'s2a'));
-  assert.equal(stateModule.areaReasonOk(loaded,1),true);
+  assert.equal(stateModule.explainOk(loaded,1),true);
   // A mid save that already reached the challenge keeps it; the new answer survives a reload.
   const mid=investigated(freshState(),1);mid.drafts[1].areaReason='twice';
   const again=normalize(JSON.parse(JSON.stringify(mid)));
@@ -156,6 +159,7 @@ test('recording a new first tide observation permits a new outgoing pair', () =>
   assert.deepEqual(state.drafts[4].markers,[]);
   assert.equal(state.drafts[4].direction,'');
   assert.equal(state.drafts[4].concept,'');
+  assert.equal(state.drafts[4].flat,'','a new photo clears the exposed-flat answer too');
   assert.equal(record(state,'b',6),'saved');
   assert.equal(stateModule.tideIntervalDirection(state.drafts[4].a,state.drafts[4].b),'down');
   assert.deepEqual(state.drafts[2],otherDraft);
@@ -228,9 +232,43 @@ test('chapter 1 comparison accepts painted equal-area cells, coast cells either 
   const coastCell=String(AREA_GRID.cells.indexOf('?')),seaCell=String(AREA_GRID.cells.indexOf('S'));
   const w=freshState().drafts[1];Object.assign(w,{cells:[...landCells.slice(1),coastCell,seaCell],conclusion:'land',areaReason:'same'});
   assert.deepEqual(stateModule.revealArea(w),{cells:[+landCells[0],+seaCell].sort((a,b)=>a-b),fields:['conclusion','areaReason']});
-  assert.ok(w.cells.includes(coastCell));assert.equal(stateModule.areaCellsOk(w),true);assert.equal(w.conclusion,'sea');assert.equal(w.areaReason,'twice');
+  assert.ok(w.cells.includes(coastCell));assert.equal(stateModule.areaCellsOk(w),true);assert.equal(w.conclusion,'sea');assert.equal(w.areaReason,'tally');
   assert.deepEqual(stateModule.revealArea(w),{cells:[],fields:[]},'a correct answer has nothing to reveal');
   // Stored cells are cleaned on load.
   const raw=freshState();raw.drafts[1].cells=['3','3','99','x',4];
   assert.deepEqual(stateModule.normalize(raw).drafts[1].cells,['3']);
+});
+
+// 2026-12-22: 4장 「드러난 갯벌」과 5장 「보전 근거 한 가지」는 새 비교에서 도전으로 넘어갈 때만 확인한다.
+test('the exposed-flat answer and the conservation evidence gate only new comparisons', () => {
+  const tide = investigated(freshState(),4);
+  assert.equal(stateModule.baseStageValid(tide,4),true,'the old check is unchanged');
+  assert.equal(stateModule.explainOk(tide,4),false);
+  tide.drafts[4].flat='more';assert.equal(stateModule.explainOk(tide,4),false,'rising water leaves less flat showing');
+  tide.drafts[4].flat='less';assert.equal(stateModule.explainOk(tide,4),true);
+  Object.assign(tide.drafts[4],{a:3,b:6,direction:'down',concept:'out',flat:'less'});
+  assert.equal(stateModule.explainOk(tide,4),false);
+  tide.drafts[4].flat='more';assert.equal(stateModule.explainOk(tide,4),true,'falling water shows more flat');
+
+  const flat = investigated(freshState(),5);
+  assert.equal(stateModule.baseStageValid(flat,5),true);
+  assert.equal(stateModule.explainOk(flat,5),false);
+  flat.drafts[5].reason='shark';assert.equal(stateModule.explainOk(flat,5),false,'the evidence must be one of the learner\'s own records');
+  for(const c of creatures){flat.drafts[5].reason=c.id;assert.equal(stateModule.explainOk(flat,5),true,c.id);}
+
+  // 이 물음들이 없던 때의 저장: 완료한 장은 그대로 완료, 도전 단계에 있던 저장은 그대로 이어 간다.
+  for(const n of [4,5]){
+    const old=investigated(freshState(),n);for(let k=1;k<n;k++)completeStage(investigated(old,k),k);
+    delete old.drafts[4].flat;delete old.drafts[5].reason;
+    const mid=normalize(JSON.parse(JSON.stringify(old)));
+    assert.equal(mid.drafts[4].flat,'');assert.equal(mid.drafts[5].reason,'');
+    assert.ok(canAccess(mid,`s${n}c`),`chapter ${n} challenge stays open`);
+    assert.ok(completeStage(old,n));
+    const loaded=normalize(JSON.parse(JSON.stringify(old)));
+    assert.ok(loaded.completed.includes(n));assert.equal(stateModule.explainOk(loaded,n),true);
+  }
+  // 새 답은 다시 불러와도 남는다. 낯선 값은 저장 형식(문자열)만 지키면 그대로 두고 검사에서 걸러진다.
+  const kept=investigated(investigated(freshState(),4),5);kept.drafts[4].flat='less';kept.drafts[5].reason='reed';
+  const again=normalize(JSON.parse(JSON.stringify(kept)));
+  assert.equal(again.drafts[4].flat,'less');assert.equal(again.drafts[5].reason,'reed');
 });

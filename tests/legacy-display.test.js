@@ -55,6 +55,16 @@ test('certificates omit numeric progress while preserving archived extension rec
   }
 });
 
+// 2026-12-24: 인증서 단추는 다른 번호와 같이 [인쇄 / PDF 저장][PNG 저장][닫기]. 닫기는 탐사 지도로 가고, 인쇄·PNG가 찍는 종이 안에는 없다.
+test('the certificate closes to the map with a 닫기 button outside the printed paper',()=>{
+  for(const state of [completedState(),freshState()]){
+    const output=certificate(state),[paper,controls]=output.split('<footer class="cert-controls">');
+    assert.match(controls,/data-action="go" data-value="hub">닫기<\/button>/);
+    assert.doesNotMatch(output,/탐사 지도<\/button>/);
+    assert.doesNotMatch(paper,/닫기/);
+  }
+});
+
 test('an old completed link reentry restores its saved answer before rendering',()=>{
   const state=legacyState(),evidence=structuredClone(state.evidence),issuedAt=state.issuedAt;
   assert.deepEqual(state.finalDraft,{caseIndex:0,stage:null,reason:null});

@@ -28,7 +28,7 @@ export function certificatePaper({actual, date, promise}) {
       <div class="certificate-actions">
         <button class="primary" data-action="print" ${actual ? '' : 'disabled hidden'}>인쇄 / PDF 저장</button>
         <button class="secondary" data-action="cert-png" ${actual ? '' : 'disabled hidden'}>PNG 저장</button>
-        <button class="${actual ? 'secondary' : 'primary'}" data-action="go" data-value="hub">${icon('map')} 탐사 지도</button>
+        <button class="${actual ? 'secondary' : 'primary'}" data-action="go" data-value="hub">닫기</button>
         <button type="button" class="icon-button field-note" aria-label="인증서 안내" title="인증서 안내" data-note="인쇄한 뒤 빈칸을 손으로 채워요. 학교의 공식 수료증이 아닌, 이 게임의 학습 완료 기록이야. 개인정보는 포함하지 않아.">${icon('info')}</button>
       </div>
       <p class="cert-error" role="status" aria-live="polite"></p>

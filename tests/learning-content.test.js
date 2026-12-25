@@ -131,7 +131,8 @@ test('the area comparison paints equal-area cells, counts them, then asks which 
  let html=learning(s,1,'b');
  assert.equal((html.match(/data-action="area-cell"/g)||[]).length,50);
  assert.doesNotMatch(html,/data-sample|내가 고른/,'the observed sample spots are no longer part of this step');
- assert.match(html,/칠한 육지 칸 0개, 남은 바다 칸 50개/);
+ assert.match(html,/칠한 칸이 아직 없어요/);
+ assert.doesNotMatch(html,/육지 0칸|육지 칸 0개/,'nothing painted yet is not "0 land cells"');
  s.drafts[1].cells=landCells;html=learning(s,1,'b');
  assert.equal((html.match(/class="area-cell land"/g)||[]).length,10);
  assert.match(html,/칠한 육지 칸 10개, 남은 바다 칸 40개/);

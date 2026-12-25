@@ -67,7 +67,10 @@ test('a run with different conditions asks what to match and only a fair rerun c
   Object.assign(s.drafts[2], { prediction: 'same', prepared: true, heated: true, seenBefore: true, seenAfter: true, view: 'after' });
   assert.equal(labDiff(s.drafts[2]), 'both');
   let html = learning(s, 2, 'b');
-  assert.match(html, /바닷물이라서 그럴까, 물의 양과 가열 세기가 달라서 그럴까\?/);
+  // 물음은 무엇이 달랐는지 말하지 않고, 그릇 아래 「가열 후」 자리에 처음 양과 세기를 보여 준다(2026-12-25 점검 1).
+  assert.match(html, /바닷물이라서 그럴까요, 다른 까닭도 있을까요\?/);
+  assert.doesNotMatch(html, /더 많이 넣어서|더 세게 가열해서|달라서 그럴까/);
+  assert.equal((html.match(/가열 전 \d+ mL · (약하게|세게)/g) ?? []).length, 2);
   assert.match(html, /data-field="fix"/);
   assert.doesNotMatch(html, /data-field="residue"|lab-refit/);
   assert.deepEqual(stageGuide(s), ['두 그릇에서 무엇이 달랐는지 견주고, 같게 맞출 것을 골라요.', '[data-field="fix"]']);
@@ -89,6 +92,5 @@ test('a run with different conditions asks what to match and only a fair rerun c
   const { evidenceFor } = await import('../src/state.js'), { recordDetail } = await import('../src/screens.js');
   s.evidence[2] = evidenceFor(s, 2);
   assert.match(recordDetail(s, 2), /처음엔 물의 양과 가열 세기를 다르게 해 봤다가 같게 맞춰 다시 했어/);
-  assert.equal(labQuestion({ fresh: 40, sea: 60, heatFresh: 1, heatSea: 1 }), '바닷물이라서 그럴까, 물을 더 많이 넣어서 그럴까?');
-  assert.equal(labQuestion({ fresh: 40, sea: 40, heatFresh: 1, heatSea: 2 }), '바닷물이라서 그럴까, 더 세게 가열해서 그럴까?');
+  assert.equal(labQuestion({ fresh: 40, sea: 60, heatFresh: 1, heatSea: 1 }), labQuestion({ fresh: 40, sea: 40, heatFresh: 1, heatSea: 2 }));
 });

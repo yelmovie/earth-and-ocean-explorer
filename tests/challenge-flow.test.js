@@ -302,10 +302,16 @@ test('the tide-line and heat-fix challenges are hands-on and keep the old option
  assert.equal((html.match(/data-action="challenge-line"/g)??[]).length,2);
  assert.equal((html.match(/data-action="challenge-line-move"/g)??[]).length,4);
  assert.doesNotMatch(html,/data-action="challenge-answer"/);
- // 선 움직이기: 처음 자리(100)에서 A는 위로 3번(82), B는 아래로 4번(124) → 둘 다 물 높이에 맞아 '1'(썰물)로 풀린다.
+ // 선 움직이기: 처음 자리(100)에서 A는 위로 3번(82, 물 윗면 86), B는 아래로 4번(124, 131) → 두 선이 맞으면 화살표 놓기가 나온다.
  for(let i=0;i<3;i++)run.send('challenge-line-move','a:-6');
  assert.ok(!run.state.research[4].solved.includes('outgoing-proof'),'one line is not enough');
+ assert.doesNotMatch(challengeScreen(run.state,4,s4),/data-action="challenge-line-arrow"/);
  for(let i=0;i<4;i++)run.send('challenge-line-move','b:6');
+ // 선만 맞춰서는 풀리지 않는다(2026-12-25 점검 2): A 선에서 B 선으로 화살표를 놓는다. 위='0'(틀림), 아래='1'(썰물).
+ assert.ok(!run.state.research[4].solved.includes('outgoing-proof'),'lines alone do not answer');
+ assert.equal((challengeScreen(run.state,4,s4).match(/data-action="challenge-line-arrow"/g)??[]).length,2);
+ run.send('challenge-line-arrow','up');assert.equal(run.state.research[4].answers['outgoing-proof'],'0');assert.ok(!run.state.research[4].solved.includes('outgoing-proof'));
+ run.send('challenge-line-arrow','down');
  assert.equal(run.state.research[4].answers['outgoing-proof'],'1');
  assert.ok(run.state.research[4].solved.includes('outgoing-proof'));
  const [s2,i2]=at(2,'heat-fix'),lab=session();lab.visit(2,i2);
@@ -318,4 +324,37 @@ test('the tide-line and heat-fix challenges are hands-on and keep the old option
  lab.send('challenge-heat','sea');lab.send('challenge-heat-run');
  assert.ok(lab.state.research[2].solved.includes('heat-fix'));
  assert.doesNotMatch(challengeScreen(lab.state,2,s2),/data-action="challenge-heat"/);
+});
+
+// 2026-12-25 점검 3·4·5·8: 틀은 거의 다 땅에 들어와야 맞고, 맞힌 틀은 절벽 위에 고정되며, 고른 가열 세기는 맞힌 뒤에도 그대로이고, 같은 틀린 답을 또 내면 두 번째 단서가 나온다.
+test('hands-on checks: mostly-on-land frame, fixed solved frame, kept heat, second clue on a repeated answer',async()=>{
+ const {aimRegion,aimed,AIM_CHALLENGES,resetAim}=await import('../src/coast-aim.js');
+ const {terrains}=await import('../src/data.js');
+ const c=AIM_CHALLENGES['new-cliff'];
+ for(const [w,h] of [[400,300],[500,300]]){
+  assert.equal(aimRegion(c,{x:c.start[0]+20,y:c.start[1]},w,h),null,w+'x'+h+' two steps right is still half sky');
+  assert.equal(aimRegion(c,{x:c.done[0],y:c.done[1]},w,h),'1',w+'x'+h+' the fixed spot is on the cliff');
+ }
+ const cliff=terrains.find(t=>t.id==='cliff');
+ for(const [w,h] of [[400,250],[400,300],[600,200]])assert.ok(!aimed(cliff,{x:cliff.aim.start[0]-10,y:cliff.aim.start[1]},w,h),w+'x'+h+' one step left is not the cliff yet');
+ const at=(n,id)=>{const index=challenges[n].findIndex(t=>t.id===id);return [index<PAGE_SIZE?'c':'d',index];};
+ const [s3,i3]=at(3,'new-cliff'),run=session();run.visit(3,i3);
+ run.send('challenge-answer','1');resetAim();
+ const html=challengeScreen(run.state,3,s3);
+ assert.match(html,/class="coast-aim challenge-aim-photo is-done"/);
+ assert.match(html,/class="coast-frame is-ready" style="left:50%;top:40%"/);
+ const [s2,i2]=at(2,'heat-fix'),lab=session();lab.visit(2,i2);
+ // 가열 세기는 방문 동안 모듈에 남는다(앞 시험이 고친 값): 육지 약하게·바닷물 세게로 맞춘 뒤 같은 답(그대로 기록)을 두 번 낸다.
+ const heatNow=()=>challengeScreen(lab.state,2,s2);
+ if(/육지의 물 가열 세기, 지금 세게/.test(heatNow()))lab.send('challenge-heat','fresh');
+ if(!/바닷물 가열 세기, 지금 세게/.test(heatNow()))lab.send('challenge-heat','sea');
+ lab.send('challenge-heat-run');lab.send('challenge-heat-run');
+ const task=challenges[2].find(t=>t.id==='heat-fix');
+ assert.equal(lab.calls.feedback.at(-1)[0],task.clue,'the same wrong run again shows the second clue');
+ lab.send('challenge-heat','fresh');lab.send('challenge-heat-run');
+ assert.ok(lab.state.research[2].solved.includes('heat-fix'));
+ const done=challengeScreen(lab.state,2,s2);
+ assert.equal((done.match(/<p class="lab-model-heat">세게<\/p>/g)??[]).length,2,'both strong stays strong');
+ assert.equal((done.match(/<b>가열 후<\/b>/g)??[]).length,2);
+ assert.equal((done.match(/class="lab-model-salt"/g)??[]).length,1);
 });

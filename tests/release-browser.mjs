@@ -82,8 +82,9 @@ const aim=async id=>{const t=terrains.find(t=>t.id===id),p=await page.evaluate(b
           await page.mouse.click(p.x, p.y); await click('challenge-shot');
         } else if (task.id === 'outgoing-proof') {
           for (let i = 0; i < 3; i++) await click('challenge-line-move', 'a:-6');
-          // 두 선이 모두 물 높이(±12)에 닿는 순간 풀려 버튼이 사라진다: B는 100에서 세 번(118, 목표 126)이면 된다.
-          for (let i = 0; i < 3; i++) await click('challenge-line-move', 'b:6');
+          // 물 윗면은 A 86·B 131(±12). B는 100에서 네 번(124). 두 선이 맞으면 A 선에서 B 선으로 화살표(아래 = 썰물)를 놓는다(2026-12-25 점검 2).
+          for (let i = 0; i < 4; i++) await click('challenge-line-move', 'b:6');
+          await click('challenge-line-arrow', 'down');
         } else if (task.id === 'heat-fix') { await click('challenge-heat', 'sea'); await click('challenge-heat-run'); }
         else if (task.type === 'choice') await click('challenge-answer', task.answer);
         else if (task.type === 'multi') {

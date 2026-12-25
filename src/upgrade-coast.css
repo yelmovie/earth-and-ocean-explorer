@@ -212,7 +212,8 @@
 #app #main .learning .aim-down { grid-area: 3 / 2; } #app #main .learning .aim-down svg { rotate: 90deg; }
 #app #main .learning .aim-shot { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; font-size: var(--reading-size); }
 #app #main .learning .aim-shot svg { width: 26px; height: 26px; }
-#app #main .learning .aim-shot:not(.is-ready) { filter: saturate(.4); opacity: .85; }
+/* 흐리게는 지형 비교 찰칵만(맞으면 금빛). 도전 사진 찰칵(challenge-shot)은 늘 켜 둔다(2026-12-25 점검 3). */
+#app #main .learning .aim-shot[data-action="aim-shot"]:not(.is-ready) { filter: saturate(.4); opacity: .85; }
 #app #main .learning .aim-shot.is-ready { box-shadow: 0 4px 0 #123f4b, 0 0 0 6px #f6c85199; }
 /* 낮은 가로 화면·좁은 폰: 화살표와 찰칵을 나란히 두어 패널이 아래 안내 줄에 닿지 않게 한다. */
 @media (max-height: 620px), (max-width: 600px) {
@@ -237,3 +238,5 @@
   #app #main .learning .play-aim { grid-template-columns: auto minmax(0, 220px); justify-content: center; align-items: center; gap: 4px 16px; padding: 0; }
   #app #main .learning .play-aim .aim-ask { grid-column: 1 / -1; }
 }
+/* 3장 비교 안내 테두리(next-target)가 사진 밖으로 나가 아래 이름표(「절벽」)를 가리지 않게 안쪽에 그린다(2026-12-25 점검 10). */
+#app #main .learning .coast-aim.next-target { outline-offset: -4px; }

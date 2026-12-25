@@ -145,7 +145,8 @@
 #app .lab-rings i:nth-child(1) { --k: .72; --on: .4; }
 #app .lab-rings i:nth-child(2) { --k: .46; --on: .62; }
 #app .lab-rings i:nth-child(3) { --k: .24; --on: .8; }
-#app .lab-crust { position: absolute; inset: auto 0 0 0; height: 26%; opacity: clamp(0, (var(--boil) - .55) * 2.6, 1); transform-origin: 50% 100%; scale: 1 clamp(.35, var(--boil), 1); }
+/* 흰 물질 두께는 넣은 바닷물 양을 따른다(40 mL 기준, 60 mL는 1.5배 두껍게, 2026-12-25 점검 1). */
+#app .lab-crust { position: absolute; inset: auto 0 0 0; height: 26%; opacity: clamp(0, (var(--boil) - .55) * 2.6, 1); transform-origin: 50% 100%; scale: 1 calc(clamp(.35, var(--boil), 1) * var(--level, 40) / 40); }
 #app .lab-crust::before { content: ''; position: absolute; inset: auto 0 0 0; height: 46%; border-radius: 40% 40% 0 0 / 60% 60% 0 0; background: radial-gradient(ellipse at 50% 100%, #fff 0, #f4f8fb 60%, #dfe9f0 100%); box-shadow: 0 -2px 6px #ffffffcc; }
 #app .lab-salt { position: absolute; left: 3%; bottom: 6%; width: 94%; height: auto; filter: drop-shadow(0 2px 2px #6f8ea340) brightness(1.04); }
 #app .lab-after .lab-crust::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, #fff 0 1.5px, #0000 2.5px) 18% 40% / 34% 50% repeat; animation: lab-glint 1.8s ease-in-out infinite alternate; }

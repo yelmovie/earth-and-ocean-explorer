@@ -45,6 +45,8 @@ export function stageGuide(state) {
   const route=state.route,n=Number(route[1]),d=state.drafts[n];
   if(!d)return null;
   const choice=field=>`[data-field="${field}"]`;
+  // 칸 칠하기 이전 옛 저장('global'): 장은 마쳤어도 화면에 고른 답이 없으니 칠하기와 고르기로 이어 준다(막지는 않는다).
+  if(route==='s1b'&&d.conclusion==='global')return d.cells.length?['② 칠한 칸과 남은 칸을 세어 보고, 어느 쪽이 더 넓은지 골라요.',choice('conclusion')]:['지도 칸을 칠해 바다와 육지 넓이를 견줘 봐요.','.area-grid'];
   if(activityReady(state))return [route.endsWith('a')?'관찰을 마쳤어요.':'선택을 마쳤어요.','.mission-footer > .primary'];
   if(route.endsWith('b')&&!aReady(state,n))return ['먼저 관찰을 마쳐요.',`[data-action="go"][data-value="s${n}a"]`];
   if(route==='s4b'&&!tideIntervalDirection(d.a,d.b))return ['「1. 관찰」에서 물이 높아지기만 하거나 낮아지기만 하는 두 순간을 다시 골라요.','[data-action="go"][data-value="s4a"]'];
@@ -80,7 +82,7 @@ export function stageGuide(state) {
     if(next)return ['카메라 표시를 눌러 촬영해요.',`[data-action="target"][data-value="${next.id}"]`];
   }
   if(route==='s3b') {
-    const next=terrains.find(t=>!d.pins[t.id]||d.features[t.id]!==t.feature);
+    const next=terrains.find(t=>d.pins[t.id]&&d.features[t.id]!==t.feature)??terrains.find(t=>!d.pins[t.id]);// 화면의 focus(screens.js)와 같은 차례
     if(next)return !d.pins[next.id]?[`틀을 ${next.name} 사진의 특징에 맞추고 찰칵을 눌러요.`,'.coast-aim']:[`${next.name} 사진에 알맞은 특징을 골라요.`,choice(`features.${next.id}`)];
     if(!d.compare)return ['동굴과 구멍 난 바위의 차이를 골라요.',choice('compare')];
   }
@@ -145,7 +147,7 @@ export function predictionRecall(state,n){
   return {text:asks.map(p=>(p[4]?p[4]+': ':'')+predicted[p[0]].label).join(' · '),hits:asks.map(p=>seen[p[0]]?seen[p[0]]===predicted[p[0]].id:null)};
 }
 function recapLine(state,d,n){
-  if(n===1){const land=d.cells.length,sea=AREA_GRID.cells.length-land;return `칠해 보니 바다 ${sea}칸, 육지 ${land}칸이었지. 바다가 육지보다 넓어.`;}
+  if(n===1){const land=d.cells.length,sea=AREA_GRID.cells.length-land;return land?`칠해 보니 바다 ${sea}칸, 육지 ${land}칸이었지. 바다가 육지보다 넓어.`:'바다가 육지보다 넓어.';}// 칸 칠하기 이전 옛 저장은 칠한 칸이 없다
   if(n===2)return '가열하고 나니 바닷물 쪽에만 흰 물질이 뚜렷하게 남았지. 바닷물에는 물질이 녹아 있어.';
   if(n===3)return '사진을 견줘 보니 동굴은 안쪽이 어둡고, 구멍 난 바위는 구멍 너머로 바다가 보였지.';
   if(n===4){const rise=tideHeight(d.b)>tideHeight(d.a);return `A ${timeLabel(d.a)}보다 B ${timeLabel(d.b)}에 물이 ${rise?'더 높았고 드러난 갯벌은 좁아졌지. 바닷물이 들어오는 밀물이야.':'더 낮았고 드러난 갯벌은 넓어졌지. 바닷물이 빠지는 썰물이야.'}`;}

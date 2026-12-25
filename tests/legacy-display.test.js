@@ -5,7 +5,8 @@ import { runInNewContext } from 'node:vm';
 import { freshState, completeStage, linkEvidence, normalize, allLinked } from '../src/state.js';
 import { sites, terrains, creatures, finalCases } from '../src/data.js';
 import { challenges } from '../src/challenge-data.js';
-import { certificate, link } from '../src/screens.js';
+import { certificate, link, learning } from '../src/screens.js';
+import { stageGuide, stageRecap } from '../src/activity-flow.js';
 
 function completedState() {
   const state=freshState();
@@ -90,4 +91,28 @@ test('partial or deliberately changed final choices survive reentry',()=>{
   const fresh=freshState();
   restoreDraft(fresh);
   assert.deepEqual(fresh.finalDraft,{caseIndex:0,stage:null,reason:null});
+});
+
+test('a chapter 1 save from before the cell painting never reports 0 land cells, and invites painting',()=>{
+  const s=legacyState();
+  assert.equal(s.drafts[1].conclusion,'global');assert.equal(s.drafts[1].cells.length,0);
+  assert.equal(stageRecap(s,1).endsWith('바다가 육지보다 넓어.'),true);
+  assert.doesNotMatch(stageRecap(s,1),/칸/);
+  s.route='s1b';
+  const html=learning(s,1,'b');
+  assert.doesNotMatch(html,/육지 0칸|육지 칸 0개/);
+  assert.match(html,/칠한 칸이 아직 없어요/);
+  assert.doesNotMatch(html,/data-field="(conclusion|areaReason)"/,'no unanswered question with nothing painted');
+  assert.deepEqual(stageGuide(s),['지도 칸을 칠해 바다와 육지 넓이를 견줘 봐요.','.area-grid']);
+  s.drafts[1].cells=['6'];
+  assert.match(learning(s,1,'b'),/data-field="conclusion"/);
+  assert.equal(stageGuide(s)[1],'[data-field="conclusion"]');
+});
+
+test('links made before stars were counted do not claim 0 stars',()=>{
+  const s=legacyState();
+  delete s.achievement.linkFirst;delete s.achievement.linkMissed;
+  const html=link(s,{});
+  assert.match(html,/다섯 상황 모두 연결!/);
+  assert.doesNotMatch(html,/0개/);
 });

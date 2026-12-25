@@ -172,6 +172,7 @@ function earthObservation(d) {
 // ②는 칸을 칠하기 시작한 뒤, ③은 ②를 고른 뒤에만 보인다. ③ 제목(「바다 칸은…」)이 결론을 미리 알려 주지 않게(2026-12-11).
 // 지도와 칸 정답은 scripts/prepare-area-compare.mjs가 만든다(원통 정적도법이라 칸마다 실제 넓이가 같다).
 function areaCompare(d,review) {
+  if(d.conclusion==='global')d={...d,conclusion:''};// 칸 칠하기 이전 옛 저장의 결론은 지금 물음의 답이 아니다: 고르지 않은 것으로 그린다
   const total=AREA_GRID.cells.length,land=d.cells.length,sea=total-land;
   // 틀리게 냈을 때만 있다: 고친 칸과 고친 질문을 반짝인 뒤 main.js가 도전으로 넘긴다. 두 질문을 함께 펼치려고 그동안 name(하나만 펼침)을 뗀다.
   const reveal=review.areaReveal,fixed=new Set(reveal?.cells||[]),fixedField=new Set(reveal?.fields||[]),check=new Set(review.areaCheck||[]);
@@ -191,7 +192,7 @@ function areaCompare(d,review) {
     <figure class="area-map-box"><div class="area-map"><img src="${illustration('area-world-map')}" alt="넓이가 같은 칸으로 나눈 세계 지도" decoding="async" draggable="false"><div class="area-grid" role="group" aria-label="넓이가 같은 칸 ${total}개" style="--cols:${AREA_GRID.cols};--rows:${AREA_GRID.rows}">${cells}</div></div></figure>
     <div class="area-halves" role="group" aria-label="지도에서 볼 쪽"><button type="button" class="area-half" data-area-half="w" aria-pressed="true">◀ 왼쪽 지도</button><button type="button" class="area-half" data-area-half="e" aria-pressed="false">오른쪽 지도 ▶</button></div>
   </div><aside class="work-panel area-count${reveal?' revealing':''}">
-    <figure class="area-tally" role="img" aria-label="칠한 육지 칸 ${land}개, 남은 바다 칸 ${sea}개"><div class="area-tiles" aria-hidden="true">${tiles}</div><figcaption aria-hidden="true"><span class="area-key-sea">바다 ${sea}칸</span> <span class="area-key-land">육지 ${land}칸</span></figcaption></figure>
+    <figure class="area-tally" role="img" aria-label="${land?`칠한 육지 칸 ${land}개, 남은 바다 칸 ${sea}개`:'칠한 칸이 아직 없어요'}"><div class="area-tiles" aria-hidden="true">${tiles}</div><figcaption aria-hidden="true">${land?`<span class="area-key-sea">바다 ${sea}칸</span> <span class="area-key-land">육지 ${land}칸</span>`:'칠한 칸이 아직 없어요.'}</figcaption></figure>
     ${reveal?`<p class="area-clue" role="status">정답을 보여 줄게요. ${fixed.size?`반짝이는 칸 ${fixed.size}개를 고쳤어요. `:''}바다가 육지보다 두 배 넘게 넓어요.</p>`:''}
     ${d.cells.length||d.conclusion||reveal?step(2,'conclusion','어느 쪽이 더 넓어?',[['sea','바다가 육지보다 넓어'],['land','육지가 바다보다 넓어']]):''}
     ${d.conclusion||reveal?step(3,'areaReason','그 근거는 무엇이야?',reasons):''}
@@ -267,6 +268,8 @@ export function link(s,local) {
   // 처음 고른 답으로 맞힌 상황에 별(F4 보너스, 2026-12-05). 틀려도 진행은 그대로다.
   const first=k=>s.links[k]&&s.achievement.linkFirst?.includes(k),stars=finalCases.filter((_,k)=>first(k)).length;
   const done=finalCases.filter((_,k)=>s.links[k]).length;
+  // 별을 세기 전 옛 저장은 연결만 있고 별 기록(linkFirst·linkMissed)이 없다: 「별 0개」라고 말하지 않는다.
+  const starsKnown=!done||s.achievement.linkFirst||s.achievement.linkMissed,rule=linked?'다섯 상황 모두 연결!':'처음 고른 답으로 맞히면 별';
   const hasStage=local.linkStage!=null,hasReason=local.linkReason!=null;
   // 지금 고른 짝이 저장된 연결과 같으면 이 상황은 「연결 완성」 모습이다.
   const tied=hasStage&&hasReason&&s.links[i]?.stage===local.linkStage&&s.links[i]?.reason===local.linkReason;
@@ -277,7 +280,7 @@ export function link(s,local) {
     // A·B 물때 사진은 칸을 꽉 채우게 자른다(넓은 그림이 좁은 칸에서 위아래가 비지 않게).
     if(x.id===4&&d)return `<span class="lk-shots lk-shots-tide">${[d.a,d.b].map(t=>tideScene(t).replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ')).join('')}</span>`;
     return '';};
-  const art=x=>shots(x)?'':`background-image:url('${asset('illustrations/evidence-'+x.id)}')`;
+  const art=x=>shots(x)?'':`background-image:url('${asset('illustrations/evidence-'+x.id)}')${x.id===2?';background-position:center 62%':''}`;// 2: 위는 창밖 바다, 비커는 아래쪽
   // 상황 번호와 기록 카드 자리가 늘 같으면(1번 상황 → 첫 카드) 순서만 보고 짐작할 수 있어 상황마다 섞는다.
   const choices=shuffled(chapters,'link-evidence:'+i).map(x=>{
     const selected=local.linkStage===x.id;
@@ -294,7 +297,7 @@ export function link(s,local) {
   const nextCase=Math.max(0,remaining);
   return `<section class="link-page link-desk${tied?' is-tied':''}${linked?' all-linked':''}">
     <header class="lk-head">
-      <div class="link-title"><h1>증거 연결</h1><p class="link-bonus">${icon('star')}<span class="lk-bonus-rule">${linked?'다섯 상황 모두 연결!':'처음 고른 답으로 맞히면 별'} · </span><span class="sr-only">별 </span>${stars}개</p></div>
+      <div class="link-title"><h1>증거 연결</h1><p class="link-bonus">${icon('star')}${starsKnown?`<span class="lk-bonus-rule">${rule} · </span><span class="sr-only">별 </span>${stars}개`:`<span>${rule}</span>`}</p></div>
       <nav class="case-tabs" aria-label="상황 이동"><span class="lk-count" aria-hidden="true">연결 <b>${done}</b> / ${finalCases.length}</span>${finalCases.map((_,k)=>tab(k)).join('')}</nav>
     </header>
     ${s.completed.length<5?'<p class="practice-banner">연습 모드 · 내 조사 기록을 모으면 연결을 저장할 수 있어요.</p>':''}

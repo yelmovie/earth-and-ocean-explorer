@@ -655,7 +655,7 @@ document.addEventListener('click',async e=>{
       // 5장 비교: 틀리면 보기가 잠긴다. 「살펴보고 다시 고르기」를 눌러야 새 순서로 다시 열린다(12-12 오후, 저장 안 함).
       if(n===5)local.flatLock=true;
       // 잠긴 화면은 안내 줄이 비어 숨으므로 도움 글을 먼저 적어 둔다(그래야 feedback이 토스트 대신 안내 줄에 쓴다).
-      save();if(n===4||n===5)render();if(n===5)app.querySelector('#hint').textContent=help;feedback(help);openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);if(n===4)tideLook(app);if(n===3&&state.drafts[3].compare!=='through'){coastNudge(app,'.coast-feature-panel .choice.selected','is-wrong');coastNudge(app,'[data-action="pin"]:is([data-value="cave"],[data-value="arch"])','is-look');}return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
+      save();if(n===4||n===5)render();if(n===5)app.querySelector('#hint').textContent=help;feedback(help);openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);if(n===4)tideLook(app);if(n===3&&state.drafts[3].compare!=='through'){coastNudge(app,'.coast-feature-panel .choice.selected','is-wrong');coastNudge(app,'[data-photo-of="cave"],[data-photo-of="arch"]','is-look');}return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
   }
   if(action==='case'){if(selectFinalCase(state,+value)){save();render();}return;}
   // 빈 값은 「기록 다시 고르기」: 고른 기록을 비우고 기록 카드를 다시 연다(고른 이유는 그대로).

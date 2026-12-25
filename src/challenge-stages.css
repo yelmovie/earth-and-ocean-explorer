@@ -425,3 +425,25 @@
 #app .challenge-page .heat-run { min-height: 56px; padding-inline: 22px; }
 /* 손으로 하는 도전 판: 판이 늘어나도 줄을 늘리지 않고 가운데 모은다(넓은 화면에서 「다시 관찰하기」가 커지던 것). */
 #app #main .learning .challenge-play:is(.play-aim, .play-line, .play-heat) { align-content: center; }
+/* 물 높이 선(2026-12-25 조율 점검): 다 푼 뒤에도 두 그림은 또렷하게 둔다(공통 button:disabled 흐림을 끈다). 직접 선을 긋는 그림이라 왼쪽 그림 칸을 넓힌다. */
+#app .challenge-page .tide-line-pick:disabled { opacity: 1; cursor: default; }
+/* 풀기 전 배치(upgrade-challenge.css의 :has(.challenge-play))보다 앞서도록 :not(.is-solo)로 한 단계 더 좁힌다. */
+@media (min-width: 801px) and (min-height: 621px) {
+  #app #main .learning.challenge-page .challenge-layout:not(.is-solo):has(.tide-line-pair) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+}
+/* 세로 태블릿은 풀기 전처럼 푼 뒤에도 한 줄로 두어 그림이 갑자기 작아지지 않게 한다. */
+@media (min-width: 700px) and (max-width: 800px) and (orientation: portrait) {
+  #app #main .learning.challenge-page .challenge-layout:not(.is-solo):has(.tide-line-pair) { grid-template-columns: minmax(0, 1fr); }
+}
+/* 「반대 변화도 관측해요」 화살표 놓기(2026-12-25 점검 2): 두 선이 맞은 뒤에만 보인다. */
+#app .challenge-page .line-arrow { display: grid; justify-items: center; gap: 8px; }
+#app .challenge-page .line-arrow-picks { display: flex; gap: 12px; }
+#app .challenge-page .line-arrow-pick { display: inline-flex; align-items: center; gap: 8px; min-width: 120px; min-height: 52px; padding: 0 16px; border-radius: 14px; font-size: var(--reading-size); }
+#app .challenge-page .line-arrow-pick svg { width: 26px; height: 26px; }
+#app .challenge-page .line-arrow-pick.arrow-up svg { rotate: -90deg; }
+#app .challenge-page .line-arrow-pick.arrow-down svg { rotate: 90deg; }
+#app .challenge-page .line-arrow-pick.selected { border-color: var(--teal); box-shadow: inset 0 0 0 2px var(--teal); }
+/* 「이번에는 가열 세기」 맞힌 뒤: 물이 날아간 바닷물 그릇 바닥의 흰 알갱이(점검 5). */
+#app .challenge-page .lab-model-salt { position: absolute; z-index: 1; left: 11%; bottom: 5%; width: 78%; height: auto; pointer-events: none; }
+/* 맞힌 도전 사진의 틀은 고정(끌리지 않음). */
+#app #main .learning .coast-aim.is-done { cursor: default; touch-action: auto; }

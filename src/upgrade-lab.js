@@ -20,8 +20,9 @@ function station(key, name, d, mode) {
     : `<span class="lab-mark" aria-hidden="true">끔</span><button type="button" class="lab-dial" data-action="heat" data-value="${key}" data-lab-drag="heat" aria-label="${name} 가열판 다이얼을 돌려 ${d.heated ? '다시 가열하기' : '가열하기'}"><span class="lab-knob" aria-hidden="true"></span></button><span class="lab-mark" aria-hidden="true">켬</span>`;
   // 가열 뒤 글자로 답을 말하지 않는다. 눈으로 보는 것과 같은 관찰만 화면 낭독용으로 적는다.
   const seen = sea ? '물이 모두 날아갔고, 바닥에 흰 알갱이가 두껍게 쌓여 있음' : '물이 모두 날아갔고, 바닥에 눈에 띄는 것이 없음';
+  // 다르게 끓인 뒤 「무엇이 달랐나」를 물을 때는 「가열 후」 자리에 처음 양과 세기를 둔다(2026-12-25 점검 1, 가열 전 보기를 누르지 않아도 견줄 수 있게).
   const readout = after
-    ? `<output class="lab-readout">가열 후</output><p class="sr-only">${seen}</p>`
+    ? `<output class="lab-readout">${labDiff(d) ? `가열 전 ${amount} mL · ${HEAT_LABEL[heat]}` : '가열 후'}</output><p class="sr-only">${seen}</p>`
     : `<output class="lab-readout"><b data-lab-amount>${amount} mL</b><span data-lab-heat>${HEAT_LABEL[heat]}</span></output>`;
   return `<section class="lab-station ${sea ? 'lab-sea' : 'lab-fresh'}${after ? ' lab-dry' : ''}" data-heat="${heat}" style="--level:${amount}" aria-label="${name}">
     <h3 class="lab-name">${name}</h3>
@@ -46,13 +47,10 @@ function station(key, name, d, mode) {
 // 2장 「다르게 해 보기」(2026-12-25): 가열한 두 그릇에서 다른 조건. ''이면 공정한 비교다.
 export const labDiff = d => d.fresh !== d.sea ? (d.heatFresh !== d.heatSea ? 'both' : 'amount') : d.heatFresh !== d.heatSea ? 'heat' : '';
 export const LAB_DIFF = { amount: '물의 양을', heat: '가열 세기를', both: '물의 양과 가열 세기를' };
-// 다르게 끓인 뒤 묻는 말. 더 많이 넣은 쪽·더 세게 한 쪽이 바닷물일 때만 「더」라고 말한다.
-export function labQuestion(d) {
-  const k = labDiff(d), other = k === 'amount' ? (d.sea > d.fresh ? '물을 더 많이 넣어서' : '물의 양이 달라서') : k === 'heat' ? (d.heatSea > d.heatFresh ? '더 세게 가열해서' : '가열 세기가 달라서') : '물의 양과 가열 세기가 달라서';
-  return `바닷물이라서 그럴까, ${other} 그럴까?`;
-}
-// 맞출 것을 잘못 골랐을 때: 답을 말하지 않고 견줄 곳만 말한다.
-export const LAB_LOOK = { amount: '두 그릇의 물 눈금을 견줘 봐요. 가열판 다이얼은 같은가요?', heat: '가열판 다이얼 두 개를 견줘 봐요. 물 눈금은 같은가요?', both: '물 눈금과 가열판 다이얼을 하나씩 견줘 봐요.' };
+// 다르게 끓인 뒤 묻는 말. 무엇이 달랐는지는 말하지 않는다(그릇 아래 「가열 전」 글에서 아이가 찾는다, 2026-12-25 점검 1). 아래 줄과 같은 해요체.
+export const labQuestion = () => '바닷물이라서 그럴까요, 다른 까닭도 있을까요?';
+// 맞출 것을 잘못 골랐을 때: 답을 말하지 않고 견줄 곳만 말한다. 가열 뒤 그림에는 물 눈금이 없으니 그릇 아래 「가열 전」 글을 가리킨다.
+export const LAB_LOOK = { amount: '그릇 아래 「가열 전」 물의 양을 견줘 봐요. 가열 세기는 같은가요?', heat: '그릇 아래 「가열 전」 가열 세기를 견줘 봐요. 물의 양은 같은가요?', both: '그릇 아래 「가열 전」 물의 양과 가열 세기를 하나씩 견줘 봐요.' };
 
 // mode: 'set'(s2a, 물 양·세기 맞추기) · 'heat'(s2b 가열 전) · 'after'(s2b 가열 후)
 export function labBench(d, mode) {

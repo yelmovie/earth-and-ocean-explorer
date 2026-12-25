@@ -71,7 +71,9 @@ test('an old completed link reentry restores its saved answer before rendering',
   restoreDraft(state);
   assert.deepEqual(state.finalDraft,{caseIndex:0,...state.links[0]});
   const output=link(state,{caseIndex:0,linkStage:state.finalDraft.stage,linkReason:state.finalDraft.reason});
-  assert.match(output,/data-action="link-stage"[^>]*aria-pressed="true"/);
+  // 두 걸음(2026-12-25): 고른 기록은 빈칸에 끼워져 보이고, 기록 카드 대신 이유가 열린다.
+  assert.match(output,/lk-slot lk-slot-record filled/);
+  assert.doesNotMatch(output,/lk-records-step/);
   assert.match(output,/class="choice selected"/);
   assert.deepEqual(state.evidence,evidence);
   assert.equal(state.issuedAt,issuedAt);

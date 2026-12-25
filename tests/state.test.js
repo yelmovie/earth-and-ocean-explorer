@@ -228,12 +228,6 @@ test('chapter 1 comparison accepts painted equal-area cells, coast cells either 
   s.drafts[1].cells=landCells;s.drafts[1].conclusion='land';assert.equal(stateModule.baseStageValid(s,1),false);
   // Saves from before the painted map: correctly sorted samples with the whole-earth data still count.
   const old=investigated(freshState(),1);assert.equal(old.drafts[1].conclusion,'global');assert.equal(stateModule.baseStageValid(old,1),true);
-  // A wrong answer is corrected once: missed land and painted sea cells flip, coast cells stay, both questions take the answer.
-  const coastCell=String(AREA_GRID.cells.indexOf('?')),seaCell=String(AREA_GRID.cells.indexOf('S'));
-  const w=freshState().drafts[1];Object.assign(w,{cells:[...landCells.slice(1),coastCell,seaCell],conclusion:'land',areaReason:'same'});
-  assert.deepEqual(stateModule.revealArea(w),{cells:[+landCells[0],+seaCell].sort((a,b)=>a-b),fields:['conclusion','areaReason']});
-  assert.ok(w.cells.includes(coastCell));assert.equal(stateModule.areaCellsOk(w),true);assert.equal(w.conclusion,'sea');assert.equal(w.areaReason,'tally');
-  assert.deepEqual(stateModule.revealArea(w),{cells:[],fields:[]},'a correct answer has nothing to reveal');
   // Stored cells are cleaned on load.
   const raw=freshState();raw.drafts[1].cells=['3','3','99','x',4];
   assert.deepEqual(stateModule.normalize(raw).drafts[1].cells,['3']);

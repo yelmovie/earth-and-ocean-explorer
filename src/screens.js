@@ -257,6 +257,7 @@ export function linkRecall(s,n) {
   return `갯벌 생물 ${d.found.length}종을 도감에 적었어.`;
 }
 // 증거 연결(2026-12-10 고도화): ① 상황 읽기 → ② 내 조사 기록 고르기 → ③ 이유 고르기.
+// 두 걸음(2026-12-25): 기록을 고르기 전에는 기록 카드만, 고른 뒤에는 이유만 보인다(한 번에 카드 다섯 장 이하).
 // 고른 기록과 이유는 상황 글 옆 빈칸에 끼워지고, 맞으면 「연결 완성」 도장이 찍힌다. 채점·저장은 main.js의 runLinkCheck가 그대로 맡는다.
 export function link(s,local) {
   const i=local.caseIndex??0,c=finalCases[i];
@@ -268,12 +269,19 @@ export function link(s,local) {
   const hasStage=local.linkStage!=null,hasReason=local.linkReason!=null;
   // 지금 고른 짝이 저장된 연결과 같으면 이 상황은 「연결 완성」 모습이다.
   const tied=hasStage&&hasReason&&s.links[i]?.stage===local.linkStage&&s.links[i]?.reason===local.linkReason;
-  const picked=chapters.find(x=>x.id===local.linkStage),art=x=>`background-image:url('${asset('illustrations/evidence-'+x.id)}')`;
+  const picked=chapters.find(x=>x.id===local.linkStage);
+  // 카드 그림: 사진을 찍은 장(3장 해안 네 장, 4장 A·B)은 내가 찍은 사진, 나머지는 그 장의 그림.
+  const shots=x=>{const d=s.evidence[x.id]?.data;
+    if(x.id===3&&d?.photos?.length)return `<span class="lk-shots">${terrains.map(t=>`<span style="${coastPhotoStyle(t,d)}"></span>`).join('')}</span>`;
+    // A·B 물때 사진은 칸을 꽉 채우게 자른다(넓은 그림이 좁은 칸에서 위아래가 비지 않게).
+    if(x.id===4&&d)return `<span class="lk-shots lk-shots-tide">${[d.a,d.b].map(t=>tideScene(t).replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ')).join('')}</span>`;
+    return '';};
+  const art=x=>shots(x)?'':`background-image:url('${asset('illustrations/evidence-'+x.id)}')`;
   // 상황 번호와 기록 카드 자리가 늘 같으면(1번 상황 → 첫 카드) 순서만 보고 짐작할 수 있어 상황마다 섞는다.
   const choices=shuffled(chapters,'link-evidence:'+i).map(x=>{
     const selected=local.linkStage===x.id;
     return `<button type="button" data-action="link-stage" data-value="${x.id}" aria-pressed="${selected}" class="lk-record${selected?' selected':''}">
-      <span class="lk-thumb" aria-hidden="true" style="${art(x)}"><span class="lk-place">${icon(evidenceIcons[x.id-1])}${x.title}</span>${selected?`<span class="lk-pick">${icon('check')}</span>`:''}</span>
+      <span class="lk-thumb" aria-hidden="true" style="${art(x)}">${shots(x)}<span class="lk-place">${icon(evidenceIcons[x.id-1])}${x.title}</span>${selected?`<span class="lk-pick">${icon('check')}</span>`:''}</span>
       <span class="lk-memo"><b>${x.evidence}</b><small>${esc(linkRecall(s,x.id))}</small></span>
     </button>`;
   }).join('');
@@ -294,19 +302,18 @@ export function link(s,local) {
         <div class="case-copy"><h2>${num(1,hasStage||hasReason)}${c.title}</h2><p>${c.problem}</p></div>
         <div class="lk-chain" aria-hidden="true">
           <i class="lk-wire${hasStage?' on':''}"></i>
-          <div class="lk-slot lk-slot-record${picked?' filled':''}"${picked?` style="${art(picked)}"`:''}>${picked?`<b>${picked.evidence}</b>`:'<span><em>2</em>조사 기록</span>'}</div>
+          <div class="lk-slot lk-slot-record${picked?' filled':''}"${picked?` style="${art(picked)}"`:''}>${picked?`${shots(picked)}<b>${picked.evidence}</b>`:'<span><em>2</em>조사 기록</span>'}</div>
           <i class="lk-wire${hasReason?' on':''}"></i>
           <div class="lk-slot lk-slot-reason${hasReason?' filled':''}">${hasReason?`<b>${esc(c.reasons[local.linkReason])}</b>`:'<span><em>3</em>이유</span>'}</div>
           ${tied?`<strong class="lk-done link-done">${icon(first(i)?'star':'check')}연결 완성!</strong>`:''}
         </div>
         <div class="link-status sr-only">${status}</div>
       </div>
-      <div class="lk-step lk-records-step" role="group" aria-labelledby="link-evidence-heading">
+      ${hasStage?`<div class="lk-step lk-reasons-step" role="group" aria-labelledby="link-reason-heading">
+        <div class="lk-step-row"><h3 id="link-reason-heading">${num(3,hasReason)}이유 고르기</h3>${tied?'':btn(`${icon('reset')}기록 다시 고르기`,'link-stage','','secondary lk-restage')}</div>${choose('linkReason',shuffled(c.reasons.map((r,k)=>[String(k),r]),'link:'+i),String(local.linkReason??''))}
+      </div>`:`<div class="lk-step lk-records-step" role="group" aria-labelledby="link-evidence-heading">
         <h3 id="link-evidence-heading">${num(2,hasStage)}내 조사 기록 고르기</h3><div class="lk-records">${choices}</div>
-      </div>
-      <div class="lk-step lk-reasons-step" role="group" aria-labelledby="link-reason-heading">
-        <h3 id="link-reason-heading">${num(3,hasReason)}이유 고르기</h3>${choose('linkReason',shuffled(c.reasons.map((r,k)=>[String(k),r]),'link:'+i),String(local.linkReason??''))}
-      </div>
+      </div>`}
     </div>
     <footer class="lk-foot">
       ${character(i%2?'jjang':'buri')}

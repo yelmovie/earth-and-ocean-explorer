@@ -65,6 +65,33 @@ test('link record cards recall what the child did without giving away a reason',
   const one=freshState();one.links={0:{stage:finalCases[0].stage,reason:finalCases[0].answer}};
   assert.match(link(one,{caseIndex:0,linkStage:finalCases[0].stage,linkReason:finalCases[0].answer}),/data-action="case" data-value="1"[^>]*>다음 상황/);
 });
+// 2026-12-25 고도화 5: 상황을 읽고 기록 카드를 고르면 그다음에 이유가 나온다. 한 번에 보이는 카드는 다섯 장을 넘지 않는다.
+test('the evidence link shows record cards first and the reasons only after one record is picked', () => {
+  const state=freshState(),c=finalCases[0],cards=html=>(html.match(/class="lk-record[ "]/g)??[]).length+(html.match(/class="choice[ "]/g)??[]).length;
+  const first=link(state,{caseIndex:0});
+  assert.equal((first.match(/data-action="link-stage" data-value="\d"/g)??[]).length,chapters.length);
+  assert.doesNotMatch(first,/lk-reasons-step|data-field="linkReason"/);
+  const second=link(state,{caseIndex:0,linkStage:c.stage});
+  assert.doesNotMatch(second,/lk-records-step/);
+  assert.equal((second.match(/data-field="linkReason"/g)??[]).length,c.reasons.length);
+  assert.match(second,/data-action="link-stage" data-value=""[^>]*>.*기록 다시 고르기/);
+  assert.match(second,new RegExp(`lk-slot-record filled[^>]*>.*<b>${chapters[c.stage-1].evidence}</b>`));
+  for(const html of [first,second])assert.ok(cards(html)<=5,`카드 ${cards(html)}장`);
+  // 다 이은 상황에는 다시 고르기가 없다.
+  state.links={0:{stage:c.stage,reason:c.answer}};
+  assert.doesNotMatch(link(state,{caseIndex:0,linkStage:c.stage,linkReason:c.answer}),/기록 다시 고르기/);
+});
+test('the evidence link cards use the photos the student took in chapters 3 and 4', () => {
+  const state=freshState();
+  state.evidence[3]={data:{photos:terrains.map(t=>t.id),photoVersion:2,pins:{},features:{}}};
+  state.evidence[4]={data:{a:0,b:4}};
+  const html=link(state,{caseIndex:0});
+  for(const t of terrains)assert.match(html,new RegExp(`lk-shots">[^]*coast-${t.id}`));
+  assert.equal((html.match(/class="tide-scene"/g)??[]).length,2);
+  // 사진이 없는 장은 그 장의 그림을 그대로 쓴다.
+  assert.match(html,/illustrations\/evidence-1/);
+  assert.doesNotMatch(link(freshState(),{caseIndex:0}),/lk-shots/);
+});
 test('legacy tide summaries describe the observed heights without naming a turning interval', () => {
   const state=freshState();
   state.evidence[4]={data:{a:0,b:4,concept:'in'}};

@@ -113,7 +113,7 @@ const context=()=>({state,save,render,feedback,navigate,sound,tideScene,openWalk
 function save(options){if(studentState){const status=document.querySelector('#save-status');if(status)status.textContent='미리보기 · 저장하지 않음';return;}warning=saveState(storage,state,options);const status=document.querySelector('#save-status');if(status)status.textContent=warning?'저장 확인 필요':'자동 저장됨';if(!warning)document.querySelector('.storage-warning')?.remove();else if(!document.querySelector('.storage-warning')){const p=document.createElement('div');p.className='storage-warning';p.setAttribute('role','alert');p.textContent=warning;app.prepend(p);}}
 function routeName(r){const m=/^s([1-5])([abcd])$/.exec(r);return m?`${chapters[+m[1]-1].title} · ${({a:'관찰',b:'연결',c:'도전',d:'적용'}[m[2]])}`:({home:'시작 화면',hub:'탐사 지도',report:'최종 보고서',link:'DATA LINK',ending:'2D 엔딩',certificate:'조사원 인증서'}[r]||'탐사 지도');}
 function navigate(route,{back=false,push=true}={}){
-  if(!canAccess(state,route)){feedback('앞선 조사를 마치면 열리는 곳이야. 탐사 지도에서 다음 장소를 확인해 줘.');return;}
+  if(!canAccess(state,route)){feedback('앞선 조사를 마치면 열리는 곳이에요. 탐사 지도에서 다음 장소를 확인해요.');return;}
   voice.stop();lastVoice=null;
   document.querySelector('.concept-dialog[open], .chapter-reward[open]')?.close();
   clearTimeout(toastTimer);const oldToast=document.querySelector('#toast');if(oldToast)oldToast.className='';
@@ -191,7 +191,7 @@ function markLinkWrong(index,tries){
   app.querySelectorAll('.link-page :is([aria-pressed="true"],.lk-slot.filled)').forEach(el=>{el.classList.remove('link-wrong','link-just');void el.offsetWidth;el.classList.add('link-wrong');});
   const check=app.querySelector('[data-action="check-link"]');if(check)check.hidden=true;
   app.querySelectorAll('.link-page .next-target').forEach(el=>el.classList.remove('next-target'));
-  const look=tries<2?'.case-copy':finalCases[index].stage===state.finalDraft.stage?'.lk-reasons-step':'.lk-records-step';
+  const look=tries<2?'.case-copy':finalCases[index].stage===state.finalDraft.stage?'.lk-reasons-step':'.lk-restage';
   app.querySelector(`.link-page ${look}`)?.classList.add('next-target');
   app.querySelector('.link-page #hint')?.classList.add('is-help');
 }
@@ -357,7 +357,7 @@ function observeSite(id,keyboard){
   const stage=app.querySelector('.earth-observation'),button=earthTrigger(stage,id);
   if(button.hidden)controller?.focus(id);
   showEarthCard(id,keyboard);
-  if(controller?.validated===false){feedback('지리 자료 확인에 문제가 있어. 화면을 새로 열어 줘.');return;}
+  if(controller?.validated===false){feedback('지리 자료 확인에 문제가 있어요. 화면을 새로 열어 주세요.');return;}
   const d=state.drafts[1];
   if(d.samples.includes(id))return;
   d.samples.push(id);save();
@@ -390,7 +390,7 @@ async function openOptional(load, open, valid = () => true){
   const ticket=epoch;
   const isCurrent=()=>ticket===epoch&&valid();
   try{const module=await load();if(isCurrent())open(module);}
-  catch{if(isCurrent())feedback('불러오지 못했어. 다시 눌러 줘.');}
+  catch{if(isCurrent())feedback('불러오지 못했어요. 다시 눌러 주세요.');}
 }
 // 첫 화면에 있던 부리 안내 목소리는 설정의 「안내 목소리 듣기」에서 연다(2026-11-22).
 const welcomeGuide=()=>({name:'탐사원 부리',portrait:asset('dialogue/buri'),src:import.meta.env.BASE_URL+'assets/audio/voices/el-welcome.mp3',text:'탐사대에 온 걸 환영해! 육지와 바다의 모습을 관찰하고, 사진과 실험에서 찾은 증거로 지구 탐사 지도를 완성해 보자.',enabled:voiceOn,quiet:value=>{homeGuideTalking=value;if(value){pendingEntry=null;voice.stop();}audioPlayer.quiet(value);}});
@@ -400,7 +400,7 @@ async function openWelcomeGuide(){
     const {openNpcScene}=await import('./npc-scene.js');
     if(document.querySelector('dialog[open]'))return;
     closeGuideScene?.();closeGuideScene=openNpcScene({...welcomeGuide(),trigger:document.querySelector('[data-action="settings"]')});
-  }catch{feedback('대화를 불러오지 못했어. 다시 눌러 줘.');}
+  }catch{feedback('대화를 불러오지 못했어요. 다시 눌러 주세요.');}
 }
 function resetProgress(){const sounds={muted:state.settings.muted,volume:state.settings.volume,sfxVolume:state.settings.sfxVolume,bgmEnabled:state.settings.bgmEnabled,sfxEnabled:state.settings.sfxEnabled,voiceEnabled:state.settings.voiceEnabled};state=freshState();Object.assign(state.settings,sounds);warning='';if(studentState)state.settings.unlockAll=true;save({reset:true});audioPlayer.sync();}
 // 첫 화면 「새로 시작」: 기록이 있을 때만 확인창을 띄우고, 지우면 처음 시작 흐름(인트로 영상 → 지도)을 그대로 탄다.
@@ -606,7 +606,8 @@ document.addEventListener('click',async e=>{
   }
   if(action==='next'){
     if(n===2)d.prepared=d.fresh===d.sea&&d.heatFresh===d.heatSea&&Boolean(d.prediction);
-    if(!aReady(state,n)){const hints=['세 곳 이상에서 육지와 바다를 모두 관찰하고, 대기도 관찰해 줘.','물의 양과 가열 세기를 각각 같게 맞추고 예상을 골라 줘.','네 가지 지형을 모두 촬영해 줘.','A보다 나중 시각을 B에 저장해. 물 높이가 서로 달라야 비교할 수 있어.','세 생물마다 그림에서 보이는 특징을 골라 도감에 기록해 줘.'];feedback(hints[n-1]);return;}save();sound('ding');navigate(`s${n}b`);return;
+    // 안내 줄(#hint)은 활동 안내(stageGuide)와 같이 존댓말로 말한다(2026-12-25, 한 줄에 「~해 줘」와 「~해요」가 섞이지 않게).
+    if(!aReady(state,n)){const hints=['세 곳 이상에서 육지와 바다를 모두 관찰하고, 대기도 관찰해요.','물의 양과 가열 세기를 각각 같게 맞추고 예상을 골라요.','네 가지 지형을 모두 촬영해요.','A보다 나중 시각을 B에 저장해요. 물 높이가 서로 달라야 비교할 수 있어요.','세 생물마다 그림에서 보이는 특징을 골라 도감에 기록해요.'];feedback(hints[n-1]);return;}save();sound('ding');navigate(`s${n}b`);return;
   }
   if(action==='heat'){startActivityHeating();return;}
   if(action==='experiment-view'){sound('click');if(value==='before')d.seenBefore=true;else d.seenAfter=true;d.view=value;save();render();return;}
@@ -635,7 +636,7 @@ document.addEventListener('click',async e=>{
   if(action==='flat-look'){if(!local.flatLock)return;local.flatLock=false;local.flatLooks=(local.flatLooks??0)+1;const d5=state.drafts[5];if(d5.value!=='habitat')d5.value='';if(d5.action!=='observe')d5.action='';save();render();app.querySelector('.creature-cards')?.classList.add('flat-look');app.querySelector('.choices .choice:not([disabled])')?.focus({preventScroll:true});return;}
   if(action==='complete'){
     if(n===5&&local.flatLock)return;
-    if(!aReady(state,n)){feedback('연습 화면이야. 앞의 관찰을 완료해야 실제 증거로 저장할 수 있어.');return;}
+    if(!aReady(state,n)){feedback('연습 화면이에요. 앞의 관찰을 완료해야 실제 증거로 저장할 수 있어요.');return;}
     // 1장 비교: 틀리면 다시 볼 곳과 단서를 준다(2번째부터는 다시 볼 칸에 테두리). 정답을 대신 채워 주거나 넘기지 않는다. 아이가 직접 맞혀야 도전으로 간다(2026-12-10).
     // 5장 비교: 근거 한 가지를 아직 남기지 않았으면 틀린 것으로 치지 않고(잠그지 않고) 고를 곳만 알려 준다(2026-12-22).
     if(n===5&&!d.reason&&!state.completed.includes(5)){feedback(stageGuide(state)[0]);return;}
@@ -652,7 +653,8 @@ document.addEventListener('click',async e=>{
       save();if(n===4||n===5)render();if(n===5)app.querySelector('#hint').textContent=help;feedback(help);openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);if(n===4)tideLook(app);if(n===3&&state.drafts[3].compare!=='through'){coastNudge(app,'.coast-feature-panel .choice.selected','is-wrong');coastNudge(app,'[data-action="pin"]:is([data-value="cave"],[data-value="arch"])','is-look');}return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
   }
   if(action==='case'){if(selectFinalCase(state,+value)){save();render();}return;}
-  if(action==='link-stage'){state.finalDraft.stage=+value;save();render();plugLinkSlot('record');autoLink();return;}
+  // 빈 값은 「기록 다시 고르기」: 고른 기록을 비우고 기록 카드를 다시 연다(고른 이유는 그대로).
+  if(action==='link-stage'){state.finalDraft.stage=value===''?null:+value;save();render();if(value!=='')plugLinkSlot('record');autoLink();return;}
   if(action==='check-link'){runLinkCheck(+value);return;}
   if(action==='print-summary'){printSummary();return;}
   if(action==='print'){if(!studentState&&allLinked(state))window.print();return;}

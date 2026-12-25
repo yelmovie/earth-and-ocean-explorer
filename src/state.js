@@ -190,14 +190,6 @@ export function explainOk(s, n) {
   if (n === 5) return creatures.some(c => c.id === d.reason);
   return true;
 }
-// 틀리게 내도 정답을 한 번 보여 주고 넘어간다(2026-11-30): 잘못 칠한 칸을 바로잡고 두 질문을 정답으로 채운 뒤, 고친 칸 번호를 돌려준다.
-export function revealArea(d) {
-  const changed = areaCellsWrong(d);
-  for (const i of changed) { const k = String(i), at = d.cells.indexOf(k); if (at < 0) d.cells.push(k); else d.cells.splice(at, 1); }
-  const fields = ['conclusion', 'areaReason'].filter(k => d[k] !== { conclusion: 'sea', areaReason: 'tally' }[k]);
-  d.conclusion = 'sea'; d.areaReason = 'tally';
-  return { cells: changed, fields };
-}
 export function baseStageValid(s, n) {
   if (!aReady(s, n)) return false;
   const d = s.drafts[n];

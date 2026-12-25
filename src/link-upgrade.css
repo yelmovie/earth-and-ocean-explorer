@@ -234,6 +234,22 @@
   text-align: left;
 }
 #app #main .link-desk .lk-thumb { position: relative; min-height: 56px; background-position: center 28%; background-size: cover; }
+/* 내가 찍은 사진(3장 해안 네 장, 4장 A·B)을 카드와 빈칸 그림으로 쓴다(2026-12-25). */
+#app #main .link-desk .lk-shots { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; background: var(--white); }
+#app #main .link-desk .lk-shots > span { background-size: cover; }
+#app #main .link-desk .lk-shots > svg { width: 100%; height: 100%; margin: 0; border-radius: 0; }
+#app #main .link-desk .lk-shots-tide { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+#app #main .link-desk .lk-shots > svg { min-height: 0; max-height: none; }
+#app #main .link-desk .lk-slot-record { position: relative; overflow: hidden; }
+#app #main .link-desk .lk-slot-record.filled b { position: relative; }
+/* 두 걸음: 이유를 고를 때 위에 「기록 다시 고르기」가 붙는다. */
+#app #main .link-desk .lk-step-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+#app #main .link-desk .lk-restage { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 6px 18px; font-size: 18px; }
+#app #main .link-desk .lk-restage svg { width: 20px; height: 20px; }
+#app #main .link-desk .lk-restage.next-target { background: var(--sun-cream); box-shadow: 0 0 0 3px #bd8134; }
+/* 이유만 남은 둘째 걸음은 남는 높이의 가운데에 두고 보기를 키운다(위에 붙고 아래가 텅 비지 않게). */
+#app #main .link-desk .lk-board > .lk-reasons-step { justify-content: center; gap: 12px; }
+#app #main .link-desk .lk-board > .lk-reasons-step .choice { min-height: 88px; font-size: var(--lk-text); }
 #app #main .link-desk .lk-place {
   position: absolute;
   top: 6px;

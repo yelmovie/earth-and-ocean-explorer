@@ -76,7 +76,7 @@ export function stageGuide(state) {
   }
   if(route==='s3b') {
     const next=terrains.find(t=>!d.pins[t.id]||d.features[t.id]!==t.feature);
-    if(next)return !d.pins[next.id]?[`${next.name} 사진에서 특징이 보이는 곳을 눌러요.`,`[data-action="pin"][data-value="${next.id}"]`]:[`${next.name} 사진에 알맞은 특징을 골라요.`,choice(`features.${next.id}`)];
+    if(next)return !d.pins[next.id]?[`틀을 ${next.name} 사진의 특징에 맞추고 찰칵을 눌러요.`,'.coast-aim']:[`${next.name} 사진에 알맞은 특징을 골라요.`,choice(`features.${next.id}`)];
     if(!d.compare)return ['동굴과 구멍 난 바위의 차이를 골라요.',choice('compare')];
   }
   if(route==='s4a'){
@@ -166,7 +166,7 @@ export function stageMistake(state,n,tries=1){
     ?step3(tries,['「가열 후 보기」를 눌러 두 그릇의 바닥을 다시 봐요.','바닥에 흰 것이 뚜렷하게 보이는 그릇은 하나일까요, 둘일까요?','육지의 물 그릇 바닥은 거의 비어 있어요. 바닷물 그릇 바닥과 견줘 봐요.'])
     :step3(tries,['「가열 전 보기」로 돌아가 봐요. 그때 바닷물 속에 흰 것이 보였나요?','가열 장치는 두 그릇에 똑같이 있었어요. 그런데 흰 물질은 한쪽에만 뚜렷해요.','물이 날아가기 전에는 안 보였고, 날아간 뒤에 보였어요. 흰 물질은 처음부터 어디에 있었을까요?']);
   if(n===3)return terrains.some(t=>d.features[t.id]!==t.feature)
-    ?step3(tries,['「다시 확인」이 붙은 사진을 눌러 특징을 다시 골라요.','그 사진에서 가장 넓게 보이는 것이 모래인지, 높은 바위인지, 구멍인지 살펴봐요.','「다시 확인」이 붙은 사진만 고치면 돼요. 핀을 찍은 곳에 무엇이 보이나요?'])
+    ?step3(tries,['「다시 확인」이 붙은 사진의 특징을 다시 골라요.','그 사진에서 가장 넓게 보이는 것이 모래인지, 높은 바위인지, 구멍인지 살펴봐요.','「다시 확인」이 붙은 사진만 고치면 돼요. 핀을 찍은 곳에 무엇이 보이나요?'])
     :step3(tries,['동굴 사진과 구멍 난 바위 사진을 나란히 다시 봐요.','두 사진에서 구멍 안쪽 끝에 무엇이 보이는지 견줘 봐요.','한 사진은 구멍 안쪽이 어둡고, 다른 사진은 구멍 너머로 바다가 보여요. 두 사진이 정말 똑같나요?']);
   if(n===4){
     const rise=tideHeight(d.b)>tideHeight(d.a);

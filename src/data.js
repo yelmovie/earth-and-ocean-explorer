@@ -52,11 +52,12 @@ export const sites = [
 // 1장 비교(s1b, 2026-11-30): 넓이가 같은 칸 50개(10×5, 원통 정적도법 지도). scripts/prepare-area-compare.mjs가 잰 값이다.
 // L 육지가 65% 넘는 칸(육지로 칠해야 함), S 35% 아래(바다로 둬야 함), ? 해안이 걸친 칸(어느 쪽도 인정). 실제 육지는 지구 겉면의 약 29%.
 export const AREA_GRID = { cols: 10, rows: 5, cells: 'S?LSS?LLLSSS?S?LLLSSSSSLSLSSSSSSSLS?SS?SSSSSSSSSSS' };
+// aim(2026-12-25 특징 맞춰 찍기): box는 960×720 그림 기준 %로 특징이 있는 곳, start는 사진 칸 기준 % 틀 처음 자리(특징 밖), look은 어긋났을 때 다시 볼 곳.
 export const terrains = [
-  { id: 'sand', name: '모래사장', x: 72, y: 82, feature: '고운 모래가 넓게 쌓여 있어', detail: '알갱이가 작은 모래가 펼쳐진 곳이야.', position: '75% 95%' },
-  { id: 'cliff', name: '절벽', x: 77, y: 25, feature: '바위가 높고 가파르게 서 있어', detail: '바닷가에 높고 가파른 바위 면이 보여.', position: '90% 20%' },
-  { id: 'cave', name: '동굴', x: 90, y: 38, feature: '바위 안쪽으로 깊은 빈 공간이 있어', detail: '입구 안쪽으로 어두운 공간이 이어져.', position: '100% 32%' },
-  { id: 'arch', name: '구멍 난 바위', x: 48.5, y: 37, feature: '바위의 구멍 너머로 바다가 보여', detail: '뚫린 부분 반대편까지 바라볼 수 있어.', position: '48% 31%' },
+  { id: 'sand', name: '모래사장', x: 72, y: 82, feature: '고운 모래가 넓게 쌓여 있어', detail: '알갱이가 작은 모래가 펼쳐진 곳이야.', position: '75% 95%', aim: { box: [4, 50, 72, 97], start: [80, 22], look: '바닷가 어디에 모래가 쌓였는지 찾아봐요.' } },
+  { id: 'cliff', name: '절벽', x: 77, y: 25, feature: '바위가 높고 가파르게 서 있어', detail: '바닷가에 높고 가파른 바위 면이 보여.', position: '90% 20%', aim: { box: [6, 22, 72, 84], start: [82, 24], look: '바위 어디가 깎였는지 찾아봐요.' } },
+  { id: 'cave', name: '동굴', x: 90, y: 38, feature: '바위 안쪽으로 깊은 빈 공간이 있어', detail: '입구 안쪽으로 어두운 공간이 이어져.', position: '100% 32%', aim: { box: [36, 30, 78, 66], start: [20, 80], look: '바위 어디가 안쪽으로 들어갔는지 찾아봐요.' } },
+  { id: 'arch', name: '구멍 난 바위', x: 48.5, y: 37, feature: '바위의 구멍 너머로 바다가 보여', detail: '뚫린 부분 반대편까지 바라볼 수 있어.', position: '48% 31%', aim: { box: [28, 32, 66, 60], start: [20, 80], look: '바위 어디가 뚫려 있는지 찾아봐요.' } },
 ];
 // evidence(2026-12-22): 갯벌을 지켜야 하는 근거로 남길 수 있는 내 관찰 한 가지(5장 비교).
 export const creatures = [

@@ -41,3 +41,37 @@ test('a wrong feature pick is counted for this visit only and never shown as che
   assert.doesNotMatch(three, new RegExp(`recheck"[^>]*data-value="${sand.feature}"`));
   assert.deepEqual(Object.keys(s.drafts[3]).sort(), Object.keys(freshState().drafts[3]).sort());
 });
+
+// 2026-12-25 고도화 1: 비교에서 사진 위 틀을 특징에 맞춰야 찰칵이 켜진다. 단추만 눌러서는 핀이 생기지 않는다.
+test('the aim frame reads the same picture spot whatever the photo box shape', async () => {
+  const { toImage, aimed } = await import('../src/coast-aim.js');
+  for (const [w, h] of [[400, 250], [400, 300], [600, 200], [300, 300]]) {
+    assert.deepEqual(toImage({ x: 50, y: 50 }, w, h), { x: 50, y: 50 });
+    for (const t of terrains) {
+      const [x1, y1, x2, y2] = t.aim.box, mid = { x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
+      // 그림 % → 칸 %(cover)로 돌려 놓으면 특징 가운데로 맞는다.
+      const s = Math.max(w / 960, h / 720), W = 960 * s, H = 720 * s;
+      const box = { x: ((mid.x / 100) * W + (w - W) / 2) / w * 100, y: ((mid.y / 100) * H + (h - H) / 2) / h * 100 };
+      assert.ok(aimed(t, box, w, h), `${t.id} ${w}×${h} 특징 가운데`);
+      assert.ok(!aimed(t, { x: t.aim.start[0], y: t.aim.start[1] }, w, h), `${t.id} ${w}×${h} 처음 자리는 특징 밖`);
+    }
+  }
+  // 예전 파노라마 조각 사진은 어디든 받는다.
+  assert.ok(aimed(terrains[0], { x: 80, y: 20 }, 400, 250, 1));
+});
+test('the compare screen frames only the photo to aim at and has no tap-to-pin button', () => {
+  const s = freshState(); s.route = 's3b'; s.drafts[3].photos = terrains.map(t => t.id);
+  const html = learning(s, 3, 'b');
+  assert.equal((html.match(/class="photo-image coast-aim"/g) ?? []).length, 1);
+  assert.match(html, /data-aim="sand"[^>]*>.*class="coast-frame"/);
+  assert.match(html, /data-action="aim-shot" data-value="sand"/);
+  assert.equal((html.match(/data-action="aim-move"/g) ?? []).length, 4);
+  assert.doesNotMatch(html, /data-action="pin"|data-awaiting-pin/);
+  // 찍은 사진에는 맞춘 자리에 핀이 보이고, 다음 사진으로 틀이 넘어간다.
+  s.drafts[3].pins.sand = { x: 30, y: 70 };
+  const next = learning(s, 3, 'b');
+  assert.match(next, /data-photo-of="sand"[^>]*><span class="photo-pin" style="left:30%;top:70%"/);
+  assert.match(next, /<h2>모래사장 사진의 특징은\?<\/h2>/);
+  s.drafts[3].features.sand = terrains[0].feature;
+  assert.match(learning(s, 3, 'b'), /data-aim="cliff"/);
+});

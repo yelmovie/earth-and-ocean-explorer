@@ -30,6 +30,8 @@ try {
   });
   page.on('request', request => report.requests.push(request.url()));
   const click = (action, value) => page.locator(`[data-action="${action}"]${value === undefined ? '' : `[data-value="${value}"]`}`).first().click();
+// 3장 비교는 틀을 특징 가운데로 옮기고 찰칵한다(2026-12-25 특징 맞춰 찍기).
+const aim=async id=>{const t=terrains.find(t=>t.id===id),p=await page.evaluate(b=>{const v=document.querySelector('.coast-aim').getBoundingClientRect(),s=Math.max(v.width/960,v.height/720);return{x:v.left+(v.width-960*s)/2+(b[0]+b[2])/200*960*s,y:v.top+(v.height-720*s)/2+(b[1]+b[3])/200*720*s};},t.aim.box);await page.mouse.click(p.x,p.y);await click('aim-shot',id);};
   // 분류 바구니는 담긴 카드가 그 위에 놓인다. 바구니 한가운데(카드 위일 수 있다)를 눌러도 담겨야 한다.
   const dropInBin = async value => {
     const box = await page.locator(`[data-action="challenge-bin"][data-value="${value}"]`).first().boundingBox();
@@ -196,7 +198,7 @@ try {
   await click('next');
   await route('s3b');
   for (const terrain of terrains) {
-    await click('pin', terrain.id);
+    await aim(terrain.id);
     await page.locator(`[data-action="choose"][data-field="features.${terrain.id}"][data-value="${terrain.feature}"]`).click();
   }
   await choose('compare', 'through');

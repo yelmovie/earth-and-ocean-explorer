@@ -1,6 +1,7 @@
 import {mountCertificateWax} from './certificate-wax.js';
 import { saveCertificatePng } from './certificate-png.js';
 import { playShutter, coastMiss, coastNudge } from './upgrade-coast.js';
+import { nudgeAim, shootAim, resetAim } from './coast-aim.js';
 import './npc-button.css';
 import { showChapterReward } from './chapter-reward.js';
 let closeResidentScene, closeGuideScene;
@@ -612,7 +613,9 @@ document.addEventListener('click',async e=>{
   if(action==='heat'){startActivityHeating();return;}
   if(action==='experiment-view'){sound('click');if(value==='before')d.seenBefore=true;else d.seenAfter=true;d.view=value;save();render();return;}
   if(action==='target'){const terrain=terrains.find(t=>t.id===value);if(!terrain)return;d.target=value;const fresh=!d.photos.includes(value);if(fresh)d.photos.push(value);save();render();if(fresh){feedback(d.photos.length===4?stageGuide(state)[0]:`${terrain.name} 촬영 완료 · ${d.photos.length} / 4`,true);sound('camera');playShutter(app,value);}else coastNudge(app,`.photo-slots [data-photo="${value}"]`,'is-bumped');return;}
-  if(action==='pin'){sound('drop');const r=button.getBoundingClientRect();d.pins[value]={x:e.detail===0?50:Math.min(95,Math.max(5,(e.clientX-r.left)/r.width*100)),y:e.detail===0?50:Math.min(95,Math.max(5,(e.clientY-r.top)/r.height*100))};save();render();coastNudge(app,`[data-action="pin"][data-value="${value}"] .photo-pin`,'is-landing');return;}
+  // 3장 비교 특징 맞춰 찍기(2026-12-25): 틀이 특징에 맞으면 그 자리가 핀으로 저장되고, 어긋나면 막지 않고 다시 볼 곳만 말한다.
+  if(action==='aim-move'){nudgeAim(app,d,value);sound('click');return;}
+  if(action==='aim-shot'){const t=terrains.find(t=>t.id===value),p=t&&shootAim(app,d);if(!t)return;if(!p){feedback(t.aim.look);coastNudge(app,'.coast-frame','is-miss');sound('click');return;}d.pins[value]=p;resetAim();save();render();sound('camera');coastNudge(app,`[data-photo-of="${value}"] .photo-pin`,'is-landing');return;}
   if(action==='tide-save'){
     const result=recordTideObservation(state,value,d.time);
     // 마지막 시각(18:00)에 찍은 A는 받아 주되, 그 뒤로 B를 찍을 시각이 없다는 것을 바로 알려 준다.

@@ -4,6 +4,7 @@ import { mountTide, setWipe, showTideTime } from './upgrade-tide.js';
 import { syncLabStation } from './upgrade-lab.js';
 import { mountAreaPaint } from './upgrade-earth.js';
 import { lensPeek, lensRect, lensLand } from './upgrade-flat.js';
+import { mountCoastAim } from './coast-aim.js';
 
 // Pointer Events support pen, mouse and touch; a short press still uses the
 // existing two-tap/keyboard path. No learning credit is awarded by animation.
@@ -29,6 +30,7 @@ export function mountInteractions(app,ctx){
  on(app,'input',e=>{if(e.target.matches('input[data-field]'))preview(e.target);if(e.target.matches('[data-compare]')){setWipe(app,+e.target.value);if(!e.detail?.auto)markCompared(+e.target.value);}});
  mountTide(app,on);
  mountAreaPaint(app,on,n===1?d:null);
+ if(n===3&&step==='b')mountCoastAim(app,on,d);
  // Sliding the A·B line across the pole or the rock records that comparison; the buttons stay as a tap alternative.
  function markCompared(v){
   if(n!==4||step!=='b')return;const hit=v>=60&&v<=76?'pole':v>=22&&v<=46?'rock':null;

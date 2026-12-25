@@ -60,7 +60,7 @@ try{
  await click('atmosphere');await click('next');await page.locator('#app.route-s1b').waitFor();await predict();
  const landCells=[...AREA_GRID.cells].flatMap((k,i)=>k==='L'?[i]:[]),seaCell=AREA_GRID.cells.indexOf('S');
  for(const i of [...landCells,seaCell])await page.locator(`[data-action="area-cell"][data-value="${i}"]`).tap();
- await choose('conclusion','sea');await choose('areaReason','twice');await denseLayout('01-painted');await click('complete');assert.equal(await page.locator('.area-cell.reveal').count(),0);await click('complete');assert.equal(await page.locator('.area-cell.recheck').getAttribute('data-value'),String(seaCell));await denseLayout('01-recheck');await click('complete');
+ await choose('conclusion','sea');await choose('areaReason','twice');await denseLayout('01-painted');await click('complete');assert.equal(await page.locator('.area-cell.reveal').count(),0);await click('complete');assert.equal(await page.locator('.area-look').count(),1);assert.match(await page.locator(`.area-cell[data-value="${seaCell}"]`).getAttribute('aria-label'),/다시 볼 곳$/);await denseLayout('01-recheck');await click('complete');
  assert.equal(await page.locator('.area-cell.reveal').count(),0);assert.equal(await page.evaluate(()=>location.hash),'#s1b');await page.locator(`[data-action="area-cell"][data-value="${seaCell}"]`).tap();await shot('01-fixed');await click('complete');
  await page.locator('#app.route-s1c').waitFor();assert.equal((await saved()).drafts[1].cells.includes(String(seaCell)),false);note('1장 2D·대기 미완 표시·틀린 칸은 테두리만 보여 주고 직접 고쳐야 도전으로 이동');
  // Automatic WebGL-unavailable fallback, independent of the settings switch.

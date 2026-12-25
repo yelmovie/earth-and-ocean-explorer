@@ -106,9 +106,11 @@ test('chapter 5 comparison locks after a wrong check and reopens in a new order 
  assert.doesNotMatch(open,/look-again|is-locked|data-action="choose"[^>]*disabled>/);
  assert.match(locked,/class="look-again next-target" data-action="flat-look"/);
  assert.equal((locked.match(/data-action="choose"[^>]*disabled>/g)??[]).length,6,'the two value choices, the evidence note and the three promises');
- const order=html=>[...html.matchAll(/data-field="(value|action)" data-value="(\w+)"/g)].map(m=>m[2]).join();
- assert.equal(order(open),'empty,habitat,collect,observe,pave');
- assert.equal(order(again),'habitat,empty,observe,pave,collect');
+ // 2026-12-26 막기: 다시 열 때 한 칸 밀지 않고 두 물음을 따로 섞는다. 두 답의 자리가 함께 움직이지 않는다.
+ const order=html=>[...html.matchAll(/data-field="(value|action)" data-value="(\w+)"/g)].map(m=>m[2]);
+ assert.deepEqual(order(open).sort(),['collect','empty','habitat','observe','pave']);
+ const spots=new Set(Array.from({length:40},(_,k)=>{const o=order(learning(s,5,'b',{flatLooks:k}));return `${o.indexOf('habitat')}:${o.indexOf('observe')-2}`;}));
+ assert.ok(spots.size>=3,`answer spots vary on their own: ${[...spots]}`);
  assert.doesNotMatch(again,/look-again|is-locked|data-action="choose"[^>]*disabled>/);
 });
 

@@ -158,10 +158,10 @@ const step3=(tries,lines)=>lines[Math.min(3,Math.max(1,tries))-1];
 // 비교 단계(2~5장)에서 틀린 설명을 냈을 때. 어느 물음이 어긋났는지 보고 그 물음에 맞는 말을 고른다.
 export function stageMistake(state,n,tries=1){
   const d=state.drafts[n];
-  // 1장 비교: 틀릴 때마다 도움만 준다. 2번째부터는 다시 볼 칸에 테두리가 생긴다. 정답을 대신 보여 주고 넘기지 않는다(2026-12-10).
+  // 1장 비교: 틀릴 때마다 도움만 준다. 2번째부터는 다시 볼 곳 둘레에 테두리가 생긴다. 정답을 대신 보여 주고 넘기지 않는다(2026-12-10).
   if(n===1){
     const wrong=areaCellsWrong(d).length,land=d.cells.length,sea=AREA_GRID.cells.length-land;
-    if(wrong)return step3(tries,['지도를 다시 봐요. 땅이 절반보다 많은 칸만 칠했나요?',`테두리가 생긴 칸 ${wrong}개를 다시 봐요. 칠할지 지울지 지도를 보고 정해요.`,`테두리가 생긴 칸 ${wrong}개를 다시 봐요. 칠할지 지울지 지도를 보고 정해요.`]);
+    if(wrong)return step3(tries,['지도를 다시 봐요. 땅이 절반보다 많은 칸만 칠했나요?',`테두리 안에 다시 볼 칸이 ${wrong}개 있어요. 지도를 보고 칠할지 지울지 정해요.`,`테두리 안에 다시 볼 칸이 ${wrong}개 있어요. 지도를 보고 칠할지 지울지 정해요.`]);
     if(d.conclusion!=='sea')return step3(tries,['위쪽 칸 그림을 봐요. 바다 칸과 육지 칸 가운데 어느 쪽이 더 많나요?',`바다는 ${sea}칸, 육지는 ${land}칸이에요. 칸이 많은 쪽이 더 넓어요.`,`바다는 ${sea}칸, 육지는 ${land}칸이에요. 칸이 많은 쪽이 더 넓어요.`]);
     // 근거 물음(2026-12-22): 고른 근거가 왜 모자란지 되묻는다. 지구본에서 본 몇 곳은 넓이의 근거가 못 되고, 칸의 크기는 모두 같다.
     const total=AREA_GRID.cells.length;
@@ -214,7 +214,8 @@ export function mountActivityFlow(app,ctx) {
     app.querySelectorAll('.next-target').forEach(el=>el.classList.remove('next-target'));
     const hint=app.querySelector('#hint'),look=app.querySelector('.look-again');
     // 5장 비교가 잠긴 동안(12-12 오후): 틀렸을 때의 도움 글은 그대로 두고 「살펴보고 다시 고르기」만 가리킨다.
-    const [text,target]=look?[hint?.textContent??'','.look-again']:playback.heating
+    // 2·3·5장의 다른 잠금(2026-12-26)은 다시 볼 곳에 data-hint를 달아, 다시 그린 뒤에도 무엇을 다시 볼지 말한다.
+    const [text,target]=look?[hint?.textContent||look.dataset.hint||'','.look-again']:playback.heating
       ?[playback.playing?'물의 변화를 관찰해요. 가열이 끝나면 결과를 골라요.':'잠시 멈췄어요. 가열판 다이얼을 다시 돌리면 이어져요.',playback.playing?'#experiment-visual':'[data-action="heat"]']
       :route==='s5a'&&app.querySelector('[data-action="trace-guess"]')?['가까이 본 흔적이에요. 누구의 흔적일지 예상해요.','.trace-guesses']
       // 예상 창의 물음이 이미 「예상해 봐」라고 말하므로 아래 말풍선은 비운다(2026-12-22 글 양 점검: 같은 안내는 한 곳에만).

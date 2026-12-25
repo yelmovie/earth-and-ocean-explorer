@@ -185,7 +185,7 @@ test('base-stage, feature and link mistakes get three different steps of help', 
   const { AREA_GRID } = await import('../src/data.js');
   const land = [...AREA_GRID.cells].flatMap((k, i) => k === 'L' ? [String(i)] : []);
   Object.assign(s.drafts[1], { cells: land.slice(1), conclusion: 'land', areaReason: 'same' });
-  assert.match(stageMistake(s, 1, 1), /지도를 다시 봐요/); assert.match(stageMistake(s, 1, 2), /테두리가 생긴 칸 1개/);
+  assert.match(stageMistake(s, 1, 1), /지도를 다시 봐요/); assert.match(stageMistake(s, 1, 2), /테두리 안에 다시 볼 칸이 1개/);
   s.drafts[1].cells = land;
   assert.match(stageMistake(s, 1, 1), /어느 쪽이 더 많나요/); assert.match(stageMistake(s, 1, 2), /바다는 40칸, 육지는 10칸/);
   s.drafts[1].conclusion = 'sea';

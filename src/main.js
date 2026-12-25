@@ -162,6 +162,7 @@ function syncLinkGuidance(){
   }else if(linkStillWrong()){
     if(hint){hint.textContent=local.linkWrong.text;hint.classList.add('is-help');}
     if(check)check.hidden=true;
+    if(local.linkLocks?.has(index))target=app.querySelector('.lk-restage');
   }else{
     if(hint)hint.textContent='증거와 이유를 골랐어요. 연결 확인을 눌러요.';
     target=check;
@@ -176,7 +177,8 @@ function runLinkCheck(index){
   if(state.finalDraft.stage===null||state.finalDraft.reason===null){syncLinkGuidance();return;}
   const result=linkEvidence(state,index,state.finalDraft.stage,state.finalDraft.reason);
   if(result==='already-saved'){syncLinkGuidance();return;}
-  if(result==='wrong'){state.revised++;noteLinkTry(state,index,false);save();const tries=(local.linkFails?.[index]??0)+1;local.linkFails={...local.linkFails,[index]:tries};local.linkWrong={key:linkPair(),text:linkMistake(index,state.finalDraft.stage,state.finalDraft.reason,tries)};feedback(local.linkWrong.text);markLinkWrong(index,tries);return;}
+  // 막기(2026-12-26): 틀리면 이유가 잠기고 「기록 다시 고르기」로 내 기록을 다시 펼쳐 골라야 열린다(이미 이은 상황을 다시 볼 때는 잠그지 않는다, 저장 안 함).
+  if(result==='wrong'){state.revised++;noteLinkTry(state,index,false);save();const tries=(local.linkFails?.[index]??0)+1,lock=!state.links[index];local.linkFails={...local.linkFails,[index]:tries};if(lock)(local.linkLocks??=new Set()).add(index);local.linkWrong={key:linkPair(),text:linkMistake(index,state.finalDraft.stage,state.finalDraft.reason,tries)+(lock?' 「기록 다시 고르기」로 기록을 다시 보면 이유가 열려요.':'')};if(lock)render();feedback(local.linkWrong.text);markLinkWrong(index,tries);return;}
   if(result==='practice'){feedback('연습 연결은 맞았어요! 그 장을 조사하면 내 기록으로 진짜 연결할 수 있어요.',true);return;}
   noteLinkTry(state,index,true);save();render();tone(660);
   app.querySelectorAll(`.case-tabs ${allLinked(state)?'button':'[aria-current]'}, .link-page [aria-pressed="true"], .link-page .lk-done`).forEach(el=>el.classList.add('link-just'));
@@ -192,7 +194,7 @@ function markLinkWrong(index,tries){
   app.querySelectorAll('.link-page :is([aria-pressed="true"],.lk-slot.filled)').forEach(el=>{el.classList.remove('link-wrong','link-just');void el.offsetWidth;el.classList.add('link-wrong');});
   const check=app.querySelector('[data-action="check-link"]');if(check)check.hidden=true;
   app.querySelectorAll('.link-page .next-target').forEach(el=>el.classList.remove('next-target'));
-  const look=tries<2?'.case-copy':finalCases[index].stage===state.finalDraft.stage?'.lk-reasons-step':'.lk-restage';
+  const look=local.linkLocks?.has(index)||tries>=2&&finalCases[index].stage!==state.finalDraft.stage?'.lk-restage':tries<2?'.case-copy':'.lk-reasons-step';
   app.querySelector(`.link-page ${look}`)?.classList.add('next-target');
   app.querySelector('.link-page #hint')?.classList.add('is-help');
 }
@@ -210,7 +212,7 @@ async function render(){
   cleanupInteractions?.();cleanupInteractions=null;cleanupChallenges?.();cleanupChallenges=null;controller?.dispose();controller=null;const ticket=++epoch;const r=state.route,m=/^s([1-5])([abcd])$/.exec(r);
   if(r==='link')restoreLinkDraft();
   audioPlayer.music(r==='ending'||r==='certificate'?'final':'main');
-  let content=r==='home'?home(state):r==='hub'?hub(state):m?learning(state,+m[1],m[2],{areaReveal:local.areaReveal,areaCheck:local.areaCheck,traceGuess:local.traceGuess,featureMissed:local.featureMissed,coastMissed:local.coastMissed,flatLock:local.flatLock,flatLooks:local.flatLooks,predict:predictAsk(state),predicted:m[1]==='4'?predictionRecall(state,4):null}):r==='report'?report(state):r==='link'?link(state,{caseIndex:state.finalDraft.caseIndex,linkStage:state.finalDraft.stage,linkReason:state.finalDraft.reason}):r==='ending'?ending(state):certificate(state);
+  let content=r==='home'?home(state):r==='hub'?hub(state):m?learning(state,+m[1],m[2],{areaReveal:local.areaReveal,areaCheck:local.areaCheck,traceGuess:local.traceGuess,featureMissed:local.featureMissed,coastMissed:local.coastMissed,flatLock:local.flatLock,flatLooks:local.flatLooks,coastLock:local.coastLock,traceLock:local.traceLock,labLock:local.labLock,predict:predictAsk(state),predicted:m[1]==='4'?predictionRecall(state,4):null}):r==='report'?report(state):r==='link'?link(state,{caseIndex:state.finalDraft.caseIndex,linkStage:state.finalDraft.stage,linkReason:state.finalDraft.reason,linkLock:local.linkLocks?.has(state.finalDraft.caseIndex)}):r==='ending'?ending(state):certificate(state);
   const bg=r==='home'?'home':m?chapters[+m[1]-1].asset:r==='ending'?'ending':'terrace';
   document.body.classList.toggle('title-font',r==='home');
   app.className=`app route-${r}`;app.style.setProperty('--scene',`url("${asset(bg)}")`);
@@ -585,6 +587,9 @@ document.addEventListener('click',async e=>{
     if(state.route==='s4b'&&d.markers.length<2){feedback(stageGuide(state)[0]);return;}
     // 3장 비교: 사진 특징은 고르는 즉시 맞고 틀림을 알려 준다(틀리면 그 보기와 사진만 흔들고 단계별 도움, 맞으면 쪽지가 살짝 튄다).
     const field=button.dataset.field,coast=state.route==='s3b'&&field.startsWith('features.')&&value,miss=coast?coastMiss(local,field,value):0;
+    // 막기(2026-12-26): 3장 특징이 틀리면 그 사진을, 2장 「무엇을 같게」가 틀리면 가열 전·후 그림을 다시 눌러 볼 때까지 보기를 잠근다(저장 안 함).
+    if(miss)local.coastLock=field.slice('features.'.length);
+    if(state.route==='s2b'&&field==='fix'&&value!==labDiff(d))local.labLock=[];
     updateField(field,value);
     // 2장 다르게 끓인 뒤: 맞출 것을 바르게 고르면 기록에 남기고 준비 화면으로 보낸다. 틀리면 견줄 곳만 말한다.
     if(state.route==='s2b'&&field==='fix'){const k=labDiff(d);if(value===k){d.tried=k;save();}feedback(value===k?'좋아요. 준비 화면에서 고른 조건을 같게 맞추고 다시 가열해요.':LAB_LOOK[k],value===k);tone();return;}
@@ -593,7 +598,8 @@ document.addEventListener('click',async e=>{
     else tone();
     return;
   }
-  if(action==='area-cell'){const cells=state.drafts[1].cells,i=cells.indexOf(value);if(i<0)cells.push(value);else cells.splice(i,1);if(local.areaCheck)local.areaCheck=local.areaCheck.filter(cell=>String(cell)!==value);save();render();sound('paint');return;}
+  // 1장 비교: 다시 볼 곳 테두리는 다음 「설명 확인」까지 그대로 둔다(누른 칸에서 지우면 그 칸이 틀린 칸이었다고 알려 주게 된다, 2026-12-26).
+  if(action==='area-cell'){const cells=state.drafts[1].cells,i=cells.indexOf(value);if(i<0)cells.push(value);else cells.splice(i,1);save();render();sound('paint');return;}
   if(action==='site'){observeSite(value,e.isTrusted&&e.detail===0);return;}
   if(action==='earth-close'){closeEarthCard(true);return;}
   if(action==='earth-reset'){sound('click');closeEarthCard();controller?.home();return;}
@@ -613,9 +619,10 @@ document.addEventListener('click',async e=>{
     if(!aReady(state,n)){const hints=['세 곳 이상에서 육지와 바다를 모두 관찰하고, 대기도 관찰해요.','가열하면 무엇이 남을지 예상을 골라요.','네 가지 지형을 모두 촬영해요.','A보다 나중 시각을 B에 저장해요. 물 높이가 서로 달라야 비교할 수 있어요.','세 생물마다 그림에서 보이는 특징을 골라 도감에 기록해요.'];feedback(hints[n-1]);return;}save();sound('ding');navigate(`s${n}b`);return;
   }
   if(action==='heat'){startActivityHeating();return;}
-  if(action==='experiment-view'){sound('click');if(value==='before')d.seenBefore=true;else d.seenAfter=true;d.view=value;save();render();return;}
+  if(action==='experiment-view'){sound('click');if(value==='before')d.seenBefore=true;else d.seenAfter=true;d.view=value;if(local.labLock&&!local.labLock.includes(value)){local.labLock=[...local.labLock,value];if(local.labLock.length>=2)local.labLock=null;}save();render();return;}
   if(action==='target'){const terrain=terrains.find(t=>t.id===value);if(!terrain)return;d.target=value;const fresh=!d.photos.includes(value);if(fresh)d.photos.push(value);save();render();if(fresh){feedback(d.photos.length===4?stageGuide(state)[0]:`${terrain.name} 촬영 완료 · ${d.photos.length} / 4`,true);sound('camera');playShutter(app,value);}else coastNudge(app,`.photo-slots [data-photo="${value}"]`,'is-bumped');return;}
   // 3장 비교 특징 맞춰 찍기(2026-12-25): 틀이 특징에 맞으면 그 자리가 핀으로 저장되고, 어긋나면 막지 않고 다시 볼 곳만 말한다.
+  if(action==='coast-look'){if(local.coastLock!==value)return;local.coastLock=null;sound('click');render();coastNudge(app,`[data-photo-of="${value}"]`,'is-look');app.querySelector('.coast-feature-panel .choice:not([disabled])')?.focus({preventScroll:true});return;}
   if(action==='aim-move'){nudgeAim(app,d,value);sound('click');return;}
   if(action==='aim-shot'){const t=terrains.find(t=>t.id===value),p=t&&shootAim(app,d);if(!t)return;if(!p){feedback(t.aim.look);coastNudge(app,'.coast-frame','is-miss');sound('click');return;}d.pins[value]=p;resetAim();save();render();sound('camera');coastNudge(app,`[data-photo-of="${value}"] .photo-pin`,'is-landing');return;}
   if(action==='tide-save'){
@@ -631,18 +638,18 @@ document.addEventListener('click',async e=>{
     feedback(messages[result]||'서로 다른 물 높이를 A와 B 사진에 담아요.');tideMiss(app);return;
   }
   if(action==='marker'){const line=app.querySelector('[data-compare]');if(line)line.value=value==='pole'?68:34;if(!d.markers.includes(value))d.markers.push(value);save();render();return;}
-  if(action==='creature'){sound('scan');const from=lensRect(app);d.selected=value;save();render();lensLand(app,from);return;}
+  if(action==='creature'){sound('scan');const from=lensRect(app);if(local.traceLock===value)local.traceLock=null;d.selected=value;save();render();lensLand(app,from);return;}
   // 흔적을 보고 한 예상은 맞든 틀리든 받아 주고 생물을 보여 준다(저장하지 않음).
   if(action==='predict'){if(setPrediction(state,value)){sound('reveal');render();}return;}
   if(action==='trace-guess'){if(!creatures.some(c=>c.id===value)||!d.selected)return;local.traceGuess={...local.traceGuess,[d.selected]:value};local.guessAt=performance.now();render();lensLand(app,null,'just-revealed');sound('reveal');return;}
-  if(action==='observe-feature'){const creature=creatures.find(c=>c.id===button.dataset.creature);if(!creature||d.selected!==creature.id)return;if(performance.now()-(local.guessAt??-1e9)<450)return;const id=creature.id;if(d.features[id]===value&&(value!==creature.feature||d.found.includes(id)))return;d.features[id]=value;if(value!==creature.feature){d.found=d.found.filter(found=>found!==id);state.revised++;const missed=[...(local.featureMissed?.[id]??[]),value];local.featureMissed={...local.featureMissed,[id]:missed};noteMiss(state,'5a',missed.length);save();render();feedback(featureMistake(id,missed.length));return;}if(!d.found.includes(id))d.found.push(id);save();render();lensLand(app,null,'just-recorded');feedback(d.found.length===3?`${creature.name}까지 세 생물을 모두 도감에 적었어!`:`${creature.name}: ${creature.feature}. 도감에 적고 다른 흔적도 찾아봐.`,true);return;}
+  if(action==='observe-feature'){const creature=creatures.find(c=>c.id===button.dataset.creature);if(!creature||d.selected!==creature.id)return;if(performance.now()-(local.guessAt??-1e9)<450)return;const id=creature.id;if(d.features[id]===value&&(value!==creature.feature||d.found.includes(id)))return;d.features[id]=value;if(value!==creature.feature){d.found=d.found.filter(found=>found!==id);state.revised++;const missed=[...(local.featureMissed?.[id]??[]),value];local.featureMissed={...local.featureMissed,[id]:missed};local.traceLock=id;noteMiss(state,'5a',missed.length);save();render();feedback(featureMistake(id,missed.length));return;}if(!d.found.includes(id))d.found.push(id);save();render();lensLand(app,null,'just-recorded');feedback(d.found.length===3?`${creature.name}까지 세 생물을 모두 도감에 적었어!`:`${creature.name}: ${creature.feature}. 도감에 적고 다른 흔적도 찾아봐.`,true);return;}
   // 5장 비교: 도감을 다시 보라고 카드를 빛내고, 보기를 새 순서로 연다. 기다리는 시간·벌점은 없다.
   // 다시 열 때 틀린 답만 지워 비어 있는 물음으로 안내가 간다(4장 비교와 같은 방식).
   if(action==='flat-look'){if(!local.flatLock)return;local.flatLock=false;local.flatLooks=(local.flatLooks??0)+1;const d5=state.drafts[5];if(d5.value!=='habitat')d5.value='';if(d5.action!=='observe')d5.action='';save();render();app.querySelector('.creature-cards')?.classList.add('flat-look');app.querySelector('.choices .choice:not([disabled])')?.focus({preventScroll:true});return;}
   if(action==='complete'){
     if(n===5&&local.flatLock)return;
     if(!aReady(state,n)){feedback('연습 화면이에요. 앞의 관찰을 완료해야 실제 증거로 저장할 수 있어요.');return;}
-    // 1장 비교: 틀리면 다시 볼 곳과 단서를 준다(2번째부터는 다시 볼 칸에 테두리). 정답을 대신 채워 주거나 넘기지 않는다. 아이가 직접 맞혀야 도전으로 간다(2026-12-10).
+    // 1장 비교: 틀리면 다시 볼 곳과 단서를 준다(2번째부터는 다시 볼 곳 둘레에 테두리). 정답을 대신 채워 주거나 넘기지 않는다. 아이가 직접 맞혀야 도전으로 간다(2026-12-10).
     // 5장 비교: 근거 한 가지를 아직 남기지 않았으면 틀린 것으로 치지 않고(잠그지 않고) 고를 곳만 알려 준다(2026-12-22).
     if(n===5&&!d.reason&&!state.completed.includes(5)){feedback(stageGuide(state)[0]);return;}
     if(n===1&&!(baseStageValid(state,1)&&explainOk(state,1))){
@@ -654,12 +661,14 @@ document.addEventListener('click',async e=>{
       if(n===4){const rise=tideHeight(d.b)>tideHeight(d.a);if(d.direction!==(rise?'up':'down'))d.direction='';if(d.flat!==(rise?'less':'more'))d.flat='';d.concept='';d.markers=[];}
       // 5장 비교: 틀리면 보기가 잠긴다. 「살펴보고 다시 고르기」를 눌러야 새 순서로 다시 열린다(12-12 오후, 저장 안 함).
       if(n===5)local.flatLock=true;
+      // 2장 비교(2026-12-26 막기): 틀리면 보기가 잠기고 「가열 전 보기」와 「가열 후 보기」를 둘 다 다시 눌러야 열린다.
+      if(n===2)local.labLock=[];
       // 잠긴 화면은 안내 줄이 비어 숨으므로 도움 글을 먼저 적어 둔다(그래야 feedback이 토스트 대신 안내 줄에 쓴다).
-      save();if(n===4||n===5)render();if(n===5)app.querySelector('#hint').textContent=help;feedback(help);openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);if(n===4)tideLook(app);if(n===3&&state.drafts[3].compare!=='through'){coastNudge(app,'.coast-feature-panel .choice.selected','is-wrong');coastNudge(app,'[data-photo-of="cave"],[data-photo-of="arch"]','is-look');}return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
+      save();if(n===2||n===4||n===5)render();if(n===2||n===5)app.querySelector('#hint').textContent=help;feedback(help);openWrongStep(n);if(n===2)labMistake(app,state.drafts[2]);if(n===4)tideLook(app);if(n===3&&state.drafts[3].compare!=='through'){coastNudge(app,'.coast-feature-panel .choice.selected','is-wrong');coastNudge(app,'[data-photo-of="cave"],[data-photo-of="arch"]','is-look');}return;}save();navigate('hub');feedback(chapters[n-1].reward,true);return;
   }
   if(action==='case'){if(selectFinalCase(state,+value)){save();render();}return;}
   // 빈 값은 「기록 다시 고르기」: 고른 기록을 비우고 기록 카드를 다시 연다(고른 이유는 그대로).
-  if(action==='link-stage'){state.finalDraft.stage=value===''?null:+value;save();render();if(value!=='')plugLinkSlot('record');autoLink();return;}
+  if(action==='link-stage'){if(value!=='')local.linkLocks?.delete(state.finalDraft.caseIndex);state.finalDraft.stage=value===''?null:+value;save();render();if(value!=='')plugLinkSlot('record');autoLink();return;}
   if(action==='check-link'){runLinkCheck(+value);return;}
   if(action==='print-summary'){printSummary();return;}
   if(action==='print'){if(!studentState&&allLinked(state))window.print();return;}

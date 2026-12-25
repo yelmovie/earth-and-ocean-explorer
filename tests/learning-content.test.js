@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {freshState, normalize} from '../src/state.js';
-import {learning, recordDetail, report, certificate, link, linkRecall, evidenceSummary} from '../src/screens.js';
+import {learning, recordDetail, report, certificate, link, linkRecall, evidenceSummary, areaLooks} from '../src/screens.js';
 import {chapters, terrains, AREA_GRID, finalCases} from '../src/data.js';
 
 const source = file => new URL(`../${file}`, import.meta.url);
@@ -158,9 +158,11 @@ test('the area comparison paints equal-area cells, counts them, then asks which 
  assert.doesNotMatch(html,/class="area-cell[^"]*reveal|area-clue|data-action="area-cell"[^>]*disabled/,'nothing is revealed before checking');
  s.drafts[1].conclusion='sea';
  assert.match(learning(s,1,'b'),/<details class="question-step" name="area-result" open><summary><span class="area-step" aria-hidden="true">3<\/span>/);
- // 두 번째로 틀리면 다시 볼 칸에만 테두리가 생기고, 칸은 그대로 누를 수 있다.
+ // 두 번째로 틀리면 다시 볼 곳 둘레에 테두리 하나가 생긴다(2026-12-26: 틀린 칸 하나가 아니라 둘레 한 칸까지). 칸은 그대로 누를 수 있다.
  html=learning(s,1,'b',{areaCheck:[+landCells[0]]});
- assert.equal((html.match(/class="area-cell[^"]* recheck"/g)||[]).length,1);assert.match(html,/, 다시 볼 칸"/);
+ const [[c0,r0,c1,r1]]=areaLooks([+landCells[0]]),wide=(c1-c0+1)*(r1-r0+1);
+ assert.equal((html.match(/class="area-look"/g)||[]).length,1);assert.ok(wide>=4,'the outline covers more than the wrong cell');
+ assert.equal((html.match(/, 다시 볼 곳"/g)||[]).length,wide);assert.doesNotMatch(html,/recheck/);
  assert.doesNotMatch(html,/data-action="area-cell"[^>]*disabled|area-clue/);
  // After a wrong check the corrected cells and questions blink, everything is locked and both questions stay open.
  html=learning(s,1,'b',{areaReveal:{cells:[+landCells[0]],fields:['areaReason']}});

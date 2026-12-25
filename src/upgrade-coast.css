@@ -239,4 +239,6 @@
   #app #main .learning .play-aim .aim-ask { grid-column: 1 / -1; }
 }
 /* 3장 비교 안내 테두리(next-target)가 사진 밖으로 나가 아래 이름표(「절벽」)를 가리지 않게 안쪽에 그린다(2026-12-25 점검 10). */
-#app #main .learning .coast-aim.next-target { outline-offset: -4px; }
+#app #main .learning :is(.coast-aim, button.photo-image).next-target { outline-offset: -4px; }
+/* 3장 비교 막기(2026-12-26): 특징이 틀리면 그 사진이 「다시 보기」 단추가 된다. 그림은 그대로, 단추 모양만 지운다. */
+#app.route-s3b #main .learning button.photo-image { display: block; width: 100%; padding: 0; font: inherit; cursor: pointer; }

@@ -1,0 +1,12 @@
+{
+  "note": "3D 탐사길 낮은 돌 무늬(2026-12-25 고도화 4). gpt-imagegen 스킬(Codex 내장 이미지 도구), 참고 그림을 붙여 기존 run-stage 무늬와 같은 그림체로 맞췄다. 원본은 assets/generated/20261225-walk4/(git 밖), 실행용은 public/assets/illustrations/run-stage/stones.webp(512px, sharp webp q82).",
+  "tool": "Codex 내장 이미지 도구(GPT 이미지), 2026-12-25",
+  "images": [
+    {
+      "name": "stones",
+      "kind": "tile",
+      "reference": "assets/generated/20261116/tide-safety.png",
+      "prompt": "Seamless tileable square texture, flat top-down orthographic view of low tidal stepping stones on a seaside walking path: five or six flat, slightly rounded grey-brown granite stones fitted closely together, damp darker patches, a few small green seaweed spots and tiny barnacles near their edges, thin dark gaps between the stones. Soft even lighting, no perspective, no horizon, no cast shadows, painterly children's picture-book style with the gentle bright colors of the reference image. The edges must tile seamlessly on all four sides. No water, no animals, no footprints, no objects, no text, no letters, no logo."
+    }
+  ]
+}

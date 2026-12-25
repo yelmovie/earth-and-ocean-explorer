@@ -34,6 +34,8 @@ test('the heated bench shows the residue without writing the answer on it', () =
   const html = labBench(draft({ sea: 40, heatSea: 1, heated: true, view: 'after' }), 'after');
   assert.equal(count(html, 'lab-station lab-fresh lab-dry'), 1);
   assert.equal(count(html, 'lab-station lab-sea lab-dry'), 1);
+  // 돋보기 안: 육지의 물은 빈 유리 바닥, 바닷물은 흰 알갱이가 남은 바닥 그림(2026-12-25).
+  assert.deepEqual([...html.matchAll(/class="lab-lens-dish" src="[^"]*\/(residue-[a-z]+)/g)].map(m => m[1]), ['residue-clear', 'residue-salt']);
   // 눈에 보이는 글자는 「가열 후」뿐이다. 관찰 설명은 화면 낭독용으로만 둔다.
   const visible = html.replace(/<p class="sr-only">[^<]*<\/p>/g, '').replace(/<[^>]+>/g, ' ');
   assert.doesNotMatch(visible, /흰|소금|남음|적게/);

@@ -153,9 +153,10 @@
 @keyframes lab-glint { from { opacity: .15; } to { opacity: .9; } }
 #app .lab-after { --boil: 1; }
 /* 가열 후: 비커 바닥을 크게 보여 주는 돋보기. 무엇이 얼마나 남았는지는 눈으로 견준다. */
-#app .lab-lens { position: absolute; z-index: 6; left: calc(var(--s) * -.2); top: 16%; width: calc(var(--s) * .36); aspect-ratio: 1; border-radius: 50%; border: max(3px, calc(var(--s) * .014)) solid #2f5560; background: radial-gradient(circle at 50% 120%, #d8ecf2 0 48%, #b7d6e0 49% 56%, #6fa3b4 57% 100%); box-shadow: 0 4px 12px #123f4b59, inset 0 0 0 3px #ffffff80; overflow: visible; animation: lab-lens .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+#app .lab-lens { position: absolute; z-index: 6; left: calc(var(--s) * -.2); top: 16%; width: calc(var(--s) * .36); aspect-ratio: 1; border-radius: 50%; border: max(3px, calc(var(--s) * .014)) solid #2f5560; background: #dcecf1; box-shadow: 0 4px 12px #123f4b59, inset 0 0 0 3px #ffffff80; overflow: visible; animation: lab-lens .5s cubic-bezier(.3, 1.4, .5, 1) both; }
 #app .lab-lens::after { content: ''; position: absolute; left: 78%; top: 84%; width: 12%; height: 44%; border-radius: 99px; background: #2f5560; rotate: -42deg; transform-origin: 50% 0; z-index: -1; }
-#app .lab-lens .lab-salt { left: 7%; bottom: 20%; width: 86%; }
+/* 돋보기 안은 도전 「남은 흔적」과 같은 그릇 바닥 그림이다: 육지의 물은 빈 유리 바닥, 바닷물은 흰 알갱이(2026-12-25). 그릇 가운데를 1.7배로 당겨 렌즈 원에 맞춰 자른다. */
+#app .lab-lens .lab-lens-dish { position: absolute; left: -35%; top: -35%; width: 170%; height: 170%; max-width: none; clip-path: circle(29.4% at 50% 50%); pointer-events: none; }
 @keyframes lab-lens { from { scale: .2; opacity: 0; } }
 
 /* ---------- 조작 반응(2026-12-07 학생 플레이 다듬기) ---------- */

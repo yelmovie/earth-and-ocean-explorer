@@ -363,5 +363,18 @@
       724
     ],
     "sha256": "f0622d8af4afcd24af8ecf6e7f8115ac0918d9fc655ee1b03f3cb66ce4365bd1"
+  },
+  "stones": {
+    "file": "illustrations/run-stage/stones.webp",
+    "kind": "tile",
+    "width": 512,
+    "height": 512,
+    "bytes": 51924,
+    "original": "assets/generated/20261225-walk4/stones.png",
+    "originalSize": [
+      1254,
+      1254
+    ],
+    "sha256": "dd8eb9e966583a77c28760e13e243bd59cd5a959e49606e9e7f5501fc56ec1ca"
   }
 }

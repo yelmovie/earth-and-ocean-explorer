@@ -7,14 +7,14 @@ import { illustration } from './illustrations.js';
 import { icon } from './icons.js';
 import { bindDirectionPad, mapKeyDirection, MAP_VECTORS } from './map-controls.js';
 import { aimDirection, isTap, GOAL_MS } from './upgrade-apply.js';
-import { course, SLOT_SECONDS, WALK_LAST_SLOT, WALK_WARN_SLOT, WALK_NOTE, WALK_SAFETY, WALK_MISSION, WALK_FINDS, WALK_SPEED as SPEED, WALK_REACH as REACH, MUD_TOP, MUD_SLOPE, walkHeight, walkClock, mudY, waterY, spotCovered, spotCoverSlot, nearSpot, warned } from './tide-walk-rules.js';
+import { course, SLOT_SECONDS, WALK_LAST_SLOT, WALK_WARN_SLOT, WALK_NOTE, WALK_SAFETY, WALK_MISSION, WALK_FINDS, WALK_SPEED as SPEED, WALK_REACH as REACH, MUD_TOP, MUD_SLOPE, walkHeight, walkClock, mudY, waterY, spotCovered, spotCoverSlot, nearSpot, warned, LOW_EDGE, groundY, stoneSunk, EBB_LAST_SLOT, tideSlot } from './tide-walk-rules.js';
 
 // 3D 탐사길 걷기. 무대·캐릭터·입력·겹침 화면만 맡고, 물 높이와 판정은 tide-walk-rules.js와 기존 문제 판정이 정한다.
 // 걷기만 있다. 캐릭터는 난간 안쪽의 데크와 탐사길 위로만 다닌다.
 const WALK_FPS = 9;
 const run3 = name => illustration(`run-stage/${name}`);
 // 생성해서 넣은 그림만 적는다. 여기 없는 것은 기본 도형과 기존 그림으로 보인다.
-const READY = new Set(['backdrop', 'mud', 'planks', 'water', 'grass', 'buri-walk', 'buri-look', 'buri-cheer', 'moa-call', 'prop-cordgrass', 'prop-seablite', 'prop-rocks', 'prop-pine', 'prop-gull', 'prop-shells', 'prop-hut', 'prop-lifebuoy', 'prop-lantern', 'prop-telescope', 'prop-crate', 'prop-bench']);
+const READY = new Set(['backdrop', 'mud', 'planks', 'water', 'grass', 'buri-walk', 'buri-look', 'buri-cheer', 'moa-call', 'prop-cordgrass', 'prop-seablite', 'prop-rocks', 'prop-pine', 'prop-gull', 'prop-shells', 'prop-hut', 'prop-lifebuoy', 'prop-lantern', 'prop-telescope', 'prop-crate', 'prop-bench', 'stones']);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 const modelSlots = [0, 1, 2, 3];
@@ -24,6 +24,8 @@ const model = name => new URL(`${import.meta.env?.BASE_URL ?? '/'}assets/models/
 // 탐사길 윗면(높이 0)에 해당하는 물 높이 눈금. 물 높이 표시의 맨 위 기준이다.
 // 물가 물결: 한 번 밀려왔다 빠지는 시간(초)과 그동안 수면이 내려갔다 오르는 폭(m, 비탈에서 물가가 1.4m쯤 오간다). 먼바다 물결 띠가 물가까지 오는 시간(초)과 거리(m).
 // 2026-12-17: 물이 차는 속도(SLOT_SECONDS 20 → 14)에 맞춰 물결도 1.5배쯤 빠르게 했다(3.2 → 2.2초, 4.5 → 3초, 물 무늬 흐름 0.07 → 0.1).
+// 끝 장면(물이 빠질 때): 12:00까지는 한 칸에 0.6초로 빨리, 물이 빠지는 12:00 뒤는 1.6초로 천천히 돌려 낮은 돌이 하나씩 드러나는 것을 본다.
+const EBB_RISE_SECONDS = 0.6, EBB_FALL_SECONDS = 1.6, EBB_LINE = '물이 빠지니 낮은 돌이 다시 드러났어요.';
 const SWASH_SECONDS = 2.2, SWASH_DROP = 0.035, CREST_SECONDS = 3, CREST_REACH = 14;
 const pathLevel = tideHeight(0) + (0 - waterY(tideHeight(0))) / (waterY(tideHeight(WALK_LAST_SLOT)) - waterY(tideHeight(0))) * (tideHeight(WALK_LAST_SLOT) - tideHeight(0));
 // 가장 낮은 물(06:00)도 막대로 보이도록 0부터 탐사길 높이까지를 한 칸으로 잡는다.
@@ -36,7 +38,7 @@ const bookSlots = seen => course.spots.map(s => `<li${seen ? '' : ` data-seen="$
 const zones = [course.deck, course.path, course.end];
 const lane = course.path.z - 0.36;
 const friends = Object.values(course.friends);
-const canStand = (x, z) => !friends.some(friend => Math.hypot(x - friend.x, z - friend.z) < 0.85) && zones.some(zone => x >= zone.x0 - 0.001 && x <= zone.x1 + 0.001 && z <= zone.z - 0.35 && z >= -(zone.back ?? zone.z - 0.35)) && x >= course.deck.x0 + 0.4 && x <= course.end.x1 - 1;
+const canStand = (x, z, slots = 0) => !friends.some(friend => Math.hypot(x - friend.x, z - friend.z) < 0.85) && zones.some(zone => x >= zone.x0 - 0.001 && x <= zone.x1 + 0.001 && z <= zone.z - 0.35 && z >= -(zone.back ?? zone.z - 0.35)) && x >= course.deck.x0 + 0.4 && x <= course.end.x1 - 1 && !stoneSunk(x, z, slots);
 
 const arrow = rotate => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="transform:rotate(${rotate}deg)"><path d="M12 4 21 17H3z" fill="currentColor"/></svg>`;
 const padButton = (dir, label, rotate) => `<button type="button" class="tw-pad-${dir}" data-dir="${dir}" aria-label="${label}">${arrow(rotate)}</button>`;
@@ -54,7 +56,8 @@ function hud() {
 </div>
 <div class="tw-pad" role="group" aria-label="이동">${padButton('up', '위로 걷기', 0)}${padButton('left', '왼쪽으로 걷기', -90)}${padButton('right', '오른쪽으로 걷기', 90)}${padButton('down', '아래로 걷기', 180)}</div>
 <button type="button" class="tw-action" data-tw-action="look" disabled><span data-tw="action">살펴보기</span></button>
-<p class="tw-note">${esc(WALK_NOTE)}</p>
+<button type="button" class="tw-skip" data-tw-action="skip" hidden>넘기기</button>
+<p class="tw-note">${WALK_NOTE.split(/(?<=\.) /).map(line => `<span>${esc(line)}</span>`).join(' ')}</p>
 <p class="tw-speech" data-tw="speech" hidden></p>
 <div class="tw-card" data-tw="card" role="dialog" aria-modal="false" aria-labelledby="tw-card-title" hidden></div>`;
 }
@@ -117,7 +120,17 @@ function buildStage(canvas) {
   const plankMaterial = lambert('#c99a61'), woodMaterial = lambert('#8f6a43'), railMaterial = lambert('#a57c4f');
   tile(plankMaterial, 'planks', 1, 1);
   const planks = (zone, repeat) => { const mesh = box(zone.x1 - zone.x0, 0.16, zone.z * 2, plankMaterial, (zone.x0 + zone.x1) / 2, -0.08, 0); const uv = mesh.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * repeat, uv.getY(i) * Math.max(1, Math.round(zone.z))); return mesh; };
-  planks(course.deck, 3); planks(course.path, 12); planks(course.end, 1.5);
+  planks(course.deck, 3); planks(course.end, 1.5);
+  // 탐사길(2026-12-25): 뒤쪽 반은 늘 나무길, 앞쪽 반은 낮은 돌 구간을 비운다. 낮은 돌은 GPT로 만든 돌 무늬(run-stage/stones)를 입힌다.
+  const strip = (x0, x1, z0, z1) => { const mesh = box(x1 - x0, 0.16, z1 - z0, plankMaterial, (x0 + x1) / 2, -0.08, (z0 + z1) / 2); const uv = mesh.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / 2.5, uv.getY(i)); };
+  strip(course.path.x0, course.path.x1, -course.path.z, LOW_EDGE);
+  [course.path.x0, ...course.low.flatMap(stone => [stone.x0, stone.x1]), course.path.x1].forEach((x, i, all) => { if (i % 2 === 0) strip(x, all[i + 1], LOW_EDGE, course.path.z); });
+  // 돌마다 재질을 따로 둔다: 잠긴 돌만 푸르게 비치도록(물 뒤에 반투명으로 그린다) 바꾼다. frame이 잠김을 보고 고친다.
+  const stones = course.low.map(stone => {
+    const x = (stone.x0 + stone.x1) / 2, z = (LOW_EDGE + course.path.z) / 2, top = groundY(x, course.start.z), material = lambert('#8d8477', { transparent: true });
+    tile(material, 'stones', (stone.x1 - stone.x0) / 2.2, (course.path.z - LOW_EDGE) / 2.2);
+    return { x, z, under: false, mesh: box(stone.x1 - stone.x0 - 0.08, 0.3, course.path.z - LOW_EDGE - 0.08, material, x, top - 0.15, z) };
+  });
   const rail = (x0, x1, z, y) => box(x1 - x0, 0.09, 0.09, railMaterial, (x0 + x1) / 2, y, z);
   const railZ = (z0, z1, x, y) => box(0.09, 0.09, z1 - z0, railMaterial, x, y, (z0 + z1) / 2);
   const posts = [];
@@ -268,22 +281,24 @@ function buildStage(canvas) {
   const view = { aspect: 1, x: 0 };
   function resize(width, height) { if (!width || !height) return; renderer.setSize(width, height, false); view.aspect = width / height; camera.aspect = view.aspect; camera.updateProjectionMatrix(); }
   function frame(state, time) {
+    const tide = tideSlot(state.slots);
     // 물결이 빠르게 밀려왔다가 천천히 빠진다. 가장 높이 올라온 때가 규칙의 물 높이이고, 그보다 높아지지는 않는다.
     const beat = time / SWASH_SECONDS % 1, swash = beat < 0.35 ? Math.sin(beat / 0.35 * Math.PI / 2) : Math.cos((beat - 0.35) / 0.65 * Math.PI / 2);
-    water.position.y = waterY(walkHeight(state.slots)) - SWASH_DROP * (1 - swash); boat.position.y = water.position.y - 0.12 + Math.sin(time * 1.3) * 0.04;
+    water.position.y = waterY(walkHeight(tide)) - SWASH_DROP * (1 - swash); boat.position.y = water.position.y - 0.12 + Math.sin(time * 1.3) * 0.04;
     if (waterMaterial.map) waterMaterial.map.offset.set(time * 0.1, Math.sin(time * 0.4) * 0.01);
     const shore = (MUD_TOP - water.position.y) / MUD_SLOPE;
     crests.forEach((crest, index) => { const run = (time / CREST_SECONDS + index / crests.length) % 1; crest.position.set(shore + 0.6 + (1 - run) * CREST_REACH, water.position.y + 0.012, -16); crest.material.opacity = 0.28 * Math.sin(Math.PI * run); });
     const walkingNow = state.moving && state.pose === 'walk';
     const animated = pose(hero, 'hero', walkingNow ? 'walk' : state.pose === 'walk' ? 'idle' : state.pose, state.pose === 'walk' ? time * WALK_FPS : time * 5, state.face < 0);
-    hero.position.set(state.x, walkingNow && !animated ? Math.abs(Math.sin(time * 9)) * 0.09 : 0, state.z);
-    shadow.position.set(state.x, 0.014, state.z);
+    const ground = groundY(state.x, state.z);
+    hero.position.set(state.x, ground + (walkingNow && !animated ? Math.abs(Math.sin(time * 9)) * 0.09 : 0), state.z);
+    shadow.position.set(state.x, ground + 0.014, state.z);
     pose(moa, 'moa', state.calling ? 'call' : 'idle', time * 6, false);
     foam.position.set(shore + 0.3, water.position.y + 0.012, -16);
     // 물이 닿기 조금 전(0.2칸)부터 구멍으로 내려가 숨는다. 0이면 나와 있고 1이면 다 숨었다.
-    const sunk = cover => Number.isFinite(cover) ? clamp((state.slots - cover) / 0.2 + 1, 0, 1) : 0;
+    const sunk = cover => Number.isFinite(cover) ? clamp((tide - cover) / 0.2 + 1, 0, 1) : 0;
     for (const spot of spots) {
-      const covered = spotCovered(spot, state.slots), seen = state.seen.has(spot.id), open = state.slots >= (spot.from ?? 0);
+      const covered = spotCovered(spot, tide), seen = state.seen.has(spot.id), open = state.slots >= (spot.from ?? 0);
       spot.art.visible = open && !covered && !!spot.art.material.map;
       spot.art.position.y = spot.baseY - sunk(spot.cover) * spot.height;
       // 게는 옆으로 조금씩 걷고, 짱뚱어는 갯벌 위에서 폴짝인다.
@@ -300,6 +315,12 @@ function buildStage(canvas) {
       spot.ring.material.color.set(seen ? '#7ed6a5' : covered ? '#b9c2c4' : '#ffd166');
       spot.ring.scale.setScalar(seen || covered ? 1 : 1 + Math.sin(time * 4) * 0.08);
     }
+    // 잠긴 돌: 물 뒤에 푸르스름하게 반투명으로 그려 물 아래로 비쳐 보인다. 마른 돌은 그대로 또렷하다.
+    for (const stone of stones) {
+      const under = stoneSunk(stone.x, stone.z, tide); if (stone.under === under) continue;
+      stone.under = under; stone.mesh.renderOrder = under ? 2 : 0;
+      stone.mesh.material.opacity = under ? 0.5 : 1; stone.mesh.material.color.set(under ? '#8cc4d8' : stone.mesh.material.map ? '#ffffff' : '#8d8477');
+    }
     for (const mini of minis) {
       const down = sunk(mini.cover);
       mini.art.visible = down < 1 && !!mini.art.material.map;
@@ -308,7 +329,8 @@ function buildStage(canvas) {
     }
     boardRing.material.color.set(state.checkedBoard ? '#7ed6a5' : '#ffd166'); boardRing.scale.setScalar(state.checkedBoard ? 1 : 1 + Math.sin(time * 4) * 0.08);
     // 고정 시점: 옆에서 비스듬히 내려다보며 따라간다. 화면 위쪽은 항상 탐사길 안쪽(-z)이다.
-    const target = clamp(state.x + 1.2, -2.2, 29.5); view.x += (target - view.x) * (state.snap ? 1 : 0.08);
+    // 끝 장면(물이 빠질 때)에는 부리 대신 낮은 돌 구간을 비춘다. 돌이 다시 드러나는 것을 보게 한다.
+    const target = state.mode === 'ebb' ? (course.low[0].x0 + course.low.at(-1).x1) / 2 : clamp(state.x + 1.2, -2.2, 29.5); view.x += (target - view.x) * (state.snap ? 1 : 0.08);
     // 수평선이 화면 위에서 3분의 1쯤에 오도록 살짝만 내려다본다. 하늘과 섬이 보이고 탐사길은 화면 가운데 아래에 온다.
     const distance = 15 * Math.max(1, 1.3 / view.aspect);
     camera.position.set(view.x, distance * 0.293, distance); camera.lookAt(view.x, distance * 0.144, 0);
@@ -335,16 +357,18 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
   let stage;
   try { stage = buildStage(canvas); } catch (error) { dialog.remove(); throw error; }
   const part = name => dialog.querySelector(`[data-tw="${name}"]`);
-  const guide = part('guide'), clock = part('clock'), level = part('level'), gauge = part('gauge'), action = dialog.querySelector('.tw-action'), actionLabel = part('action'), card = part('card'), speech = part('speech'), book = dialog.querySelector('.tw-book'), count = part('count');
+  const skip = dialog.querySelector('.tw-skip'), guide = part('guide'), clock = part('clock'), level = part('level'), gauge = part('gauge'), action = dialog.querySelector('.tw-action'), actionLabel = part('action'), card = part('card'), speech = part('speech'), book = dialog.querySelector('.tw-book'), count = part('count');
   const abort = new AbortController(), on = (target, type, fn, options) => target.addEventListener(type, fn, { signal: abort.signal, ...options });
-  let state, raf = 0, last = 0, closed = false, cardTimer = 0, cardDone = null, nudge = null, padDirection = null, near = null, speechTimer = 0, stepAt = -Infinity, touch = null, cardAt = 0;
+  let ebbDone = null, state, raf = 0, last = 0, closed = false, cardTimer = 0, cardDone = null, nudge = null, padDirection = null, near = null, speechTimer = 0, stepAt = -Infinity, touch = null, cardAt = 0;
   const keys = new Map();
 
-  function reset(message) {
-    state = { slots: 0, x: course.start.x, z: course.start.z, face: 1, maxX: course.start.x, checkedBoard: false, seen: new Set(), mode: 'walk', pose: 'walk', moving: false, calling: false, snap: true };
-    for (const spot of course.spots) note(spot.id, false);
+  // keep: 다시 할 때 조사수첩에 모은 것은 그대로 둔다(불려 와도 잃지 않는다, 2026-12-25 동작 시안).
+  function reset(message, keep = false) {
+    const seen = keep && state ? state.seen : new Set();
+    state = { slots: 0, x: course.start.x, z: course.start.z, face: 1, maxX: course.start.x, checkedBoard: false, seen, mode: 'walk', pose: 'walk', moving: false, calling: false, snap: true };
+    for (const spot of course.spots) note(spot.id, seen.has(spot.id));
     dialog.classList.remove('is-result');
-    hideCard(); say(''); lift(); setGuide(message || '가고 싶은 곳을 누르면 부리가 걸어가요. 노란 원 앞에 서면 부리 머리 위에 「살펴보기」가 떠요.');
+    hideCard(); say(''); lift(); setGuide(message || '가고 싶은 곳을 누르면 부리가 걸어가요. 노란\u00a0원\u00a0앞에\u00a0서면 부리 머리 위에 「살펴보기」가 떠요.');
     dialog.focus({ preventScroll: true });
   }
   const setGuide = text => { if (guide.textContent !== text) guide.textContent = text; };
@@ -382,16 +406,22 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
 
   function finish(calledBack) {
     state.mode = 'done'; state.moving = false; state.calling = false; say(''); lift();
-    const log = { checkedBoard: state.checkedBoard, calledBack, slots: state.slots, seen: [...state.seen] };
+    const at = state.slots, log = { checkedBoard: state.checkedBoard, calledBack, slots: at, seen: [...state.seen] };
     const result = onJudge(log);
     if (!result) { close('exit'); return; }
     state.pose = result.correct ? 'cheer' : 'walk';
+    // 끝 장면(물이 빠질 때, 2026-12-25): 결과 카드 전에 시계가 18:00까지 가고, 물이 빠지며 잠겼던 낮은 돌이 하나씩 다시 드러난다.
+    // 다시 걷는 구간은 아니다. 「넘기기」나 화면을 누르면 바로 결과로 간다.
+    state.mode = 'ebb'; skip.hidden = false;
+    ebbDone = () => { ebbDone = null; skip.hidden = true; state.mode = 'done'; showResult(result, calledBack, at); };
+  }
+  function showResult(result, calledBack, at) {
     // 결과 카드가 뜨면 시각·생물·안내 HUD를 감춰, 같은 시각과 생물 수가 카드와 두 번 보이지 않게 한다.
     dialog.classList.add('is-result');
-    const rows = `<dl class="tw-compare"><div><dt>내 예상</dt><dd>${esc(result.plan || planLabel)}에 돌아오기</dd></div><div><dt>실제</dt><dd>${calledBack ? `${walkClock(state.slots)} · 모아가 불러서 돌아왔어요` : `${walkClock(state.slots)}에 데크로 돌아왔어요`}</dd></div><div><dt>조사수첩</dt><dd>${state.seen.size} / ${FINDS}</dd></div></dl>`;
+    const rows = `<dl class="tw-compare"><div><dt>내 예상</dt><dd>${esc(result.plan || planLabel)}에 돌아오기</dd></div><div><dt>실제</dt><dd>${calledBack ? `${walkClock(at)} · 모아가 불러서 돌아왔어요` : `${walkClock(at)}에 데크로 돌아왔어요`}</dd></div><div><dt>조사수첩</dt><dd>${state.seen.size} / ${FINDS}</dd></div></dl>`;
     // 맞았을 때는 부리가 기뻐하는 모습을 먼저 보여 주고 카드를 띄운다. 이어서 할 일(result.next)이 있으면 「확인」 대신 그 버튼을 바로 보여 준다.
-    const line = `<p class="tw-compare-line"><span>내 예상</span><b>${esc(result.plan || planLabel)}</b><span aria-hidden="true">→</span><span>실제</span><b>${walkClock(state.slots)}</b></p>`;
-    if (result.correct) cardTimer = setTimeout(() => showCard(`<h2 id="tw-card-title">안전하게 돌아왔어요!</h2>${line}<div class="tw-book-line"><ul aria-hidden="true">${bookSlots(state.seen)}</ul><p>조사수첩 <b>${state.seen.size} / ${FINDS}</b> · ${state.seen.size === FINDS ? '재료를 모두 모았어요!' : '안전하게 돌아온 것이 먼저예요.'}</p></div><p class="tw-why"><span>핵심 개념</span>${esc(result.why)}</p><p class="tw-card-note">${esc(WALK_SAFETY)}</p><button type="button" class="primary${result.next ? ' tw-next' : ''}" data-tw-action="${result.next ? 'next' : 'done'}">${esc(result.next || '확인')}</button>`, { className: 'tw-result-card good' }), 1300);
+    const line = `<p class="tw-compare-line"><span>내 예상</span><b>${esc(result.plan || planLabel)}</b><span aria-hidden="true">→</span><span>실제</span><b>${walkClock(at)}</b></p>`;
+    if (result.correct) showCard(`<h2 id="tw-card-title">안전하게 돌아왔어요!</h2>${line}<div class="tw-book-line"><ul aria-hidden="true">${bookSlots(state.seen)}</ul><p>조사수첩 <b>${state.seen.size} / ${FINDS}</b> · ${state.seen.size === FINDS ? '재료를 모두 모았어요!' : '안전하게 돌아온 것이 먼저예요.'}</p></div><p class="tw-why"><span>핵심 개념</span>${esc(result.why)}</p><p class="tw-card-note">${esc(WALK_SAFETY)}</p><button type="button" class="primary${result.next ? ' tw-next' : ''}" data-tw-action="${result.next ? 'next' : 'done'}">${esc(result.next || '확인')}</button>`, { className: 'tw-result-card good' });
     else speak(result.hint);
     if (!result.correct) showCard(`<h2 id="tw-card-title">다시 살펴봐요</h2>${rows}<p class="tw-why"><span>모아의 도움말</span>${esc(result.hint)}</p>${result.offerFlat ? '<p class="tw-card-note">어려우면 걷지 않고 풀어도 좋아요.</p>' : ''}<div class="tw-card-actions"><button type="button" class="primary" data-tw-action="retry">다시 걸어 보기</button><button type="button" class="${result.offerFlat ? 'primary' : 'secondary'}" data-tw-action="flat">걷지 않고 풀기</button></div>`, { className: 'tw-result-card' });
   }
@@ -409,14 +439,17 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
       if (vector) {
         // 화면 기준 입력: 오른쪽은 바다 쪽(+x), 위쪽은 탐사길 안쪽(-z).
         const dx = vector.x * SPEED * dt, dz = vector.y * SPEED * dt;
-        if (dx && canStand(state.x + dx, state.z)) { state.x += dx; state.moving = true; }
+        if (dx && canStand(state.x + dx, state.z, state.slots)) { state.x += dx; state.moving = true; }
+        // 물에 잠긴 낮은 돌 앞에서 막히면, 위쪽(안쪽) 높은 나무길로 비켜 가라고만 말한다(2026-12-25 동작 시안).
+        else if (dx && stoneSunk(state.x + dx, state.z, state.slots)) setGuide('물에 잠긴 돌은 디딜 수 없어요. 위쪽 높은 나무길로 비켜 가요.');
         // 넓은 데크에서 좁은 탐사길로 들어설 때 난간에 막히지 않게 길 안쪽으로 붙여 준다.
-        else if (dx && Math.abs(state.z) > lane && canStand(state.x + dx, Math.sign(state.z) * lane)) { state.z -= Math.sign(state.z) * Math.min(Math.abs(state.z) - lane, SPEED * dt); state.moving = true; }
-        if (dz && canStand(state.x, state.z + dz)) { state.z += dz; state.moving = true; }
+        else if (dx && Math.abs(state.z) > lane && canStand(state.x + dx, Math.sign(state.z) * lane, state.slots)) { state.z -= Math.sign(state.z) * Math.min(Math.abs(state.z) - lane, SPEED * dt); state.moving = true; }
+        if (dz && canStand(state.x, state.z + dz, state.slots)) { state.z += dz; state.moving = true; }
         if (vector.x) state.face = vector.x;
         if (nudge && (nudge.left -= dt) <= 0) nudge = null;
         if (touch?.goal && !state.moving) lift();
       }
+      if (stoneSunk(state.x, state.z, state.slots)) { state.z = LOW_EDGE - 0.35; setGuide('발밑 돌이 물에 잠겨서 위쪽 높은 나무길로 비켜 섰어요.'); }
       state.maxX = Math.max(state.maxX, state.x);
       const onDeck = state.x <= -0.6, beenOut = state.maxX >= course.gate;
       near = onDeck && Math.abs(state.x - course.board.x) <= REACH && state.z < 0.8 ? { id: 'board' } : nearSpot(state.x, state.slots);
@@ -433,13 +466,20 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
       }
     } else if (state.mode === 'called') {
       // 물에 빠지거나 휩쓸리는 연출 없이, 탐사길을 따라 걸어서 돌아온다.
-      state.moving = true; state.face = -1; state.x -= SPEED * 1.25 * dt; state.z += (course.start.z - state.z) * Math.min(1, dt * 3);
+      // 낮은 돌이 잠겼을 수 있어 탐사길에서는 뒤쪽 높은 나무길로 먼저 비켜 선 뒤 걷는다(2026-12-25 동작 시안).
+      state.moving = true; state.face = -1;
+      if (state.x > 0 && state.z > LOW_EDGE - 0.3) state.z = Math.max(LOW_EDGE - 0.35, state.z - SPEED * dt);
+      else { state.x -= SPEED * 1.25 * dt; state.z += ((state.x > 0 ? LOW_EDGE - 0.35 : course.start.z) - state.z) * Math.min(1, dt * 3); }
       if (state.x <= course.start.x) { state.x = course.start.x; finish(true); }
+    } else if (state.mode === 'ebb') {
+      state.slots = Math.min(EBB_LAST_SLOT, state.slots + dt / (state.slots < WALK_LAST_SLOT ? EBB_RISE_SECONDS : EBB_FALL_SECONDS));
+      if (state.slots > WALK_LAST_SLOT && tideSlot(state.slots) < Math.min(...course.low.map(stone => stone.sink))) setGuide(EBB_LINE);
+      if (state.slots >= EBB_LAST_SLOT) ebbDone?.();
     }
-    const height = walkHeight(state.slots), label = walkClock(state.slots);
-    if (clock.textContent !== label) { clock.textContent = label; gauge.setAttribute('aria-label', `관측 시각 ${label}, 물 높이는 ${warned(state.slots) ? '경고 눈금에 닿았어요' : '경고 눈금보다 낮아요'}`); }
+    const tide = tideSlot(state.slots), height = walkHeight(tide), label = walkClock(state.slots, EBB_LAST_SLOT);
+    if (clock.textContent !== label) { clock.textContent = label; gauge.setAttribute('aria-label', `관측 시각 ${label}, 물 높이는 ${warned(tide) ? '경고 눈금에 닿았어요' : '경고 눈금보다 낮아요'}`); }
     level.style.height = `${gaugePercent(height).toFixed(1)}%`;
-    gauge.classList.toggle('is-warned', warned(state.slots));
+    gauge.classList.toggle('is-warned', warned(tide));
     const canLook = state.mode === 'walk' && !!near;
     if (action.disabled === canLook) action.disabled = !canLook;
     const text = near?.id === 'board' ? '안내판 살펴보기' : '살펴보기'; if (actionLabel.textContent !== text) actionLabel.textContent = text;
@@ -477,7 +517,7 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
   const stageEl = dialog.querySelector('.tw-stage'), aim = dialog.querySelector('.tw-aim');
   const touchAt = (event, press) => { touch = { id: event.pointerId, x: event.clientX, y: event.clientY, press: press ?? touch?.press }; aim.style.left = `${event.clientX}px`; aim.style.top = `${event.clientY}px`; aim.hidden = false; };
   const lift = event => { if (!event || touch?.id === event.pointerId) { touch = null; aim.hidden = true; } };
-  on(stageEl, 'pointerdown', event => { if (event.button !== 0 || event.isPrimary === false || state.mode !== 'walk') return; stageEl.setPointerCapture?.(event.pointerId); touchAt(event, { t: performance.now(), x0: event.clientX, y0: event.clientY }); });
+  on(stageEl, 'pointerdown', event => { if (state.mode === 'ebb') { state.slots = EBB_LAST_SLOT; return; } if (event.button !== 0 || event.isPrimary === false || state.mode !== 'walk') return; stageEl.setPointerCapture?.(event.pointerId); touchAt(event, { t: performance.now(), x0: event.clientX, y0: event.clientY }); });
   on(stageEl, 'pointermove', event => { if (touch?.id === event.pointerId && !touch.goal) touchAt(event); });
   // 톡 누르고 떼면 그 자리를 목적지로 남긴다(동그라미도 남는다). 꾹 누르거나 끌다가 떼면 멈춘다.
   on(stageEl, 'pointerup', event => { if (touch?.id === event.pointerId && state.mode === 'walk' && isTap(touch.press, event.clientX, event.clientY, performance.now())) touch.goal = performance.now() + GOAL_MS; else lift(event); });
@@ -488,7 +528,8 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
     if (event.target.closest('.tw-card') && performance.now() - cardAt < 600) return;
     if (name === 'look') lookAt(near);
     else if (name === 'card-close') closeCard();
-    else if (name === 'retry') reset('데크에서 다시 시작해요. 출발 전에 데크를 둘러봐요.');
+    else if (name === 'skip') { if (state.mode === 'ebb') state.slots = EBB_LAST_SLOT; }
+    else if (name === 'retry') reset('데크에서 다시 시작해요. 조사수첩에 모은 것은 그대로예요. 출발 전에 데크를 둘러봐요.', true);
     else if (name === 'done' || name === 'next') close(name);
     else if (name === 'flat') close('flat');
     else if (name === 'exit') close(state.mode === 'done' ? 'done' : 'exit');
@@ -500,6 +541,7 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
     const direction = mapKeyDirection(event);
     if (direction) { event.preventDefault(); if (state.mode === 'walk' && !event.repeat) keys.set(event.code || event.key, direction); return; }
     const act = event.code === 'Space' || event.key === 'Enter';
+    if (act && state.mode === 'ebb') { event.preventDefault(); state.slots = EBB_LAST_SLOT; return; }
     if (act && state.mode === 'card' && card.classList.contains('tw-spot-card')) { event.preventDefault(); closeCard(); return; }
     if (act && state.mode === 'walk' && !event.target.closest('.tw-tools,.tw-card')) { event.preventDefault(); if (!event.repeat) lookAt(near); }
   });

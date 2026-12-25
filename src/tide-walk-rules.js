@@ -11,7 +11,8 @@ export const WALK_WARN_SLOT = 2;
 // 절반 빠르기로 끝까지 가면 모아가 부른다(13초로 줄이면 절반 빠르기 아이가 4가지만 모아도 불려서 14초로 정했다).
 export const SLOT_SECONDS = 14;
 // 화면에는 '칸'이 보이지 않아 아이가 무엇을 가리키는지 알 수 없었다(2026-12-09). 화면에 보이는 시계와 물 높이로 말한다.
-export const WALK_NOTE = '시계와 물 높이는 학습용 관측 모형이에요. 실제 밀물·썰물 시각과 높이는 장소와 날짜에 따라 달라요.';
+// 2026-12-25: 화면 아래 줄이 길어 두 줄로 넘쳐 짧게 줄였다.
+export const WALK_NOTE = '학습용 관측 모형이에요. 실제 물때는 장소와 날짜마다 달라요.';
 // 임무 문장. 언제 돌아와야 하는지(경고 눈금)는 말하지 않는다. 그것은 물때 안내판을 본 아이가 스스로 알아내는 내용이다.
 export const WALK_MISSION = '밀물이 탐사길에 닿기 전에 조사수첩 재료 6가지를 모아 데크로 돌아와요.';
 // 조사수첩 재료 6가지(2026-12-09). 한 줄 사실은 생김새와 사는 곳만 말한다. 문제의 답(물때·돌아올 때)과는 무관하다.
@@ -47,11 +48,23 @@ export const course = {
     { id: 'barnacle', x: 24, tall: true, front: true },
     { id: 'gull', x: 2.4, tall: true, from: 0.5 },
   ],
+  // 2026-12-25 고도화 4(동작 시안): 탐사길 앞쪽 반(z > LOW_EDGE)은 군데군데 낮은 돌길이다. 물이 그 돌 높이에 닿는 때(sink 칸)부터 디딜 수 없다.
+  // 살펴보는 자리(노란 원 왼쪽 1.9m~오른쪽 1m)와 겹치지 않는다. 바다 쪽 돌이 먼저 잠긴다. 제때 돌아서는 아이는 1.5칸 전에 모든 돌을 지나 막히지 않고, 경고 눈금을 넘겨 곧장 걷는 아이는 돌아오는 길에 막힌다.
+  low: [
+    { x0: 7.1, x1: 8.5, sink: 2.3 },
+    { x0: 11.6, x1: 13, sink: 2 },
+    { x0: 16.1, x1: 17.5, sink: 1.85 },
+    { x0: 20.6, x1: 22, sink: 1.7 },
+  ],
   // 데크에서 기다리는 친구들. 부리가 겹쳐 서지 않게 비켜 간다.
   friends: { moa: { x: -1.5, z: -2.75 }, jjang: { x: -6.1, z: 1.7 } },
 };
 
-const clampSlots = slots => Math.max(0, Math.min(WALK_LAST_SLOT, Number.isFinite(slots) ? slots : 0));
+const clampSlots = (slots, last = WALK_LAST_SLOT) => Math.max(0, Math.min(last, Number.isFinite(slots) ? slots : 0));
+// 끝 장면(물이 빠질 때, 2026-12-25): 데크로 돌아온 뒤 시계가 18:00(6칸)까지 간다. 모형 물때(tideHeight)는 12:00을 가운데로 대칭이라,
+// 12:00 뒤의 물 높이·잠김은 같은 높이의 오전 칸(tideSlot)으로 그대로 잰다.
+export const EBB_LAST_SLOT = 6;
+export const tideSlot = slots => slots <= WALK_LAST_SLOT ? slots : Math.max(0, 2 * WALK_LAST_SLOT - slots);
 
 /** 칸 사이를 직선으로 이은 물 높이. 정수 칸에서는 tideHeight와 같다. */
 export function walkHeight(slots) {
@@ -60,8 +73,8 @@ export function walkHeight(slots) {
 }
 
 /** 모형 시각. 재촉하지 않도록 10분 단위로만 보여 준다. */
-export function walkClock(slots) {
-  const minutes = 6 * 60 + Math.floor(clampSlots(slots) * 12) * 10;
+export function walkClock(slots, last = WALK_LAST_SLOT) {
+  const minutes = 6 * 60 + Math.floor(clampSlots(slots, last) * 12) * 10;
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
@@ -82,6 +95,14 @@ export function spotCoverSlot(spot) {
 }
 /** 탐사길 위 x에 서면 살펴볼 수 있는 지점. 살펴볼 것은 노란 원의 오른쪽에 있어, 원의 왼쪽 WALK_REACH부터 오른쪽 1m까지다. */
 export const nearSpot = (x, slots) => x > 0 ? course.spots.find(spot => spotOpen(spot, slots) && x >= spot.x - WALK_REACH && x <= spot.x + 1) ?? null : null;
+/** 탐사길 뒤쪽 반(z ≤ LOW_EDGE)은 높은 나무길이라 잠기지 않는다. */
+export const LOW_EDGE = -0.25;
+/** (x, z)가 낮은 돌 위인가. 돌이면 그 구간을 돌려준다. */
+export const lowAt = (x, z) => z > LOW_EDGE ? course.low.find(stone => x >= stone.x0 && x <= stone.x1) ?? null : null;
+/** 발 딛는 높이. 낮은 돌의 윗면은 그 돌이 잠기는 때의 물 높이다. */
+export const groundY = (x, z) => { const stone = lowAt(x, z); return stone ? waterY(walkHeight(stone.sink)) : 0; };
+/** 그 자리의 낮은 돌이 물에 잠겨 디딜 수 없는가. */
+export const stoneSunk = (x, z, slots) => { const stone = lowAt(x, z); return !!stone && clampSlots(slots) >= stone.sink; };
 /** 물이 경고 눈금(10:00의 물 높이)에 닿았는가. */
 export const warned = slots => walkHeight(slots) >= tideHeight(WALK_WARN_SLOT);
 

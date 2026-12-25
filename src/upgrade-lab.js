@@ -34,7 +34,7 @@ function station(key, name, d, mode) {
         <span class="lab-scale">${[60, 40, 20].map(v => `<i style="--at:${v}">${v}</i>`).join('')}</span><span class="lab-unit">mL</span>
       </div>
       ${picture('lab-beaker', 'lab-beaker')}
-      ${level}${after ? `<span class="lab-lens" aria-hidden="true">${sea ? picture('lab-salt', 'lab-salt') : ''}</span>` : ''}
+      ${level}${after ? `<span class="lab-lens" aria-hidden="true">${picture(sea ? 'residue-salt' : 'residue-clear', 'lab-lens-dish')}</span>` : ''}
     </div>
     <div class="lab-plate">
       <span class="lab-hot" aria-hidden="true"></span>

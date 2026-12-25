@@ -116,7 +116,11 @@ try {
     assert.equal(await page.locator('dialog.tide-walk [data-seen="reed"].is-seen').count(), 1);
     assert.equal(await bookCount(page), '1');
     assert.match(await page.locator('dialog.tide-walk [data-seen="reed"]').getAttribute('aria-label'), /갈대: 수첩에 담았어요/);
-    await holdKey(page, 'KeyA', page.locator('dialog.tide-walk .tw-result-card'));
+    // 끝 장면(물이 빠질 때, 2026-12-25): 데크에 닿으면 결과 카드 전에 시계가 18:00으로 간다. 기다리기 싫으면 Enter로 바로 넘긴다.
+    await holdKey(page, 'KeyA', page.locator('dialog.tide-walk .tw-skip:not([hidden])'));
+    await page.keyboard.press('Enter');
+    await page.locator('dialog.tide-walk .tw-result-card').waitFor({ timeout: 1500 });
+    assert.equal(await page.locator('dialog.tide-walk .tw-skip').isHidden(), true);
     assert.match(await card(page).textContent(), /다시 살펴봐요/);
     assert.match(await card(page).textContent(), /내 예상\s*10:00쯤에 돌아오기/);
     let s = await saved(page);
@@ -129,8 +133,9 @@ try {
     // ── 2. 화면 버튼으로 안내판을 보고 수첩 6칸을 채운 뒤 돌아오면 맞다 ─────────────
     await cardButton(page, 'retry');
     await restarted(page);
-    assert.equal(await bookCount(page), '0', '다시 걸으면 수첩은 비운 채 시작한다');
-    assert.equal(await page.locator('dialog.tide-walk .tw-book .is-seen').count(), 0);
+    // 2026-12-25 고도화 4: 다시 걸어도 조사수첩에 모은 것은 그대로 둔다.
+    assert.equal(await bookCount(page), '1', '다시 걸어도 수첩에 모은 것은 그대로다');
+    assert.equal(await page.locator('dialog.tide-walk .tw-book .is-seen').count(), 1);
     await holdPad(page, 'left', actionReady(page));
     assert.equal(await actionLabel(page), '안내판 살펴보기');
     await page.locator('dialog.tide-walk .tw-action').click({ force: true });
@@ -159,7 +164,11 @@ try {
     assert.equal(await bookCount(page), '6');
     assert.equal(await page.locator('dialog.tide-walk .tw-book.is-full').count(), 1);
     const turned = await clock(page);
-    await holdPad(page, 'left', page.locator('dialog.tide-walk .tw-result-card'));
+    // 화면을 눌러도 끝 장면을 바로 넘긴다. 결과 카드의 「실제」 시각은 넘긴 18:00이 아니라 돌아온 때다.
+    await holdPad(page, 'left', page.locator('dialog.tide-walk .tw-skip:not([hidden])'));
+    await page.mouse.click(640, 320);
+    await page.locator('dialog.tide-walk .tw-result-card').waitFor({ timeout: 1500 });
+    assert.doesNotMatch(await card(page).textContent(), /18:00/);
     const text = await card(page).textContent();
     assert.match(text, /안전하게 돌아왔어요/); assert.match(text, /핵심 개념/); assert.match(text, /어른과 함께/); assert.match(text, /내 예상.*실제/); assert.match(text, /조사수첩 6 \/ 6/);
     // 결과 카드가 떠 있으면 같은 시각·생물 수를 보여 주는 HUD는 감춰져 한 번만 보인다.
@@ -315,7 +324,15 @@ try {
       assert.match(await page.locator('dialog.tide-walk [data-tw="speech"]').textContent(), /안전한 길로 돌아와요/);
       assert.equal(await page.evaluate(() => { const rect = el => el.getBoundingClientRect(), root = document.querySelector('dialog.tide-walk'), s = rect(root.querySelector('.tw-speech')); return [...root.querySelectorAll('.tw-pad,.tw-action,.tw-instruments,.tw-guide,.tw-tools,.tw-book,.tw-note')].filter(el => { const r = rect(el); return s.left < r.right && r.left < s.right && s.top < r.bottom && r.top < s.bottom; }).length; }), 0, '모아의 말풍선이 다른 표시를 가리지 않는다');
       await page.screenshot({ path: path.join(out, 'walk-called-1280.png') });
-      await page.locator('dialog.tide-walk .tw-result-card').waitFor({ timeout: 20000 });
+      // 끝 장면을 끝까지 본다: 12:00에는 낮은 돌이 다 잠겼다가, 물이 빠지며 다시 드러나고 18:00에 결과 카드가 뜬다.
+      await page.locator('dialog.tide-walk .tw-skip:not([hidden])').waitFor({ timeout: 20000 });
+      await page.waitForFunction(() => document.querySelector('dialog.tide-walk [data-tw="clock"]').textContent >= '12:00', null, { timeout: 10000 });
+      await page.screenshot({ path: path.join(out, 'walk-ebb-high-1280.png') });
+      await page.waitForFunction(() => document.querySelector('dialog.tide-walk [data-tw="guide"]').textContent === '물이 빠지니 낮은 돌이 다시 드러났어요.', null, { timeout: 10000 });
+      assert.ok(await clock(page) >= '14:00' && await clock(page) < '18:00', `돌이 다시 드러나는 때 ${await clock(page)}`);
+      await page.screenshot({ path: path.join(out, 'walk-ebb-dry-1280.png') });
+      await page.locator('dialog.tide-walk .tw-result-card').waitFor({ timeout: 10000 });
+      assert.equal(await clock(page), '18:00');
       assert.match(await card(page).textContent(), /모아가 불러서 돌아왔어요/);
       assert.match(await card(page).textContent(), /경고 눈금/);
       const s = await saved(page);

@@ -4,7 +4,7 @@ import { tideHeight } from '../src/data.js';
 import { challenges, correctResponse, pageReady } from '../src/challenge-data.js';
 import { challengeScreen, handleChallenge, judgeWalk } from '../src/challenges.js';
 import { freshState, normalize } from '../src/state.js';
-import { WALK_TASK, WALK_NOTE, WALK_MISSION, WALK_FINDS, WALK_SPEED, WALK_REACH, WALK_WARN_SLOT, SLOT_SECONDS, course, walkHeight, walkClock, mudY, waterY, spotCovered, spotOpen, spotCoverSlot, nearSpot, warned, walkResponse, walkHint } from '../src/tide-walk-rules.js';
+import { WALK_TASK, WALK_NOTE, WALK_MISSION, WALK_FINDS, WALK_SPEED, WALK_REACH, WALK_WARN_SLOT, SLOT_SECONDS, course, walkHeight, walkClock, mudY, waterY, spotCovered, spotOpen, spotCoverSlot, nearSpot, warned, walkResponse, walkHint, LOW_EDGE, lowAt, groundY, stoneSunk, EBB_LAST_SLOT, tideSlot } from '../src/tide-walk-rules.js';
 
 const task = challenges[4].find(item => item.id === WALK_TASK);
 const spot = id => course.spots.find(item => item.id === id);
@@ -89,12 +89,13 @@ test('the gull comes to the stake by the deck at 07:00 and only the two mud anim
 // react는 「살펴보기」가 뜬 뒤 누르기까지 머뭇거리는 시간(초). 카드가 떠 있는 동안 시계는 멈추므로 세지 않는다. turn을 주면 그 관찰 지점에서 돌아선다.
 function trip({ speed, react, turn }) {
   const dt = 0.02, seen = new Set(), at = {};
+  let blocked = null;   // 길 가운데(출발 z)로 곧장 걷다가 처음 막힌 x(2026-12-25 고도화 4)
   let x = course.start.x, t = react + (course.start.x - (course.board.x + WALK_REACH)) / speed;   // 안내판까지 걷고 살펴본다
-  const look = () => { const slots = t / SLOT_SECONDS, near = nearSpot(x, slots); if (near && !seen.has(near.id) && !spotCovered(near, slots)) { t += react; if (!spotCovered(near, t / SLOT_SECONDS)) { seen.add(near.id); at[near.id] = t; } } };
+  const look = () => { const slots = t / SLOT_SECONDS, near = nearSpot(x, slots); if (blocked === null && stoneSunk(x, course.start.z, slots)) blocked = x; if (near && !seen.has(near.id) && !spotCovered(near, slots)) { t += react; if (!spotCovered(near, t / SLOT_SECONDS)) { seen.add(near.id); at[near.id] = t; } } };
   const far = (turn ? spot(turn).x : Math.max(...course.spots.map(item => item.x))) - WALK_REACH;
   for (; x < far; x += speed * dt, t += dt) look();
   for (; x > -0.6; x -= speed * dt, t += dt) look();
-  return { seen, at, home: t };
+  return { seen, at, home: t, blocked };
 }
 
 // 2026-12-17: 한 칸을 20초 → 14초로 줄였다(사용자 결정: 물이 들어오는 속도감). 멈추지 않고 걷는 아이만 6가지를 다 모으고,
@@ -230,4 +231,36 @@ test('with WebGL the walk opens first and the choice screen stays one tap away',
   screen = challengeScreen(run.state, 4, 'd');
   assert.match(screen, /challenge-why-card/, 'a solved walk shows the key idea on the task screen');
   assert.match(screen, /탐사길 다시 걷기/);
+});
+
+// 2026-12-25 고도화 4(동작 시안): 물이 오르면 낮은 돌부터 잠겨 디딜 수 없다. 제때 돌아서는 아이는 막히지 않고, 물때를 보지 않고 곧장 걷는 아이는 물에 막힌다.
+test('rising water sinks the low stones seaward first; children who turn in time never meet one, a child who walks straight out past the warning is stopped', () => {
+  for (let i = 1; i < course.low.length; i++) assert.ok(course.low[i].x0 > course.low[i - 1].x1 && course.low[i].sink < course.low[i - 1].sink, 'seaward stones sink first');
+  for (const stone of course.low) {
+    const mid = (stone.x0 + stone.x1) / 2;
+    assert.ok(groundY(mid, course.start.z) < 0, 'a low stone sits below the boardwalk');
+    assert.equal(stoneSunk(mid, course.start.z, stone.sink - 0.01), false);
+    assert.equal(stoneSunk(mid, course.start.z, stone.sink), true);
+    assert.equal(stoneSunk(mid, LOW_EDGE - 0.3, 3), false, 'the back of the boardwalk never goes under');
+    assert.equal(lowAt(mid, LOW_EDGE - 0.3), null);
+    for (const s of course.spots) assert.ok(s.x + 1 < stone.x0 || s.x - WALK_REACH > stone.x1, `${s.id} is looked at from dry boards`);
+  }
+  assert.equal(trip({ speed: WALK_SPEED, react: 1 }).blocked, null, 'brisk child');
+  assert.equal(trip({ speed: WALK_SPEED * 0.75, react: 1.5, turn: 'skipper' }).blocked, null, 'steady child');
+  assert.equal(trip({ speed: WALK_SPEED / 2, react: 2, turn: 'crab' }).blocked, null, 'slow child');
+  assert.equal(trip({ speed: WALK_SPEED, react: 0 }).blocked, null, 'rushing child');
+  assert.notEqual(trip({ speed: WALK_SPEED / 2, react: 2 }).blocked, null, 'a child who ignores the tide and walks straight out is stopped by water');
+});
+
+// 2026-12-25 끝 장면(물이 빠질 때): 돌아온 뒤 시계가 18:00까지 가고, 12:00 뒤에는 물이 빠져 잠겼던 낮은 돌이 육지 쪽부터 하나씩 다시 드러난다.
+test('after the walk the clock runs to 18:00 and the sunken low stones come back one by one as the water goes out', () => {
+  assert.equal(walkClock(EBB_LAST_SLOT, EBB_LAST_SLOT), '18:00');
+  assert.equal(walkClock(4.5, EBB_LAST_SLOT), '15:00');
+  assert.equal(walkClock(7), '12:00', 'the walk clock itself still stops at 12:00');
+  for (let slot = 0; slot <= EBB_LAST_SLOT; slot++) assert.equal(walkHeight(tideSlot(slot)), tideHeight(slot), `the mirrored slot keeps the model tide at ${slot}`);
+  const z = course.start.z, mids = course.low.map(stone => (stone.x0 + stone.x1) / 2);
+  assert.ok(mids.every(x => stoneSunk(x, z, tideSlot(3))), 'at 12:00 every low stone is under');
+  assert.ok(mids.every(x => !stoneSunk(x, z, tideSlot(EBB_LAST_SLOT))), 'by 18:00 every low stone is out again');
+  const back = mids.map(x => { let slot = 3; while (stoneSunk(x, z, tideSlot(slot))) slot += 0.01; return slot; });
+  for (let i = 1; i < back.length; i++) assert.ok(back[i] > back[i - 1] + 0.1, 'the landward stone comes out first, the seaward one last, each a moment apart');
 });

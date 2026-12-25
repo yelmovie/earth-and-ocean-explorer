@@ -142,3 +142,9 @@
   #app #main .learning .activity[data-chapter="5"] .work-panel:has(> .flat-reason) > :not(.flat-reason, h2) { grid-column: 1 / -1; }
   #app #main .learning .activity[data-chapter="5"] .flat-reason .choice small { display: none; }
 }
+/* 막기(2026-12-26 운영 점검): 특징을 틀려 잠기면 눌러야 하는 돋보기가 오른쪽 큰 그림보다 눈에 띄게 굵은 고리로 빛난다. */
+#app #main .learning .activity[data-chapter="5"] .survey-lens.look-again { box-shadow: 0 0 0 4px #fff6df, 0 0 0 10px #bd8134, 0 8px 18px #173f4b40; }
+@media (prefers-reduced-motion: no-preference) {
+  #app #main .learning .activity[data-chapter="5"] .survey-lens.look-again { animation: lens-look-again 1s ease-in-out infinite alternate; }
+}
+@keyframes lens-look-again { to { box-shadow: 0 0 0 4px #fff6df, 0 0 0 16px #bd813466, 0 8px 18px #173f4b40; } }

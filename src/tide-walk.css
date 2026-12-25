@@ -240,6 +240,7 @@
 .tide-walk .tw-result-card.good h2 { color: #216343; }
 /* 결과 카드가 떠 있는 동안은 시각·물 높이·생물·안내 HUD와 「기존 방식으로 하기」를 감춘다(카드에 같은 내용이 있다). */
 .tide-walk.is-result :is(.tw-instruments, .tw-guide, .tw-book, .tw-flat, .tw-note, .tw-pad, .tw-action) { visibility: hidden; }
+.tide-walk.is-ebb :is(.tw-pad, .tw-action) { visibility: hidden; }
 .tide-walk .tw-compare-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 10px 14px; border-radius: 12px; background: #eef5ee; font-weight: 700; }
 .tide-walk .tw-compare-line span { color: var(--muted); font-weight: 800; }
 .tide-walk .tw-compare-line b { font-size: 1.1em; color: var(--navy); font-variant-numeric: tabular-nums; }

@@ -25,7 +25,7 @@ const model = name => new URL(`${import.meta.env?.BASE_URL ?? '/'}assets/models/
 // 물가 물결: 한 번 밀려왔다 빠지는 시간(초)과 그동안 수면이 내려갔다 오르는 폭(m, 비탈에서 물가가 1.4m쯤 오간다). 먼바다 물결 띠가 물가까지 오는 시간(초)과 거리(m).
 // 2026-12-17: 물이 차는 속도(SLOT_SECONDS 20 → 14)에 맞춰 물결도 1.5배쯤 빠르게 했다(3.2 → 2.2초, 4.5 → 3초, 물 무늬 흐름 0.07 → 0.1).
 // 끝 장면(물이 빠질 때): 12:00까지는 한 칸에 0.6초로 빨리, 물이 빠지는 12:00 뒤는 1.6초로 천천히 돌려 낮은 돌이 하나씩 드러나는 것을 본다.
-const EBB_RISE_SECONDS = 0.6, EBB_FALL_SECONDS = 1.6, EBB_LINE = '물이 빠지니 낮은 돌이 다시 드러났어요.';
+const EBB_RISE_SECONDS = 0.6, EBB_FALL_SECONDS = 1.6, EBB_LINE = '물이 빠지니 낮은 돌이 다시 드러났어요.', EBB_START = '데크에 돌아왔어요. 이제 물이 어떻게 달라지는지 봐요.';
 const SWASH_SECONDS = 2.2, SWASH_DROP = 0.035, CREST_SECONDS = 3, CREST_REACH = 14;
 const pathLevel = tideHeight(0) + (0 - waterY(tideHeight(0))) / (waterY(tideHeight(WALK_LAST_SLOT)) - waterY(tideHeight(0))) * (tideHeight(WALK_LAST_SLOT) - tideHeight(0));
 // 가장 낮은 물(06:00)도 막대로 보이도록 0부터 탐사길 높이까지를 한 칸으로 잡는다.
@@ -367,7 +367,7 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
     const seen = keep && state ? state.seen : new Set();
     state = { slots: 0, x: course.start.x, z: course.start.z, face: 1, maxX: course.start.x, checkedBoard: false, seen, mode: 'walk', pose: 'walk', moving: false, calling: false, snap: true };
     for (const spot of course.spots) note(spot.id, seen.has(spot.id));
-    dialog.classList.remove('is-result');
+    dialog.classList.remove('is-result', 'is-ebb');
     hideCard(); say(''); lift(); setGuide(message || '가고 싶은 곳을 누르면 부리가 걸어가요. 노란\u00a0원\u00a0앞에\u00a0서면 부리 머리 위에 「살펴보기」가 떠요.');
     dialog.focus({ preventScroll: true });
   }
@@ -412,8 +412,9 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
     state.pose = result.correct ? 'cheer' : 'walk';
     // 끝 장면(물이 빠질 때, 2026-12-25): 결과 카드 전에 시계가 18:00까지 가고, 물이 빠지며 잠겼던 낮은 돌이 하나씩 다시 드러난다.
     // 다시 걷는 구간은 아니다. 「넘기기」나 화면을 누르면 바로 결과로 간다.
-    state.mode = 'ebb'; skip.hidden = false;
-    ebbDone = () => { ebbDone = null; skip.hidden = true; state.mode = 'done'; showResult(result, calledBack, at); };
+    // 걷던 때 안내를 지우고, 눌러도 아무 일 없는 방향판은 끝 장면 동안 감춘다(is-ebb).
+    state.mode = 'ebb'; skip.hidden = false; dialog.classList.add('is-ebb'); setGuide(EBB_START);
+    ebbDone = () => { ebbDone = null; skip.hidden = true; dialog.classList.remove('is-ebb'); state.mode = 'done'; showResult(result, calledBack, at); };
   }
   function showResult(result, calledBack, at) {
     // 결과 카드가 뜨면 시각·생물·안내 HUD를 감춰, 같은 시각과 생물 수가 카드와 두 번 보이지 않게 한다.

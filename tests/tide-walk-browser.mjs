@@ -118,6 +118,9 @@ try {
     assert.match(await page.locator('dialog.tide-walk [data-seen="reed"]').getAttribute('aria-label'), /갈대: 수첩에 담았어요/);
     // 끝 장면(물이 빠질 때, 2026-12-25): 데크에 닿으면 결과 카드 전에 시계가 18:00으로 간다. 기다리기 싫으면 Enter로 바로 넘긴다.
     await holdKey(page, 'KeyA', page.locator('dialog.tide-walk .tw-skip:not([hidden])'));
+    // 끝 장면: 걷던 때 안내 대신 데크에 돌아왔다는 말, 눌러도 소용없는 방향판은 감춘다.
+    assert.equal(await page.locator('dialog.tide-walk [data-tw="guide"]').textContent(), '데크에 돌아왔어요. 이제 물이 어떻게 달라지는지 봐요.');
+    assert.equal(await page.locator('dialog.tide-walk .tw-pad').evaluate(el => getComputedStyle(el).visibility), 'hidden');
     await page.keyboard.press('Enter');
     await page.locator('dialog.tide-walk .tw-result-card').waitFor({ timeout: 1500 });
     assert.equal(await page.locator('dialog.tide-walk .tw-skip').isHidden(), true);
@@ -135,6 +138,7 @@ try {
     await restarted(page);
     // 2026-12-25 고도화 4: 다시 걸어도 조사수첩에 모은 것은 그대로 둔다.
     assert.equal(await bookCount(page), '1', '다시 걸어도 수첩에 모은 것은 그대로다');
+    assert.equal(await page.locator('dialog.tide-walk .tw-pad').evaluate(el => getComputedStyle(el).visibility), 'visible', '다시 걸을 때 방향판이 돌아온다');
     assert.equal(await page.locator('dialog.tide-walk .tw-book .is-seen').count(), 1);
     await holdPad(page, 'left', actionReady(page));
     assert.equal(await actionLabel(page), '안내판 살펴보기');

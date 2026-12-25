@@ -37,7 +37,8 @@ const aim=async id=>{const t=terrains.find(t=>t.id===id),p=await page.evaluate(b
     const box = await page.locator(`[data-action="challenge-bin"][data-value="${value}"]`).first().boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   };
-  const choose = (field, value) => page.locator(`[data-action="choose"][data-field="${field}"][data-value="${value}"]`).click();
+  // 보기를 섞은 뒤로(12-26) 정답이 연달아 같은 자리에 올 수 있다. 0.4초 안에 같은 자리를 또 누르면 앱이 연타로 보고 안 받으니(sameSpotAgain) 조금 쉬고 고른다.
+  const choose = async (field, value) => { await page.waitForTimeout(450); await page.locator(`[data-action="choose"][data-field="${field}"][data-value="${value}"]`).click(); };
   const route = name => page.waitForFunction(name => document.querySelector('#app')?.classList.contains(`route-${name}`), name);
   const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
   const shot = name => page.screenshot({ path: path.join(out, `${name}.png`), fullPage: true });
@@ -211,6 +212,7 @@ const aim=async id=>{const t=terrains.find(t=>t.id===id),p=await page.evaluate(b
   await route('s3b');
   for (const terrain of terrains) {
     await aim(terrain.id);
+    await page.waitForTimeout(450);
     await page.locator(`[data-action="choose"][data-field="features.${terrain.id}"][data-value="${terrain.feature}"]`).click();
   }
   await choose('compare', 'through');

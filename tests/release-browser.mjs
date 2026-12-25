@@ -5,7 +5,7 @@ import { revealGlobePin } from './globe-browser-controls.mjs';
 import { createRequire } from 'node:module';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { sites, terrains, creatures, finalCases, AREA_GRID } from '../src/data.js';
+import { sites, terrains, creatures, finalCases, AREA_GRID, chapters } from '../src/data.js';
 import { challenges, PAGE_SIZE } from '../src/challenge-data.js';
 
 const require = createRequire(process.env.PLAYWRIGHT_RUNNER || '/Volumes/T7 Shield/DevCaches/playwright-runner/package.json');
@@ -82,7 +82,8 @@ const aim=async id=>{const t=terrains.find(t=>t.id===id),p=await page.evaluate(b
           await page.mouse.click(p.x, p.y); await click('challenge-shot');
         } else if (task.id === 'outgoing-proof') {
           for (let i = 0; i < 3; i++) await click('challenge-line-move', 'a:-6');
-          for (let i = 0; i < 4; i++) await click('challenge-line-move', 'b:6');
+          // 두 선이 모두 물 높이(±12)에 닿는 순간 풀려 버튼이 사라진다: B는 100에서 세 번(118, 목표 126)이면 된다.
+          for (let i = 0; i < 3; i++) await click('challenge-line-move', 'b:6');
         } else if (task.id === 'heat-fix') { await click('challenge-heat', 'sea'); await click('challenge-heat-run'); }
         else if (task.type === 'choice') await click('challenge-answer', task.answer);
         else if (task.type === 'multi') {
@@ -157,7 +158,7 @@ const aim=async id=>{const t=terrains.find(t=>t.id===id),p=await page.evaluate(b
   assert.equal(await page.locator('[data-action="complete"]').isDisabled(),true);
   await choose('conclusion', 'land');
   assert.equal(await page.locator('[data-action="complete"]').isDisabled(),true);
-  await choose('areaReason', 'same');
+  await choose('areaReason', 'bigger');
   assert.equal(await page.locator('[data-action="complete"]').isEnabled(),true);
   // 틀리게 내면 두 번까지는 도움만 받는다: 1번째는 다시 볼 곳, 2번째는 다시 볼 칸에 테두리. 정답은 아직 보이지 않는다.
   await click('complete');
@@ -175,11 +176,11 @@ const aim=async id=>{const t=terrains.find(t=>t.id===id),p=await page.evaluate(b
   await page.locator(`[data-action="area-cell"][data-value="${landCells[0]}"]`).click();
   // An answered question folds away: open it again before picking another answer.
   const rechoose = async (field, value) => { const b = page.locator(`[data-action="choose"][data-field="${field}"][data-value="${value}"]`); if (!(await b.isVisible())) await page.locator(`details:has([data-field="${field}"]) summary`).click(); await b.click(); };
-  await rechoose('conclusion', 'sea');await rechoose('areaReason', 'twice');
+  await rechoose('conclusion', 'sea');await rechoose('areaReason', 'tally');
   await click('complete');
   await route('s1c');
   const corrected=(await saved()).drafts[1];
-  assert.ok(corrected.cells.includes(String(landCells[0])));assert.equal(corrected.conclusion,'sea');assert.equal(corrected.areaReason,'twice');
+  assert.ok(corrected.cells.includes(String(landCells[0])));assert.equal(corrected.conclusion,'sea');assert.equal(corrected.areaReason,'tally');
   report.guidance.wrongExplanationReview=true;
   await extensions(1);
 
@@ -213,9 +214,10 @@ const aim=async id=>{const t=terrains.find(t=>t.id===id),p=await page.evaluate(b
   await click('complete');
   await extensions(3);
 
-  await predict();
+  // 4장 예상은 A 사진을 찍은 뒤 물 높이·드러난 갯벌 두 가지를 묻는다(2026-12-22). 같은 자리 연타는 0.4초 동안 받지 않으니 잠깐 읽고 고른다.
   await slider('time', 0);
   await click('tide-save', 'a');
+  await predict(); await page.waitForTimeout(450); await predict();
   await slider('time', 3);
   await click('tide-save', 'b');
   await click('next');
@@ -223,6 +225,7 @@ const aim=async id=>{const t=terrains.find(t=>t.id===id),p=await page.evaluate(b
   await click('marker', 'pole');
   await click('marker', 'rock');
   await choose('direction', 'up');
+  await choose('flat', 'less');
   await choose('concept', 'in');
   await click('complete');
   await extensions(4);
@@ -237,6 +240,8 @@ const aim=async id=>{const t=terrains.find(t=>t.id===id),p=await page.evaluate(b
   await click('next');
   await route('s5b');
   await choose('value', 'habitat');
+  // 5장 비교는 「갯벌은 생물이 사는 곳」의 근거로 도감의 생물 하나를 고른다(2026-12-22). 어느 생물이든 맞다.
+  await choose('reason', creatures[0].id);
   await choose('action', 'observe');
   await click('complete');
   await extensions(5);
@@ -244,11 +249,13 @@ const aim=async id=>{const t=terrains.find(t=>t.id===id),p=await page.evaluate(b
   await click('go', 'link');
   await route('link');
   assert.equal(await page.locator('[data-action="check-link"]').isDisabled(),true);
-  assert.match(await page.locator('#hint').innerText(),/기록을 골라/);
+  assert.match(await page.locator('#hint').innerText(),/기록 하나를 눌러/);
   for (const [index, item] of finalCases.entries()) {
     await click('case', index);
     await click('link-stage', item.stage);
     assert.equal(await page.locator('[data-action="check-link"]').isDisabled(),true);
+    // 기록을 고르면 그 자리에 이유 보기가 온다. 같은 자리 연타는 0.4초 동안 받지 않으니 학생처럼 잠깐 읽고 고른다.
+    await page.waitForTimeout(450);
     await choose('linkReason', item.answer);
     // Choosing both evidence and reason checks the link at once.
     await page.waitForFunction(([key, index]) => Boolean(JSON.parse(localStorage.getItem(key)).links[index]), [key, index]);
@@ -256,7 +263,8 @@ const aim=async id=>{const t=terrains.find(t=>t.id===id),p=await page.evaluate(b
     assert.match(await page.locator('.link-actions .next-target').innerText(),/상황|이야기/);
   }
   await click('case',0);
-  assert.equal(await page.locator('[data-action="link-stage"].selected').getAttribute('data-value'),String(finalCases[0].stage));
+  // 기록을 고르면 기록 목록은 접히고, 고른 기록은 상황 옆 「조사 기록」 칸에 들어간다(2026-12-25 증거 연결 나누기).
+  assert.equal(await page.locator('.lk-slot-record b').innerText(),chapters.find(c=>c.id===finalCases[0].stage).evidence);
   assert.equal(await page.locator('[data-field="linkReason"].selected').getAttribute('data-value'),String(finalCases[0].answer));
   assert.equal(await page.locator('[data-action="check-link"]').isDisabled(),true);
   const savedLinks=structuredClone((await saved()).links);

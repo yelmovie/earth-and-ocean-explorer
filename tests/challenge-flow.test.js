@@ -236,7 +236,7 @@ test('a solved task waits for the learner to press next (no timed auto-advance)'
 // 2026-12-12 막 눌러 통과 막기: 고르기 문제를 틀리면 보기가 잠기고, 관찰 그림의 버튼을 눌러야 다시 열린다(기다리는 시간·벌점 없음).
 test('a wrong pick locks the options until the learner looks at the picture again',()=>{
  for(const [chapter,tasks] of Object.entries(challenges))for(const [index,task] of tasks.entries()){
-  if(!['choice','multi'].includes(task.type))continue;
+  if(!['choice','multi'].includes(task.type)||['new-cliff','outgoing-proof','heat-fix'].includes(task.id))continue;// 손으로 하는 도전(보기 없음, 2026-12-25 고도화 3)
   const run=session(),n=Number(chapter),step=index<PAGE_SIZE?'c':'d';run.visit(n,index);
   if(task.id==='tide-safety')run.send('challenge-walk-flat');// 걷기 화면 대신 고르기 화면으로
   const wrong=task.options.map(o=>o.id).filter(id=>!task.answer.includes(id)),right=[task.answer].flat();
@@ -264,4 +264,58 @@ test('mashing guard skips answers during a burst of stray taps and never waits o
   assert.match(line,/MASH_GUARDED\.includes\(action\)&&mash\.length>3&&mash\.filter\(tap=>tap\.stray\)\.length>1\)\{feedback\('천천히 하나씩 눌러요\.'\);return;\}/);
   assert.doesNotMatch(main.split('\n').filter(l=>/\bmash\b|MASH_/.test(l)).join('\n'),/setTimeout|setInterval/);
   for(const action of ['choose','complete','challenge-answer','challenge-look'])assert.match(main,new RegExp(`MASH_GUARDED=\\[[^\\]]*'${action}'`));
+});
+
+// 2026-12-25 고도화 3①: 「처음 보는 해안」은 새 사진에 틀을 맞춰 찍는다. 찍은 곳이 기존 보기 번호가 되고 채점은 그대로다.
+test('the new-coast challenge is a framed photo, and the framed spot maps to the old option ids',async()=>{
+ const {aimRegion,AIM_CHALLENGES}=await import('../src/coast-aim.js');
+ const c=AIM_CHALLENGES['new-cliff'];
+ for(const [w,h] of [[400,300],[500,300],[300,300]]){
+  const at=(x,y)=>{const sc=Math.max(w/1200,h/900),W=1200*sc,H=900*sc;return {x:((x/100)*W+(w-W)/2)/w*100,y:((y/100)*H+(h-H)/2)/h*100};};
+  assert.equal(aimRegion(c,at(70,45),w,h),'1',w+'x'+h+' cliff face');
+  assert.equal(aimRegion(c,at(75,14),w,h),'1',w+'x'+h+' top of the cliff on the right');
+  assert.equal(aimRegion(c,at(38,14),w,h),null,w+'x'+h+' sky above the low end of the cliff');
+  assert.equal(aimRegion(c,at(70,75),w,h),'2',w+'x'+h+' pebble shore');
+  assert.equal(aimRegion(c,at(15,25),w,h),null,w+'x'+h+' sky');
+  assert.equal(aimRegion(c,at(15,80),w,h),null,w+'x'+h+' sea');
+  assert.equal(aimRegion(c,{x:c.start[0],y:c.start[1]},w,h),null,w+'x'+h+' start is not on land');
+ }
+ const n=3,index=challenges[3].findIndex(t=>t.id==='new-cliff'),step=index<PAGE_SIZE?'c':'d',run=session();run.visit(n,index);
+ const html=challengeScreen(run.state,n,step);
+ assert.match(html,/class="coast-aim challenge-aim-photo" data-aim="new-cliff"/);
+ assert.match(html,/data-action="challenge-shot"/);
+ assert.equal((html.match(/data-action="aim-move"/g)??[]).length,4);
+ assert.doesNotMatch(html,/data-action="challenge-answer"/);
+ // 기존 판정 그대로: '1'이 맞고 '2'는 틀린 답(도움말은 모래를 다시 보게 한다).
+ run.send('challenge-answer','2');assert.ok(!run.state.research[3].solved.includes('new-cliff'));
+ run.send('challenge-answer','1');assert.ok(run.state.research[3].solved.includes('new-cliff'));
+ assert.doesNotMatch(challengeScreen(run.state,n,step),/data-action="challenge-shot"/);
+});
+
+// 2026-12-25 고도화 3②③: 「반대 변화도 관측해요」는 물 높이 선 두 개, 「이번에는 가열 세기」는 가열판을 고쳐 다시 관찰한다. 보기 번호와 채점은 그대로다.
+test('the tide-line and heat-fix challenges are hands-on and keep the old option scoring',async()=>{
+ const {lineOk}=await import('../src/challenges.js');
+ assert.ok(lineOk(81,75)&&lineOk(126,30)&&!lineOk(126,75)&&!lineOk(null,30));
+ const at=(n,id)=>{const index=challenges[n].findIndex(t=>t.id===id);return [index<PAGE_SIZE?'c':'d',index];};
+ const [s4,i4]=at(4,'outgoing-proof'),run=session();run.visit(4,i4);
+ let html=challengeScreen(run.state,4,s4);
+ assert.equal((html.match(/data-action="challenge-line"/g)??[]).length,2);
+ assert.equal((html.match(/data-action="challenge-line-move"/g)??[]).length,4);
+ assert.doesNotMatch(html,/data-action="challenge-answer"/);
+ // 선 움직이기: 처음 자리(100)에서 A는 위로 3번(82), B는 아래로 4번(124) → 둘 다 물 높이에 맞아 '1'(썰물)로 풀린다.
+ for(let i=0;i<3;i++)run.send('challenge-line-move','a:-6');
+ assert.ok(!run.state.research[4].solved.includes('outgoing-proof'),'one line is not enough');
+ for(let i=0;i<4;i++)run.send('challenge-line-move','b:6');
+ assert.equal(run.state.research[4].answers['outgoing-proof'],'1');
+ assert.ok(run.state.research[4].solved.includes('outgoing-proof'));
+ const [s2,i2]=at(2,'heat-fix'),lab=session();lab.visit(2,i2);
+ html=challengeScreen(lab.state,2,s2);
+ assert.equal((html.match(/data-action="challenge-heat"/g)??[]).length,2);
+ assert.match(html,/data-action="challenge-heat-run"/);
+ assert.doesNotMatch(html,/data-action="challenge-answer"/);
+ // 고치지 않고 다시 관찰하면 '0'(그대로 기록) → 틀림, 바닷물 가열판을 약하게 고치면 '1'.
+ lab.send('challenge-heat-run');assert.equal(lab.state.research[2].answers['heat-fix'],'0');assert.ok(!lab.state.research[2].solved.includes('heat-fix'));
+ lab.send('challenge-heat','sea');lab.send('challenge-heat-run');
+ assert.ok(lab.state.research[2].solved.includes('heat-fix'));
+ assert.doesNotMatch(challengeScreen(lab.state,2,s2),/data-action="challenge-heat"/);
 });

@@ -9,6 +9,7 @@ import { shuffled } from './shuffle.js';
 import { illustration } from './illustrations.js';
 import { WALK_TASK, walkResponse, walkHint } from './tide-walk-rules.js';
 import { mountCardPlay } from './upgrade-challenge.js';
+import { aimAt, AIM_CHALLENGES, shootRegion } from './coast-aim.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button=(text,action,value='',cls='',disabled=false)=>'<button class="'+cls+'" data-action="'+action+'" data-value="'+esc(value)+'"'+(cls.includes('primary')?' aria-describedby="challenge-guidance"':'')+' '+(disabled?'disabled':'')+'>'+text+'</button>';
 const selected=new Map();const errors=new Set();
@@ -82,11 +83,27 @@ function targetPhoto(task,id){
   :targetCrop[task.id]?.[id]?'<img src="'+illustration('challenge-'+task.art)+'" alt="" class="target-crop" style="object-position:'+targetCrop[task.id][id]+';transform-origin:'+targetCrop[task.id][id]+'" decoding="async" draggable="false">':'';
  return inner?'<span class="target-photo" aria-hidden="true">'+inner+'</span>':'';
 }
-function visual(task,n,response){
+// 3장 적용 「처음 보는 해안」(2026-12-25 고도화 3①): 고르기 대신 새 사진에 틀을 맞춰 찍는다. 찍은 곳이 기존 보기 번호가 된다(coast-aim.js AIM_CHALLENGES).
+const aimPhoto=task=>{const c={...AIM_CHALLENGES[task.id],id:task.id},p=aimAt(c);return '<figure class="challenge-scene challenge-aim"><div class="coast-aim challenge-aim-photo" data-aim="'+task.id+'" style="background-image:url('+illustration('challenge-'+task.art)+')" role="group" aria-label="'+scenes[task.art]+' · 틀을 끌거나 사진을 눌러 옮겨요"><span class="coast-frame" style="left:'+p.x+'%;top:'+p.y+'%" aria-hidden="true"></span></div></figure>';};
+// 고르기 대신 손으로 하는 도전(2026-12-25 고도화 3): 보기를 잠그지 않는다(다시 볼 그림이 곧 조작하는 곳이다).
+const HANDS_ON=new Set([...Object.keys(AIM_CHALLENGES),'outgoing-proof','heat-fix']);
+const aimBoard=()=>'<div class="challenge-play play-aim"><p class="aim-ask">어떤 지형인지 알 수 있는 곳에 틀을 옮겨요.</p><div class="aim-pad" role="group" aria-label="틀 옮기기">'+[['up','위로'],['left','왼쪽으로'],['right','오른쪽으로'],['down','아래로']].map(([dir,name])=>'<button type="button" class="aim-move aim-'+dir+'" data-action="aim-move" data-value="'+dir+'" aria-label="틀을 '+name+'">'+icon('arrow')+'</button>').join('')+'</div>'+button(icon('camera')+'찰칵','challenge-shot','','primary aim-shot')+'</div>';
+// 4장 적용 「반대 변화도 관측해요」(2026-12-25 고도화 3②): 두 그림에 물 높이 선을 하나씩 긋는다. 두 선이 물 높이에 맞으면 B 선이 낮으므로 '1'(썰물)로 답한다.
+// 선 자리는 그림 좌표(viewBox y, 물 윗면 = 156-h)로 이번 방문에만 둔다. 2026-12-25 고도화 3③ heat-fix의 가열 세기도 같다.
+const tideLines=new Map(),heats=new Map(),TIDE_PAIR=[['a',75,'A · 12:00'],['b',30,'B · 18:00']];
+const heatsOf=key=>({fresh:1,sea:2,...heats.get(key)});
+export const lineOk=(y,h)=>y!=null&&Math.abs(y-(156-h))<=12;
+function linePair(key,solved){
+ const l=solved?{a:156-75,b:156-30}:tideLines.get(key)??{};
+ return '<div class="challenge-tide-pair tide-line-pair">'+TIDE_PAIR.map(([id,h,label])=>'<figure><figcaption>'+label+'</figcaption><button type="button" class="tide-line-pick" data-action="challenge-line" data-value="'+id+'"'+(solved?' disabled':'')+' aria-label="'+label+' 그림에서 물이 닿은 높이에 선 긋기">'+tideSvg(h,'14 0 190 170','').replace('</svg>',(l[id]!=null?'<line class="tide-mark" x1="14" x2="204" y1="'+l[id]+'" y2="'+l[id]+'"/>':'')+'</svg>')+'</button></figure>').join('')+'</div>';
+}
+function visual(task,n,response,key=''){
  if(task.id==='time-order')return '';
+ if(AIM_CHALLENGES[task.id])return aimPhoto(task);
  if(scenes[task.art])return '<figure class="challenge-scene"><img src="'+illustration('challenge-'+task.art)+'" alt="'+scenes[task.art]+'" width="1200" height="900" decoding="async"></figure>';
  // 친구가 고른 육지 세 곳(아시아·아프리카·오스트레일리아 안쪽)을 넓이가 같은 세계 지도에 핀으로 보여 준다. 자리는 1장 관찰 지점의 경도·위도(원통 정적도법: x=경도, y=sin 위도).
  if(task.art==='friend-pins')return '<figure class="friend-map"><div class="friend-map-inner"><img src="'+illustration('area-world-map')+'" alt="넓이가 같게 그린 세계 지도. 친구가 고른 육지 세 곳에 핀이 꽂혀 있고, 나머지는 대부분 바다예요." width="900" height="450" decoding="async">'+[[79.2,14.6],[55.6,41.3],[87.5,71.1]].map(([x,y])=>'<img class="friend-pin" src="'+asset('map-ui/badge-pin')+'" alt="" style="left:'+x+'%;top:'+y+'%" decoding="async">').join('')+'</div></figure><p class="visual-caption">친구가 고른 세 곳이에요. 지도의 나머지 부분도 살펴봐요.</p>';
+ if(task.id==='outgoing-proof')return linePair(key,response===task.answer);
  if(['incoming','outgoing','tide'].includes(task.art)){
   const outgoing=task.art==='outgoing',same=task.id==='same-level';
   const heights=same?[30,30]:outgoing?[75,30]:[30,75];
@@ -98,8 +115,9 @@ function visual(task,n,response){
  // 5장 적용 「보호 안내판 만들기」: 이은 문장이 안내판의 그 자리에 바로 적힌다. 맞았는지는 여기서 알려 주지 않는다(2026-12-10).
  if(task.art==='poster')return '<figure class="poster-board"><img src="'+illustration('challenge-poster')+'" alt="작은 구멍이 많은 갯벌에서 게가 구멍을 드나들고, 옆으로 나무 탐방로가 나 있는 모습" width="1200" height="800" decoding="async"><figcaption>갯벌 보호 안내판</figcaption><ol>'+task.bins.map(bin=>{const item=task.items.find(item=>response?.[item.id]===bin.id);return '<li'+(item?' class="filled"':'')+'><b>'+esc(bin.label)+'</b><span>'+(item?esc(item.label):'')+'</span></li>';}).join('')+'</ol></figure>';
  if(task.art==='lab'){
-  const unequal=task.id==='unequal-water',heat=task.id==='heat-fix';
-  return '<div class="challenge-lab"><div class="lab-model-pair">'+[['육지의 물',unequal?20:40,1],['바닷물',unequal?60:40,heat?2:1]].map(([label,amount,power])=>'<figure><figcaption>'+label+'</figcaption><div class="lab-model-glass"><div class="lab-model-beaker"><div class="lab-model-water" style="--water-level:'+amount+'%"></div><img class="beaker-glass" src="'+illustration('lab-beaker')+'" alt="" decoding="async" draggable="false"><span class="lab-model-ticks" aria-hidden="true"></span><b>'+amount+' mL</b></div><div class="lab-model-plate" data-heat="'+power+'" aria-hidden="true"><div><span class="lab-hot"></span><div class="lab-body"><span class="lab-control"><span class="lab-mark">약</span><span class="lab-model-dial"><span class="lab-knob"></span></span><span class="lab-mark">세</span></span></div></div></div></div><p class="lab-model-heat">'+(power===1?'약하게':'세게')+'</p></figure>').join('')+'</div><p class="visual-caption">가열은 어른의 안내에 따라 안전하게 해요.</p></div>';
+  // heat-fix(2026-12-25 고도화 3③): 옆 판의 세기 단추로 세기를 바꿀 수 있고 그림이 따라 바뀐다(이번 방문만, 저장 안 함). 맞힌 뒤에는 두 세기가 같게 보인다.
+  const unequal=task.id==='unequal-water',heat=task.id==='heat-fix',hs=heat?(response===task.answer?{fresh:1,sea:1}:heatsOf(key)):null;
+  return '<div class="challenge-lab"><div class="lab-model-pair">'+[['fresh','육지의 물',unequal?20:40,hs?hs.fresh:1],['sea','바닷물',unequal?60:40,hs?hs.sea:heat?2:1]].map(([id,label,amount,power])=>'<figure><figcaption>'+label+'</figcaption><div class="lab-model-glass"><div class="lab-model-beaker"><div class="lab-model-water" style="--water-level:'+amount+'%"></div><img class="beaker-glass" src="'+illustration('lab-beaker')+'" alt="" decoding="async" draggable="false"><span class="lab-model-ticks" aria-hidden="true"></span><b>'+amount+' mL</b></div>'+'<div class="lab-model-plate" data-heat="'+power+'" aria-hidden="true"><div><span class="lab-hot"></span><div class="lab-body"><span class="lab-control"><span class="lab-mark">약</span><span class="lab-model-dial"><span class="lab-knob"></span></span><span class="lab-mark">세</span></span></div></div></div></div>'+'<p class="lab-model-heat">'+(power===1?'약하게':'세게')+'</p></figure>').join('')+'</div><p class="visual-caption">가열은 어른의 안내에 따라 안전하게 해요.</p></div>';
  }
  if(task.art==='residue'){
   const unknown=task.id==='unknown-water';
@@ -141,6 +159,10 @@ export function linkBins(task,key){
 // cue: 아직 못 푼 문제에서 지금 누를 묶음 하나에 테두리(next-target)를 그린다(2026-12-01).
 function interaction(task,response,key,wrong=new Set(),cue=false,solved=false,lock=false){
  const t=cue?' next-target':'',done=solved?' is-done':'',missed=!solved&&shake===key?' is-miss':'';
+ if(AIM_CHALLENGES[task.id])return solved?'':aimBoard();
+ // 손으로 하는 도전의 단추는 그림이 아니라 판에 둔다(좁은 화면에서 그림 칸이 띠처럼 좁아져 그림 아래 단추가 가려진다).
+ if(task.id==='outgoing-proof')return solved?'':'<div class="challenge-play play-line"><p class="aim-ask">그림에서 물이 기둥에 닿은 높이를 누르고, 화살표로 선을 맞춰요.</p><div class="line-rows">'+TIDE_PAIR.map(([id,,label])=>'<div class="line-row"><b>'+label+'</b><button type="button" class="line-up" data-action="challenge-line-move" data-value="'+id+':-6" aria-label="'+label+' 선 위로">'+icon('arrow')+'</button><button type="button" class="line-down" data-action="challenge-line-move" data-value="'+id+':6" aria-label="'+label+' 선 아래로">'+icon('arrow')+'</button></div>').join('')+'</div></div>';
+ if(task.id==='heat-fix'){if(solved)return '';const h=heatsOf(key);return '<div class="challenge-play play-heat"><p class="aim-ask">단추를 누르면 가열 세기가 바뀌어요.</p><div class="heat-rows">'+[['fresh','육지의 물'],['sea','바닷물']].map(([id,label])=>'<button type="button" class="lab-heat-pick" data-action="challenge-heat" data-value="'+id+'" aria-label="'+label+' 가열 세기, 지금 '+(h[id]===1?'약하게':'세게')+'. 누르면 바뀌어요"><span>'+label+'</span><b>'+(h[id]===1?'약하게':'세게')+' ⇄</b></button>').join('')+'</div>'+button(icon('flask')+'이대로 다시 관찰하기','challenge-heat-run','','primary heat-run')+'</div>';}
  // 답 카드: 하나 고르기는 동그란 칸, 여러 개 고르기는 네모 칸. 고른 칸은 점으로 채우고, 체크 표시는 맞힌 뒤에만 보인다(고른 것과 맞은 것을 섞지 않는다).
  if(task.type==='choice'||task.type==='multi')return '<div class="challenge-options challenge-play play-pick'+done+(!solved&&errors.has(key)?' is-miss':'')+(lock?' is-locked':'')+t+'" data-kind="'+task.type+'" role="group" aria-label="보기">'+shuffled(task.options,'opt:'+key+'~'+(looks.get(key)??0)).map(o=>{
   const chosen=task.type==='multi'?(response??[]).includes(o.id):response===o.id;
@@ -197,7 +219,7 @@ export function challengeScreen(s,n,step){
  const chapter=chapters[n-1],r=rec(s,n,step),tasks=pageChallenges(n,step),index=r[step]??0,task=tasks[index],key=keyOf(s,n,step,task),again=replayOn(s,n,step);
  const response=r.answers[task.id],solved=r.solved.includes(task.id)&&correctResponse(task,response);
  const done=ready(s,n,step),practice=!baseStageValid(s,n),walkOn=walking(s,task,solved);
- const hint=!solved&&errors.has(key)?mistakeHint(task,response,fails.get(key)??1):null,picture=visual(task,n,response),lock=!solved&&!walkOn&&locked.has(key);
+ const hint=!solved&&errors.has(key)?mistakeHint(task,response,fails.get(key)??1):null,picture=visual(task,n,response,key),lock=!solved&&!walkOn&&locked.has(key);
  const status=walkOn?(walk.plan?'「탐사길로 출발」을 누르면 부리와 갯벌 탐사길을 걸어요.':'우리가 돌아올 시각을 예상해서 사진을 눌러요. 그다음 탐사길을 직접 걸어요.'):solved?icon('check')+' '+successGuide(s,n,step):hint?esc(hint.text):progressText(task,response);
  const prompt=walkOn?'06:00에 갯벌로 나가요. 우리는 언제쯤 데크로 돌아와야 할까요?':task.prompt;
  const tabs=['a','b','c','d'].map((p,i)=>{
@@ -277,6 +299,30 @@ export function handleChallenge(ctx){
   if(task.type==='sort'&&ctx.event?.detail&&held&&held!==value&&!answers?.[held]&&answers?.[value])return handleChallenge({...ctx,action:'challenge-bin',value:answers[value]});
   if(task.items?.some(item=>item.id===value)){selected.set(key,value);render();}return true;
  }
+ // 찰칵: 틀이 땅의 생김새에 놓였으면 그 곳의 보기 번호로 답한다. 바다·하늘이면 답으로 치지 않고 다시 볼 곳만 말한다.
+ if(action==='challenge-shot'){
+  const shot=AIM_CHALLENGES[task.id]&&!r.solved.includes(task.id)?shootRegion(document):null;if(!shot)return true;
+  if(!shot.value){feedback(shot.look);ctx.sound?.('click');return true;}
+  if(shot.value===r.answers[task.id]){feedback(mistakeHint(task,shot.value,fails.get(key)??1)?.text??shot.look);ctx.sound?.('click');return true;}
+  ctx.sound?.('camera');r.answers[task.id]=shot.value;changed=true;
+ }
+ if(action==='challenge-line'||action==='challenge-line-move'){
+  if(task.id!=='outgoing-proof'||r.solved.includes(task.id))return true;
+  const l={...tideLines.get(key)},[id,dy]=action==='challenge-line'?[value,0]:value.split(':');
+  if(!TIDE_PAIR.some(([i])=>i===id))return true;
+  if(action==='challenge-line-move')l[id]=(l[id]??100)+Number(dy);
+  else{const svg=ctx.button?.querySelector('svg'),e=ctx.event;if(!svg||!e)return true;l[id]=e.detail===0?l[id]??100:Math.round(new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse()).y);}
+  l[id]=Math.max(20,Math.min(165,l[id]));tideLines.set(key,l);ctx.sound?.('drop');
+  if(!TIDE_PAIR.every(([i,h])=>lineOk(l[i],h))){render();feedback(l.a==null||l.b==null?'다른 그림에도 물이 닿은 높이에 선을 그어요.':'물이 기둥 눈금에 닿은 곳에 선을 맞춰 봐요. 파란 물의 윗면을 찾아요.');return true;}
+  r.answers[task.id]=l.b>l.a?'1':'0';changed=true;
+ }
+ if(action==='challenge-heat'){if(task.id!=='heat-fix'||r.solved.includes(task.id)||!['fresh','sea'].includes(value))return true;const h=heatsOf(key);h[value]=h[value]===1?2:1;heats.set(key,h);ctx.sound?.('click');render();return true;}
+ if(action==='challenge-heat-run'){
+  if(task.id!=='heat-fix'||r.solved.includes(task.id))return true;
+  const h=heatsOf(key),answer=h.fresh===h.sea?'1':'0';
+  if(answer===r.answers[task.id]){feedback(mistakeHint(task,answer,fails.get(key)??1)?.text??'두 가열판을 견줘 봐요.');ctx.sound?.('click');return true;}
+  r.answers[task.id]=answer;changed=true;
+ }
  if(action==='challenge-answer'){
   if(!task.options?.some(option=>option.id===value)||locked.has(key))return true;
   if(task.type==='multi'){const a=Array.isArray(r.answers[task.id])?r.answers[task.id]:[];r.answers[task.id]=a.includes(value)?a.filter(x=>x!==value):a.length>=task.answer.length?[value]:[...a,value];}// 다 고른 뒤 새 보기를 누르면 새로 고르기 시작(틀린 뒤 한 장 더 눌러 바로 또 틀리던 문제, 2026-12-07)
@@ -310,7 +356,7 @@ export function handleChallenge(ctx){
   firstTryMark(r,task.id,false);
   errors.add(key);fails.set(key,(fails.get(key)??0)+1);miss(s,n,step,fails.get(key));shake=key;
   // 다시 여는 버튼은 관찰 그림 위에 놓인다. 그림이 없는 문제는 잠그지 않는다(풀 길이 막히지 않게).
-  if(['choice','multi'].includes(task.type)){if(visual(task,n,r.answers[task.id]))locked.add(key);ruledOut.set(key,new Set([...(ruledOut.get(key)??[]),...(mistakeHint(task,r.answers[task.id],fails.get(key))?.wrong??[])]));}
+  if(['choice','multi'].includes(task.type)&&!HANDS_ON.has(task.id)){if(visual(task,n,r.answers[task.id]))locked.add(key);ruledOut.set(key,new Set([...(ruledOut.get(key)??[]),...(mistakeHint(task,r.answers[task.id],fails.get(key))?.wrong??[])]));}
   return false;
  }
  if(changed){

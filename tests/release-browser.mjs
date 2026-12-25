@@ -76,7 +76,15 @@ const aim=async id=>{const t=terrains.find(t=>t.id===id),p=await page.evaluate(b
         // 4장의 3D 탐사길 걷기는 tests/tide-walk-browser.mjs가 따로 확인한다. 완주 검사는 대체 화면(기존 고르기)으로 지난다.
         const flatWalk = page.locator('[data-action="challenge-walk-flat"]');
         if (await flatWalk.count()) { await flatWalk.click(); report.guidance.walkChoiceScreen = task.id; }
-        if (task.type === 'choice') await click('challenge-answer', task.answer);
+        // 손으로 하는 도전(2026-12-25): 새 사진은 틀을 절벽 면에, 물 높이 선은 ▲▼로 물 높이에, 가열 세기는 바닷물 가열판을 약하게 고쳐 다시 관찰한다.
+        if (task.id === 'new-cliff') {
+          const p = await page.evaluate(() => { const v = document.querySelector('.challenge-aim-photo').getBoundingClientRect(), s = Math.max(v.width / 1200, v.height / 900); return { x: v.left + (v.width - 1200 * s) / 2 + .7 * 1200 * s, y: v.top + (v.height - 900 * s) / 2 + .45 * 900 * s }; });
+          await page.mouse.click(p.x, p.y); await click('challenge-shot');
+        } else if (task.id === 'outgoing-proof') {
+          for (let i = 0; i < 3; i++) await click('challenge-line-move', 'a:-6');
+          for (let i = 0; i < 4; i++) await click('challenge-line-move', 'b:6');
+        } else if (task.id === 'heat-fix') { await click('challenge-heat', 'sea'); await click('challenge-heat-run'); }
+        else if (task.type === 'choice') await click('challenge-answer', task.answer);
         else if (task.type === 'multi') {
           for (const answer of task.answer) await click('challenge-answer', answer);
         } else if (task.type === 'order') {

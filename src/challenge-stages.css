@@ -403,3 +403,25 @@
   #app #main .learning .challenge-board .walk-switch { grid-column: 2; grid-row: 1; }
   #app #main .learning .challenge-board .walk-start .challenge-option small { display: none; }
 }
+
+/* 손으로 하는 도전(2026-12-25 고도화 3). 4장 「반대 변화도 관측해요」: 그림을 눌러 물 높이 선을 긋고 판의 ▲▼로 다듬는다. */
+#app .challenge-page .tide-line-pick { display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; background: none; cursor: crosshair; touch-action: manipulation; }
+#app .challenge-page .tide-line-pick:focus-visible { outline: 4px solid #f6c851; outline-offset: 2px; }
+#app .challenge-page .tide-line-pick svg { display: block; width: 100%; }
+#app .challenge-page .tide-mark { stroke: #f6c851; stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(0 1px 1px #0b2c3a99); }
+#app .challenge-page .line-rows { display: grid; gap: 8px; justify-items: center; }
+#app .challenge-page .line-row { display: flex; align-items: center; gap: 10px; }
+#app .challenge-page .line-row b { min-width: 6.5em; font-size: var(--reading-size); }
+#app .challenge-page .line-row button { display: grid; place-items: center; flex: none; width: 52px; height: 52px; min-width: 52px; padding: 0; border-radius: 14px; }
+#app .challenge-page .line-row svg { width: 24px; height: 24px; }
+#app .challenge-page .line-up svg { rotate: -90deg; }
+#app .challenge-page .line-down svg { rotate: 90deg; }
+/* 2장 「이번에는 가열 세기」: 판의 세기 단추를 누르면 가열판 그림이 따라 바뀐다. */
+#app .challenge-page .heat-rows { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+#app .challenge-page .lab-heat-pick { display: grid; justify-items: center; min-width: 140px; min-height: 52px; padding: 6px 16px; font-size: var(--reading-size); }
+#app .challenge-page .lab-heat-pick span { font-size: var(--label-size); font-weight: 600; }
+#app .challenge-page .play-line, #app .challenge-page .play-heat { display: grid; justify-items: center; gap: 12px; padding: 6px 0; }
+#app .challenge-page .play-line .aim-ask, #app .challenge-page .play-heat .aim-ask { margin: 0; font-size: var(--reading-size); text-align: center; }
+#app .challenge-page .heat-run { min-height: 56px; padding-inline: 22px; }
+/* 손으로 하는 도전 판: 판이 늘어나도 줄을 늘리지 않고 가운데 모은다(넓은 화면에서 「다시 관찰하기」가 커지던 것). */
+#app #main .learning .challenge-play:is(.play-aim, .play-line, .play-heat) { align-content: center; }

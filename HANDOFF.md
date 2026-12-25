@@ -1,3 +1,16 @@
+# 2026-12-25 고도화 3: 고르기 도전 세 개를 손으로 풀기
+
+운영: 배포는 조율 채팅이 맡는다. 지침 `_shared/cross-analysis-prompts/10.md` 3번.
+
+- 도전 번호와 채점은 그대로 두고 푸는 방법만 바꿨다(탐사길처럼 행동을 기존 보기 id로 바꿔 `correctResponse`가 채점). 글을 읽고 고르는 도전은 11개 → 8개.
+- ① 3장 `new-cliff`: 새 사진(1200×900)에 1번의 카메라 틀(`coast-aim.js`)을 맞춰 「찰칵」(`challenge-shot`). 틀 가운데가 절벽 면이면 '1', 둥근 돌 바닷가면 '2'(기존 모래사장 오답 도움), 바다·하늘이면 답으로 치지 않고 다시 볼 곳만 말한다. 영역은 `AIM_CHALLENGES['new-cliff'].regions`(그림 기준 %). 도전 사진은 맞았는지 미리 금빛으로 알려 주지 않는다.
+- ② 4장 `outgoing-proof`: 두 그림을 눌러 물 높이 선을 긋고 판의 ▲▼(6씩)로 다듬는다(`challenge-line`·`challenge-line-move`). 두 선이 물 윗면(viewBox y=156-h)에서 12 안이면 B 선이 낮으므로 '1'(썰물). 선 자리는 이번 방문에만 둔다.
+- ③ 2장 `heat-fix`: 판의 세기 단추 두 개(`challenge-heat`)로 가열 세기를 바꾸고 「이대로 다시 관찰하기」(`challenge-heat-run`). 같으면 '1', 다르면 '0'(기존 오답 도움). 그림의 가열판 다이얼이 따라 바뀐다.
+- 손으로 하는 도전은 틀려도 보기를 잠그지 않는다(`HANDS_ON`). 단추는 그림이 아니라 판에 둔다(좁은 화면에서 그림 칸이 띠처럼 좁아져 그림 아래 단추가 가려졌다).
+- 파일: `challenges.js`, `challenge-data.js`(세 문제 글), `coast-aim.js`(`AIM_CHALLENGES`·`aimRegion`·`shootRegion`, 지형 아닌 대상), `interactions.js`(3장 모든 화면에서 틀 끌기), `upgrade-coast.css`(틀 선택자를 3장 비교 밖으로 넓힘, 도전 판), `challenge-stages.css`, `docs/TEACHER-GUIDE.md` 도전 줄, 시험(`challenge-flow`·`research`·`release-browser.mjs`).
+- 확인: `npm test` 194개, 빌드, `.tmp/up-20261225/hands3.mjs`(1280×800·1024×768·1180×820·915×412 터치, 크기마다 36개 실패 0: 보기 없음, 44px·안 가려짐, 바다·하늘·먼 선은 다시 볼 곳만, 기존 오답 도움, 맞게 하면 풀림, 콘솔 오류 없음), `check:layout`(MODE=dev, 9개 크기를 세 번에 나눠 270개 실패 0, 자동재생 통과).
+- 못 본 것: `tests/release-browser.mjs`(긴 완주 점검)는 세 도전을 손으로 풀게 고쳤지만 이번에 돌리지 않았다.
+
 # 2026-12-25 고도화 2: 2장 「조건 다르게 해 보기」
 
 운영: 배포는 조율 채팅이 맡는다. 지침 `_shared/cross-analysis-prompts/10.md` 2번.

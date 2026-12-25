@@ -61,7 +61,7 @@ test('content revisions preserve recorded character lines and final answer keys'
   assert.match(unknownWater.prompt, /염전.*바닷물.*증발/);
   assert.match(unknownWater.options.find(option => option.id === unknownWater.answer).label, /녹아 있던 소금/);
   const outgoing = challenges[4].find(task => task.id === 'outgoing-proof');
-  assert.match(outgoing.prompt, /A 12:00보다 B 18:00/);
+  assert.match(outgoing.prompt, /A 12:00, B 18:00 두 그림에 물 높이 선/); // 2026-12-25 고도화 3②: 고르기 → 물 높이 선 긋기
   assert.match(outgoing.why, /썰물/);
 });
 test('wrong answers get stepped help: where to look, a clue, then half solved, never the answer',async()=>{

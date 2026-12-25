@@ -7,7 +7,7 @@ export const SAVE_KEY = 'blue-planet-hq:v2';
 export function freshState() {
   return { version: 2, contentVersion: 3, research: freshResearch(), route: 'home', resume: 'hub', history: [], settings: { muted: false, bgmEnabled: true, sfxEnabled: true, voiceEnabled: true, volume: 0.6, volumeMigrated: true, sfxVolume: 1, unlockAll: false, flatGlobe: false, showAutoplay: false }, drafts: {
     1: { samples: [], atmosphere: false, classifications: {}, cells: [], conclusion: '', areaReason: '' },
-    2: { fresh: 40, sea: 60, heatFresh: 1, heatSea: 2, prediction: '', firstPrediction: '', prepared: false, heated: false, seenBefore: false, seenAfter: false, view: 'before', residue: '', reason: '' },
+    2: { fresh: 40, sea: 60, heatFresh: 1, heatSea: 2, prediction: '', firstPrediction: '', prepared: false, heated: false, seenBefore: false, seenAfter: false, view: 'before', residue: '', reason: '', fix: '', tried: '' },
     3: { photos: [], pins: {}, features: {}, compare: '', pan: 50, target: 'sand', photoVersion: 2 },
     4: { time: 0, a: null, b: null, markers: [], direction: '', flat: '', concept: '' },
     5: { found: [], features: {}, selected: '', value: '', reason: '', action: '' },
@@ -24,7 +24,7 @@ function sanitizedDraft(n,d) {
     else if(typeof value===typeof candidate&&['string','number','boolean'].includes(typeof value)&&(typeof candidate!=='number'||Number.isFinite(candidate)))out[key]=typeof candidate==='string'?candidate.slice(0,180):candidate;
   }
   if(n===1){out.samples=out.samples.filter(id=>sites.some(s=>s.id===id));out.cells=Array.isArray(d.cells)?[...new Set(d.cells.filter(i=>typeof i==='string'&&/^\d+$/.test(i)&&+i<AREA_GRID.cells.length))]:[];}
-  if(n===2){for(const k of ['fresh','sea'])if(![20,40,60].includes(out[k]))out[k]=40;for(const k of ['heatFresh','heatSea'])if(![1,2].includes(out[k]))out[k]=1;}
+  if(n===2){for(const k of ['fresh','sea'])if(![20,40,60].includes(out[k]))out[k]=40;for(const k of ['heatFresh','heatSea'])if(![1,2].includes(out[k]))out[k]=1;for(const k of ['fix','tried'])if(!['amount','heat','both'].includes(out[k]))out[k]='';}
   if(n===3){
     out.photos=out.photos.filter(id=>terrains.some(s=>s.id===id));
     out.pan=Math.max(0,Math.min(100,out.pan));
@@ -163,7 +163,8 @@ export function recordTideObservation(s, slot, time) {
 export function aReady(s, n) {
   const d = s.drafts[n];
   if (n === 1) return new Set(d.samples).size >= 3 && d.atmosphere && ['육지', '바다'].every(t => d.samples.some(id => sites.find(v => v.id === id)?.type === t));
-  if (n === 2) return d.prepared && [20,40,60].includes(d.fresh) && d.fresh === d.sea && [1,2].includes(d.heatFresh) && d.heatFresh === d.heatSea && ['same','different'].includes(d.prediction);
+  // 2장(2026-12-25 「다르게 해 보기」): 조건이 달라도 가열해 볼 수 있다. 같은 조건으로 한 번 더 해야 비교가 완성된다(baseStageValid).
+  if (n === 2) return d.prepared && [20,40,60].includes(d.fresh) && [20,40,60].includes(d.sea) && [1,2].includes(d.heatFresh) && [1,2].includes(d.heatSea) && ['same','different'].includes(d.prediction);
   if (n === 3) return terrains.every(t => d.photos.includes(t.id));
   if (n === 4) return Number.isInteger(d.a) && Number.isInteger(d.b) && d.a < d.b && tideHeight(d.a) !== tideHeight(d.b);
   return creatures.every(c => d.found.includes(c.id) && d.features[c.id] === c.feature);
@@ -195,7 +196,7 @@ export function baseStageValid(s, n) {
   const d = s.drafts[n];
   // 칸 칠하기 이전(표본 나누기 + 'global') 기록도 그대로 인정한다.
   if (n === 1) return areaCellsOk(d) && d.conclusion === 'sea' || d.conclusion === 'global' && d.samples.every(id => d.classifications[id] === sites.find(v => v.id === id)?.type);
-  if (n === 2) return d.heated && d.seenBefore && d.seenAfter && d.residue === 'sea' && d.reason === 'dissolved';
+  if (n === 2) return d.fresh === d.sea && d.heatFresh === d.heatSea && d.heated && d.seenBefore && d.seenAfter && d.residue === 'sea' && d.reason === 'dissolved';
   if (n === 3) return terrains.every(t => d.pins[t.id] && d.features[t.id] === t.feature) && d.compare === 'through';
   if (n === 4) return d.markers.includes('pole') && d.markers.includes('rock') && d.direction === (tideHeight(d.b) > tideHeight(d.a) ? 'up' : 'down') && d.concept === (tideHeight(d.b) > tideHeight(d.a) ? 'in' : 'out');
   return d.value === 'habitat' && d.action === 'observe';

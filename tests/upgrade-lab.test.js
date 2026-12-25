@@ -42,6 +42,9 @@ test('the heated bench shows the residue without writing the answer on it', () =
 
 test('the lab guide tells how to handle the bench, not which value to pick', () => {
   const state = freshState(); state.route = 's2a';
+  // 처음에는 조건을 다르게 해 봐도 된다. 다르게 끓여 본 뒤(tried)에야 맞추라고 말한다.
+  assert.deepEqual(stageGuide(state), ['가열하면 무엇이 남을지 예상해요.', '[data-field="prediction"]']);
+  state.drafts[2].tried = 'both';
   assert.deepEqual(stageGuide(state), ['그릇 속 물을 위아래로 끌어 두 물의 양을 같게 맞춰요.', '[data-field="sea"]']);
   state.drafts[2].sea = 40;
   assert.deepEqual(stageGuide(state), ['가열판 다이얼을 돌려 두 가열 세기도 같게 맞춰요.', '[data-field="heatSea"]']);
@@ -53,4 +56,39 @@ test('the bench marks matched amount and heat, and whether it has been heated', 
   assert.match(labBench(draft(), 'set'), /data-heated="false">/);
   assert.match(labBench(draft({ sea: 40 }), 'set'), /data-heated="false" data-same-level>/);
   assert.match(labBench(draft({ sea: 40, heatSea: 1, heated: true }), 'heat'), /data-heated="true" data-same-level data-same-heat>/);
+});
+
+// 2026-12-25 고도화 2: 조건을 다르게 끓여 본 학생과 처음부터 맞춘 학생이 모두 끝낼 수 있다.
+test('a run with different conditions asks what to match and only a fair rerun completes the record', async () => {
+  const { learning } = await import('../src/screens.js');
+  const { baseStageValid } = await import('../src/state.js');
+  const { labDiff, labQuestion } = await import('../src/upgrade-lab.js');
+  const s = freshState(); s.route = 's2b';
+  Object.assign(s.drafts[2], { prediction: 'same', prepared: true, heated: true, seenBefore: true, seenAfter: true, view: 'after' });
+  assert.equal(labDiff(s.drafts[2]), 'both');
+  let html = learning(s, 2, 'b');
+  assert.match(html, /바닷물이라서 그럴까, 물의 양과 가열 세기가 달라서 그럴까\?/);
+  assert.match(html, /data-field="fix"/);
+  assert.doesNotMatch(html, /data-field="residue"|lab-refit/);
+  assert.deepEqual(stageGuide(s), ['두 그릇에서 무엇이 달랐는지 견주고, 같게 맞출 것을 골라요.', '[data-field="fix"]']);
+  s.drafts[2].fix = 'amount';
+  assert.doesNotMatch(learning(s, 2, 'b'), /lab-refit/);
+  s.drafts[2].fix = 'both';
+  assert.match(learning(s, 2, 'b'), /data-action="go" data-value="s2a"[^>]*>|class="primary lab-refit"/);
+  // 다르게 끓인 채로는 답을 다 골라도 완료되지 않는다.
+  Object.assign(s.drafts[2], { residue: 'sea', reason: 'dissolved' });
+  assert.equal(baseStageValid(s, 2), false);
+  // 같게 맞춰 다시 끓이면 완료된다.
+  // 준비 화면으로 돌아가도 같게 맞추기 전에는 「관찰을 마쳤어요」가 아니라 맞추라는 안내가 나온다.
+  s.drafts[2].tried = 'both'; s.route = 's2a';
+  assert.match(stageGuide(s)[0], /같게 맞춰요/);
+  Object.assign(s.drafts[2], { sea: 40, heatSea: 1 });
+  assert.equal(stageGuide(s)[0], '관찰을 마쳤어요.');
+  s.route = 's2b';
+  assert.equal(baseStageValid(s, 2), true);
+  const { evidenceFor } = await import('../src/state.js'), { recordDetail } = await import('../src/screens.js');
+  s.evidence[2] = evidenceFor(s, 2);
+  assert.match(recordDetail(s, 2), /처음엔 물의 양과 가열 세기를 다르게 해 봤다가 같게 맞춰 다시 했어/);
+  assert.equal(labQuestion({ fresh: 40, sea: 60, heatFresh: 1, heatSea: 1 }), '바닷물이라서 그럴까, 물을 더 많이 넣어서 그럴까?');
+  assert.equal(labQuestion({ fresh: 40, sea: 40, heatFresh: 1, heatSea: 2 }), '바닷물이라서 그럴까, 더 세게 가열해서 그럴까?');
 });

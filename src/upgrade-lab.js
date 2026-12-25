@@ -43,6 +43,17 @@ function station(key, name, d, mode) {
   </section>`;
 }
 
+// 2장 「다르게 해 보기」(2026-12-25): 가열한 두 그릇에서 다른 조건. ''이면 공정한 비교다.
+export const labDiff = d => d.fresh !== d.sea ? (d.heatFresh !== d.heatSea ? 'both' : 'amount') : d.heatFresh !== d.heatSea ? 'heat' : '';
+export const LAB_DIFF = { amount: '물의 양을', heat: '가열 세기를', both: '물의 양과 가열 세기를' };
+// 다르게 끓인 뒤 묻는 말. 더 많이 넣은 쪽·더 세게 한 쪽이 바닷물일 때만 「더」라고 말한다.
+export function labQuestion(d) {
+  const k = labDiff(d), other = k === 'amount' ? (d.sea > d.fresh ? '물을 더 많이 넣어서' : '물의 양이 달라서') : k === 'heat' ? (d.heatSea > d.heatFresh ? '더 세게 가열해서' : '가열 세기가 달라서') : '물의 양과 가열 세기가 달라서';
+  return `바닷물이라서 그럴까, ${other} 그럴까?`;
+}
+// 맞출 것을 잘못 골랐을 때: 답을 말하지 않고 견줄 곳만 말한다.
+export const LAB_LOOK = { amount: '두 그릇의 물 눈금을 견줘 봐요. 가열판 다이얼은 같은가요?', heat: '가열판 다이얼 두 개를 견줘 봐요. 물 눈금은 같은가요?', both: '물 눈금과 가열판 다이얼을 하나씩 견줘 봐요.' };
+
 // mode: 'set'(s2a, 물 양·세기 맞추기) · 'heat'(s2b 가열 전) · 'after'(s2b 가열 후)
 export function labBench(d, mode) {
   return `<div class="lab-bench lab-${mode}" id="experiment-visual" data-heated="${Boolean(d.heated)}"${evenMarks(d.fresh === d.sea, d.heatFresh === d.heatSea)}>${station('fresh', '육지의 물', d, mode)}${station('sea', '바닷물', d, mode)}</div>`;

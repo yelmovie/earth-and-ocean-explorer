@@ -212,3 +212,20 @@
   #app .playback-heating .lab-bubbles i { opacity: .8; bottom: var(--x); }
   #app :is(.playback-heating, .lab-after) .lab-steam i { opacity: .5; translate: 0 -40%; }
 }
+
+/* 2장 「다르게 해 보기」(2026-12-25): 다르게 끓인 뒤 묻는 말과 맞출 것 고르기, 맞게 고르면 준비 화면 가기 단추만 남는다. */
+#app #main .learning .lab-fix { display: grid; gap: 4px; align-content: center; }
+#app #main .learning .lab-fix h2 { margin: 0; font-size: var(--reading-size); line-height: 1.35; }
+#app #main .learning .lab-fix p { margin: 0; font-size: var(--reading-size); }
+#app #main .learning .lab-refit { min-height: 52px; align-self: center; padding-inline: 20px; }
+@media (min-width: 700px) and (min-height: 621px) {
+  #app #main .learning .lab-ask > .lab-fix { flex: 0 1 44%; }
+  #app #main .learning .lab-ask > .choices:has([data-field="fix"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #app #main .learning .lab-ask > .lab-refit { flex: none; margin-left: auto; }
+}
+/* 낮은 화면(915×412 등): 세 보기가 아래 안내 줄에 덮이지 않게 앞의 둘을 나란히 둔다. 아래 안내 줄이 같은 말을 해서 둘째 문장은 숨긴다. */
+@media (max-height: 620px) and (min-width: 700px) {
+  #app #main .learning .lab-ask > .lab-fix:has(+ .choices) p { display: none; }
+  #app #main .learning .lab-ask > .choices:has([data-field="fix"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #app #main .learning .lab-ask > .choices:has([data-field="fix"]) > :last-child { grid-column: 1 / -1; }
+}

@@ -77,7 +77,8 @@ test('lab readiness accepts both predictions and never writes preparation or an 
   assert.equal(stageGuide(state)[1], '[data-field="prediction"]');
   state.drafts[2].prediction = 'same';
   state.drafts[2].sea = 60;
-  assert.equal(activityReady(state), false);
+  // 2026-12-25 「다르게 해 보기」: 조건이 달라도 가열해 볼 수 있다. 비교 완료는 같은 조건으로 다시 해야 한다.
+  assert.equal(activityReady(state), true);
 });
 
 test('all five observation and explanation gates expose their completed action', () => {

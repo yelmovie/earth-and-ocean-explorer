@@ -26,7 +26,7 @@ import './upgrade-earth.css';
 import './activity-polish.css';
 import './upgrade-challenge.css';
 import './upgrade-lab.css';
-import { labMistake } from './upgrade-lab.js';
+import { labMistake, labDiff, LAB_LOOK } from './upgrade-lab.js';
 import './upgrade-coast.css';
 import './upgrade-tide.css';
 import './upgrade-flat.css';
@@ -586,6 +586,8 @@ document.addEventListener('click',async e=>{
     // 3장 비교: 사진 특징은 고르는 즉시 맞고 틀림을 알려 준다(틀리면 그 보기와 사진만 흔들고 단계별 도움, 맞으면 쪽지가 살짝 튄다).
     const field=button.dataset.field,coast=state.route==='s3b'&&field.startsWith('features.')&&value,miss=coast?coastMiss(local,field,value):0;
     updateField(field,value);
+    // 2장 다르게 끓인 뒤: 맞출 것을 바르게 고르면 기록에 남기고 준비 화면으로 보낸다. 틀리면 견줄 곳만 말한다.
+    if(state.route==='s2b'&&field==='fix'){const k=labDiff(d);if(value===k){d.tried=k;save();}feedback(value===k?'좋아요. 준비 화면에서 고른 조건을 같게 맞추고 다시 가열해요.':LAB_LOOK[k],value===k);tone();return;}
     if(miss){feedback(stageMistake(state,3,miss));coastNudge(app,`[data-field="${field}"][data-value="${value}"],.photo-card.is-focus .photo-image`,'is-wrong');}
     else if(coast){tone(660);coastNudge(app,`.feature-chip[data-field="${field}"]`,'is-pop');}
     else tone();
@@ -606,9 +608,9 @@ document.addEventListener('click',async e=>{
     return;
   }
   if(action==='next'){
-    if(n===2)d.prepared=d.fresh===d.sea&&d.heatFresh===d.heatSea&&Boolean(d.prediction);
+    if(n===2)d.prepared=Boolean(d.prediction);
     // 안내 줄(#hint)은 활동 안내(stageGuide)와 같이 존댓말로 말한다(2026-12-25, 한 줄에 「~해 줘」와 「~해요」가 섞이지 않게).
-    if(!aReady(state,n)){const hints=['세 곳 이상에서 육지와 바다를 모두 관찰하고, 대기도 관찰해요.','물의 양과 가열 세기를 각각 같게 맞추고 예상을 골라요.','네 가지 지형을 모두 촬영해요.','A보다 나중 시각을 B에 저장해요. 물 높이가 서로 달라야 비교할 수 있어요.','세 생물마다 그림에서 보이는 특징을 골라 도감에 기록해요.'];feedback(hints[n-1]);return;}save();sound('ding');navigate(`s${n}b`);return;
+    if(!aReady(state,n)){const hints=['세 곳 이상에서 육지와 바다를 모두 관찰하고, 대기도 관찰해요.','가열하면 무엇이 남을지 예상을 골라요.','네 가지 지형을 모두 촬영해요.','A보다 나중 시각을 B에 저장해요. 물 높이가 서로 달라야 비교할 수 있어요.','세 생물마다 그림에서 보이는 특징을 골라 도감에 기록해요.'];feedback(hints[n-1]);return;}save();sound('ding');navigate(`s${n}b`);return;
   }
   if(action==='heat'){startActivityHeating();return;}
   if(action==='experiment-view'){sound('click');if(value==='before')d.seenBefore=true;else d.seenAfter=true;d.view=value;save();render();return;}

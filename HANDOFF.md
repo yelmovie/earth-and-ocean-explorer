@@ -1,3 +1,14 @@
+# 2026-12-25 고도화 2: 2장 「조건 다르게 해 보기」
+
+운영: 배포는 조율 채팅이 맡는다. 지침 `_shared/cross-analysis-prompts/10.md` 2번.
+
+- 준비 화면에서 두 그릇의 물의 양이나 가열 세기가 달라도 예상만 고르면 가열하러 갈 수 있다(`state.js` `aReady`). 가열이 끝나면 남은 물질 대신 「바닷물이라서 그럴까, 물을 더 많이 넣어서 그럴까?」(다른 조건에 따라 말이 바뀜, `upgrade-lab.js` `labQuestion`)가 뜨고, 같게 맞출 것을 세 가지 가운데 고른다.
+- 다른 것을 고르면 다시 볼 곳만 말한다(`LAB_LOOK`). 맞게 고르면 「준비 화면에서 맞추기 →」가 뜨고, 같은 조건으로 한 번 더 가열해야 기록이 완성된다(`baseStageValid` n=2에 같은 조건 확인을 넣음). 처음부터 같게 맞춘 학생은 예전과 같다.
+- 저장: `drafts[2]`에 `fix`·`tried`를 더했다(값 `amount`·`heat`·`both`, 나머지는 ''). 2장 기록 카드에 「처음엔 ○○ 다르게 해 봤다가 같게 맞춰 다시 했어」 줄이 붙는다. 저장 키·옛 저장 형식은 그대로다.
+- 파일: `state.js`, `upgrade-lab.js`(`labDiff`·`labQuestion`·`LAB_DIFF`·`LAB_LOOK`), `screens.js`(2장 실험 옆 칸·기록 카드), `activity-flow.js`(안내 줄·완료 조건), `main.js`(`fix` 고르기·「다음」 안내), `upgrade-lab.css`(`.lab-fix`·`.lab-refit`), `docs/TEACHER-GUIDE.md` 2장 줄, 시험(`activity-flow`·`upgrade-lab`·`final-review-browser`).
+- 다르게 해 본 뒤 준비 화면에서는 조건을 같게 맞출 때까지 「관찰을 마쳤어요」가 나오지 않는다(`activityReady`). 낮은 화면(높이 620 이하)에서는 세 보기 가운데 앞의 둘을 나란히 두고 둘째 문장을 숨겨 아래 안내 줄에 덮이지 않게 했다.
+- 확인: `npm test` 194개(3번 작업 포함 트리), 빌드, `.tmp/up-20261225/lab2.mjs`(1280×800·1024×768·1180×820·915×412 터치, 같은 조건으로 끝내기·다른 조건으로 해 보고 맞춰 끝내기 둘 다, 28+28개 실패 0), `check:layout`(MODE=dev, 9개 크기를 세 번에 나눠 돌림, 2장 화면 실패 0·자동재생 통과).
+
 # 2026-12-25 고도화 1: 3장 비교 「특징 맞춰 찍기」
 
 운영: 배포는 조율 채팅이 맡는다. 지침 `_shared/cross-analysis-prompts/10.md` 1번.

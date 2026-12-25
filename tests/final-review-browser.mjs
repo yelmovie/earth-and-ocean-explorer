@@ -70,8 +70,9 @@ try{
  for(const first of ['prediction','conditions']){
   const s=earned(1);s.drafts[2]=freshState().drafts[2];await seed(s,'s2a');
   if(first==='prediction')await choose('prediction','same');
-  assert.equal(await page.locator('[data-action="next"]').isDisabled(),true);
-  await slider('sea',40);assert.equal(await page.locator('[data-action="next"]').isDisabled(),true);await slider('heatSea',1);
+  // 2026-12-25: 조건이 달라도 예상만 고르면 가열해 볼 수 있다(다르게 해 보기). 이 길은 처음부터 같게 맞춘다.
+  assert.equal(await page.locator('[data-action="next"]').isDisabled(),first!=='prediction');
+  await slider('sea',40);assert.equal(await page.locator('[data-action="next"]').isDisabled(),first!=='prediction');await slider('heatSea',1);
   if(first==='conditions'){assert.equal(await page.locator('[data-action="next"]').isDisabled(),true);await choose('prediction','different');}
   assert.match(await page.locator('[data-lab-status]').innerText(),/같은 시간 후 함께 종료/);await click('next');await page.locator('#app.route-s2b').waitFor();
   await click('heat');await page.waitForFunction(()=>document.querySelectorAll('.lab-station.lab-dry').length===2);

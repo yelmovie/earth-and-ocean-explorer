@@ -2,6 +2,7 @@ import { sites, terrains, creatures, chapters, finalCases, timeLabel, tideHeight
 import { aReady, recordTideObservation, tideIntervalDirection, areaCellsWrong } from './state.js';
 import { icon } from './icons.js';
 import { tideShotTarget, showTideTime } from './upgrade-tide.js';
+import { labDiff } from './upgrade-lab.js';
 
 const playable = new Set(['s1a', 's2a', 's2b', 's3a', 's4a', 's4b', 's5a']);
 // Playback belongs to this visit, never to the learner's saved answers.
@@ -23,12 +24,13 @@ export function activityReady(state) {
   const n=Number(match[1]),d=state.drafts[n];
   if(n===4&&!tideIntervalDirection(d.a,d.b))return false;
   if(match[2]==='a'){
+    if(n===2&&d.tried&&labDiff(d))return false;// 다르게 해 본 뒤에는 고른 조건을 같게 맞춰야 준비가 끝난다
     const candidate=n===2?{...state,drafts:{...state.drafts,2:{...d,prepared:true}}}:state;
     return aReady(candidate,n);
   }
   if(!aReady(state,n))return false;
   if(n===1)return (d.cells.length>0||d.conclusion==='global')&&Boolean(d.conclusion)&&(Boolean(d.areaReason)||state.completed.includes(1));
-  if(n===2)return d.heated&&d.seenBefore&&d.seenAfter&&Boolean(d.residue&&d.reason);
+  if(n===2)return !labDiff(d)&&d.heated&&d.seenBefore&&d.seenAfter&&Boolean(d.residue&&d.reason);
   if(n===3)return terrains.every(t=>d.pins[t.id]&&d.features[t.id])&&Boolean(d.compare);
   // 12-22에 생긴 물음(4장 드러난 갯벌, 5장 근거 한 가지)은 그 전에 완료한 장을 다시 볼 때는 비어 있어도 된다.
   const done=state.completed.includes(n);
@@ -58,13 +60,16 @@ export function stageGuide(state) {
     if(!d.conclusion)return ['② 칠한 칸과 남은 칸을 세어 보고, 어느 쪽이 더 넓은지 골라요.',choice('conclusion')];
     if(!d.areaReason)return ['③ 그렇게 말할 수 있는 근거를 골라요.',choice('areaReason')];
   }
-  if(route==='s2a') {
+  if(route==='s2a'&&d.tried) {
     if(d.fresh!==d.sea)return ['그릇 속 물을 위아래로 끌어 두 물의 양을 같게 맞춰요.',choice('sea')];
     if(d.heatFresh!==d.heatSea)return ['가열판 다이얼을 돌려 두 가열 세기도 같게 맞춰요.',choice('heatSea')];
+  }
+  if(route==='s2a') {
     if(!d.prediction)return ['가열하면 무엇이 남을지 예상해요.',choice('prediction')];
   }
   if(route==='s2b') {
     if(!d.heated)return ['가열판 다이얼을 돌려 두 그릇을 함께 가열해요.','[data-action="heat"]'];
+    if(labDiff(d))return d.fix!==labDiff(d)?['두 그릇에서 무엇이 달랐는지 견주고, 같게 맞출 것을 골라요.',choice('fix')]:['준비 화면으로 가서 고른 조건을 같게 맞춰요.','.lab-refit'];
     if(!d.seenBefore)return ['가열 전을 눌러 처음 모습을 확인해요.','[data-action="experiment-view"][data-value="before"]'];
     if(!d.seenAfter)return ['가열 후를 눌러 남은 흔적을 확인해요.','[data-action="experiment-view"][data-value="after"]'];
     if(!d.residue)return ['두 그릇의 바닥을 비교하고 관찰한 결과를 골라요.',choice('residue')];

@@ -532,6 +532,20 @@ document.addEventListener('click',e=>{
     }else if(id)speak(id);else voice.stop();
   });
 });
+// 손바닥이나 다른 손가락이 화면에 닿아 있으면 브라우저는 그다음 손가락(isPrimary=false)에 click을 만들지 않는다(12-26).
+// 그 손가락으로 단추를 톡 누르면(14px 안) 뗄 때 게임이 그 단추에 click을 보내고, 브라우저가 뒤늦게 보내는 click은 0.35초만 버린다.
+// 누르는 순간 스스로 처리하는 것(끌기·다이얼·해 끌기 등 pointerdown을 막거나 멈추는 것)과 마우스는 그대로 둔다.
+const palmTaps=new Map();let palmPressed=null;
+document.addEventListener('pointerdown',e=>{if(e.isPrimary===false&&e.pointerType!=='mouse'&&!e.defaultPrevented)palmTaps.set(e.pointerId,{x:e.clientX,y:e.clientY,el:e.target.closest?.('button,[data-action],summary,a[href],label,[role="button"]')});});
+document.addEventListener('pointercancel',e=>palmTaps.delete(e.pointerId));
+document.addEventListener('pointerup',e=>{
+  const tap=palmTaps.get(e.pointerId);palmTaps.delete(e.pointerId);
+  if(!tap?.el||e.defaultPrevented||!tap.el.isConnected||tap.el.disabled||Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>14)return;
+  const click=new MouseEvent('click',{bubbles:true,cancelable:true,view:window,detail:1,clientX:e.clientX,clientY:e.clientY});
+  palmPressed={el:tap.el,at:performance.now(),x:e.clientX,y:e.clientY,click};tap.el.dispatchEvent(click);
+});
+// 단추가 눌리고 화면이 다시 그려졌으면 늦게 온 click은 새 단추에 떨어지니, 그때는 같은 자리(20px 안)로 본다.
+document.addEventListener('click',e=>{const p=palmPressed;if(e.isTrusted&&p&&performance.now()-p.at<350&&(p.el.contains(e.target)||!p.el.isConnected&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<=20)){e.preventDefault();e.stopImmediatePropagation();}},true);
 // 도움말 말풍선이 카드·되돌리기 버튼을 덮어도 막히지 않게, 말풍선 글이나 다른 곳을 누르면 접는다.
 document.addEventListener('pointerdown',e=>{for(const hint of document.querySelectorAll('.moa-hint[open]'))if(!hint.querySelector('summary').contains(e.target)&&!e.target.closest?.('.moa-bubble button'))hint.open=false;},true);
 document.addEventListener('keydown',e=>{
@@ -553,7 +567,7 @@ document.addEventListener('click',async e=>{
   const button=e.target.closest('[data-action]');if(!button||button.disabled)return;const action=button.dataset.action,value=button.dataset.value;const match=/^s([1-5])/.exec(state.route),n=match?+match[1]:0,d=state.drafts[n];
   if(MASH_GUARDED.includes(action)&&mash.length>3&&mash.filter(tap=>tap.stray).length>1){feedback('천천히 하나씩 눌러요.');return;}
   // 두 번 두드림: 둘째 탭이 그 자리에 새로 온 다음 물음의 보기·예상을 고르지 않게 한다(손가락·마우스로 누른 것만. 키보드와 자동 시범은 그대로).
-  if(e.isTrusted&&e.detail&&['choose','predict'].includes(action)){const again=sameSpotAgain(lastPick,now,e.clientX,e.clientY);Object.assign(lastPick,{t:now,x:e.clientX,y:e.clientY});if(again)return;}
+  if((e.isTrusted||e===palmPressed?.click)&&e.detail&&['choose','predict'].includes(action)){const again=sameSpotAgain(lastPick,now,e.clientX,e.clientY);Object.assign(lastPick,{t:now,x:e.clientX,y:e.clientY});if(again)return;}
   if(['challenge-pick','challenge-task','case','tide-save','marker','link-stage','flat-look'].includes(action))sound(action==='tide-save'?'camera':action==='challenge-pick'?'pickup':'click');
   if(action==='go'||action==='home'){tone();const story=action==='go'?storyBefore(button,value):null;if(story&&playStory(story,{onDone:()=>navigate(value)}))return;navigate(action==='home'?'home':value);return;}
   if(action==='story-video'){const back=button.closest('.settings-panel')?'[data-action="settings"]':`[data-action="story-video"][data-value="${value}"]`;closeSettings();playStory(value,{closeLabel:'닫기',focus:back});return;}

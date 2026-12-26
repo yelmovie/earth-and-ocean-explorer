@@ -127,7 +127,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   let width=960,height=540,scale=1,zoom=1,view={x:480,y:270},camera={x:0,y:0},lastView=null,guideOpen=false;
   // Dragging frees the camera; walking again hands it back to Buri.
   const touches=new Map(),controls='.hub-tide,.hub-tide-lab,.hub-next-stack,.hub-art-status,.hub-companion,.hub-resident,.map-shell-card';
-  let hand=false,free=null,beforeOverview=null,grab=null,pinch=null,glide=null,dragged=false,overview=false,wasMoving=false,guide=[],guideAt=0;
+  let hand=false,autoHand=false,free=null,beforeOverview=null,grab=null,pinch=null,glide=null,dragged=false,overview=false,wasMoving=false,guide=[],guideAt=0;
   const handButton=document.querySelector('[data-hub-hand]'),overviewButton=document.querySelector('[data-hub-overview]');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Transparent facility illustrations can replace the procedural fallback
@@ -164,7 +164,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   const encounters=mountMapEncounters({requiredFoes:5,host:wrap,controls:wrap.querySelector('.hub-next-stack')??wrap,clearStage:()=>newlyCompleted.at(-1),stages:s.settings.unlockAll?[]:mapVillainStages.filter(stage=>s.completed.includes(Number(stage.id))),idleText:s.settings.unlockAll?'교사 미리보기에서는 악당 부표가 나오지 않아요.':undefined,
     // encounterSave(before,patch) lets main.js award the achievement card for a villain's third hit.
     progress:s.mapHits,onSave:patch=>{const before=s.mapHits;s.mapHits={...s.mapHits,...patch};onPosition?.();encounterSave?.(before,patch);},
-    art:{left:import.meta.env.BASE_URL+'assets/map-encounter/map-villain-poses-left.webp',frames:6,nativeFacing:1},palette:'#44cfea',reach:82,contact:23,
+    art:{left:import.meta.env.BASE_URL+'assets/map-encounter/map-villain-poses-left.webp',frames:6,nativeFacing:1},palette:'#44cfea',reach:82,contact:23,onPress:()=>forgetPalm(),
     blocked:()=>stopped||entered||overview||hand||target!==null||guideOpen||paused(),reduced:()=>reduced,tone:encounterTone,say:encounterSay,finaleHold:encounterHold});
   // 길 위의 조개껍데기(보너스): 걸어서 가까이 가면 줍는다. 주운 목록만 저장한다.
   // 장소로 가는 길(「다음 장소」·건물 누르기)에는 줍지 않는다: 도착하면 화면이 바뀌어 조개 카드를 읽을 수 없다.
@@ -196,7 +196,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   function enter(i){if(entered)return;cancelTravel();if(!enabled(i)){message(`이곳은 아직 준비 중이에요. 먼저 ${chapters[i-1]?.title??chapters[0].title}의 조사를 마쳐 주세요.`,true);return;}entered=true;s.mapPosition={x:hubDoors[i].x,y:hubDoors[i].y+21};clearInput();onArrive(i+1);}
   function size(){const box=wrap.getBoundingClientRect();width=box.width;height=box.height;const dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.width=`${width}px`;canvas.style.height=`${height}px`;zoom=clampHubZoom(zoom,width);scale=viewScale();lastView=null;}
   function viewScale(){return overview?Math.min(width/hubMap.width,height/hubMap.height):hubCoverScale(width,height)*hubViewZoom(width)*zoom;}
-  function setHand(on){if(on&&overview)setOverview(false,false);hand=on;free=on?{...view}:null;glide=null;if(!on)zoom=1;handButton?.setAttribute('aria-pressed',String(hand));}
+  function setHand(on){if(on&&overview)setOverview(false,false);hand=on;autoHand=false;free=on?{...view}:null;glide=null;if(!on)zoom=1;handButton?.setAttribute('aria-pressed',String(hand));}
   function setOverview(on,restore=true){
     if(on===overview)return;
     if(on)beforeOverview={zoom,hand,center:{...(free??view)}};
@@ -212,6 +212,9 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     overviewButton?.setAttribute('aria-pressed',String(on));overviewButton?.setAttribute('aria-label',label);if(overviewButton)overviewButton.title=label;
     wrap.classList.toggle('is-overview',on);
   }
+  // 「공격」을 누를 때 지도를 끌던 손가락은 손바닥으로 본다: 그 끌기를 멈추고, 한 손가락 끌기가 켠 손 모드도 끈다(손 모드에서는 악당을 칠 수 없다, 12-26).
+  // 손바닥이 먼저 떨어졌어도 그 손 모드는 끈다. 손 단추나 두 손가락 확대로 켠 손 모드는 그대로 둔다.
+  function forgetPalm(){if(grab&&(autoHand||!hand)){grab=null;wrap.classList.remove('grabbing');}if(hand&&autoHand)setHand(false);}
   function cancelGesture(){if(touches.size){touches.clear();grab=null;pinch=null;wrap.classList.remove('grabbing');}}
   function resumeFollow(){cancelGesture();if(overview)setOverview(false,false);if(hand)setHand(false);}
   // A quick tap can start and end between frames, so it still takes one visible step.
@@ -351,7 +354,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
   const fingers=()=>{const [a,b]=touches.values();return{mid:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},gap:Math.hypot(a.x-b.x,a.y-b.y)||1};};
   // The pointer may already be gone by the time a gesture claims it.
   const capture=id=>{try{canvas.setPointerCapture(id);}catch{}};
-  function freeZoom(){if(overview){setOverview(false,false);zoom=clampHubZoom(0,width);}if(!hand){hand=true;free={...view};handButton?.setAttribute('aria-pressed','true');}glide=null;cancelTravel();}
+  function freeZoom(){if(overview){setOverview(false,false);zoom=clampHubZoom(0,width);}if(!hand){hand=true;free={...view};handButton?.setAttribute('aria-pressed','true');}autoHand=false;glide=null;cancelTravel();}
   function zoomTo(ratio,world,screen){zoom=clampHubZoom(ratio,width);scale=viewScale();free=anchorHubView(world,screen,scale,width,height);}
   // Gestures listen on the wrap so one can start on a building name as well as on the map.
   listen(wrap,'pointerdown',e=>{
@@ -363,7 +366,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     if(!touches.has(e.pointerId))return;touches.set(e.pointerId,local(e));
     if(pinch){const {mid,gap}=fingers();zoomTo(pinch.ratio*gap/pinch.gap,pinch.world,mid);return;}
     if(grab?.id!==e.pointerId)return;const dx=e.clientX-grab.x,dy=e.clientY-grab.y;if(!dragged&&Math.hypot(dx,dy)<8)return;
-    if(!dragged){dragged=true;capture(e.pointerId);wrap.classList.add('grabbing');cancelTravel();setHand(true);}
+    if(!dragged){dragged=true;capture(e.pointerId);wrap.classList.add('grabbing');cancelTravel();const auto=autoHand||!hand;setHand(true);autoHand=auto;}
     const next=clampHubView({x:grab.view.x-dx/scale,y:grab.view.y-dy/scale},scale,width,height),elapsed=e.timeStamp-grab.at;
     if(elapsed>0)grab.velocity={x:grab.velocity.x*.3+(next.x-free.x)/elapsed*.7,y:grab.velocity.y*.3+(next.y-free.y)/elapsed*.7};grab.at=e.timeStamp;free=next;
   });

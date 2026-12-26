@@ -76,12 +76,19 @@ export function setWipe(app, value) {
 // 그림 위에 투명하게 덮인 range가 조작면이다. 누른 자리로 바로 값이 가도록 기본 끌기를 막고 손가락 위치로 값을 정한다
 // (iPad 사파리는 막대의 손잡이가 아닌 곳을 눌러도 값이 바뀌지 않는다). 키보드 조작은 range 그대로다.
 // 처음 잡은 손가락 하나만 따라간다. 끄는 동안 다른 손가락이나 손바닥이 그림에 닿아도 값이 그쪽으로 튀지 않는다(12-26).
+// 다만 잡은 쪽이 0.25초 넘게 가만히 있는데(먼저 닿아 쉬는 손바닥) 다른 손가락이 닿은 자리에서 40px 넘게 끌면 그 손가락이 이어받는다.
 function scrub(on, input, valueAt) {
-  let active = null;
+  let active = null; const down = new Map(); // 닿은 손가락마다 마지막으로 8px 넘게 움직인 자리와 때
   const set = e => { const value = String(valueAt(e)); if (value === input.value) return; input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); };
-  on(input, 'pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); if (active !== null) return; active = e.pointerId; input.setPointerCapture?.(e.pointerId); set(e); });
-  on(input, 'pointermove', e => { if (active === e.pointerId) set(e); });
-  const end = e => { if (active !== e.pointerId) return; active = null; input.dispatchEvent(new Event('change', { bubbles: true })); };
+  // 이어받을 때는 잡기를 다시 걸지 않는다: 손가락은 이미 이 그림에 잡혀 있고, 다시 걸면 크롬이 잡기를 놓았다 잡아 끌기가 끝나 버린다.
+  const take = e => { active = e.pointerId; set(e); };
+  on(input, 'pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); down.set(e.pointerId, { x: e.clientX, x0: e.clientX, at: e.timeStamp }); if (active === null) { input.setPointerCapture?.(e.pointerId); take(e); } });
+  on(input, 'pointermove', e => {
+    const p = down.get(e.pointerId); if (!p) return;
+    if (Math.abs(e.clientX - p.x) > 8) { p.x = e.clientX; p.at = e.timeStamp; if (active !== null && active !== e.pointerId && Math.abs(e.clientX - p.x0) > 40 && e.timeStamp - down.get(active)?.at >= 250) take(e); }
+    if (active === e.pointerId) set(e);
+  });
+  const end = e => { down.delete(e.pointerId); if (active !== e.pointerId) return; active = null; input.dispatchEvent(new Event('change', { bubbles: true })); };
   on(input, 'pointerup', end); on(input, 'pointercancel', end); on(input, 'lostpointercapture', end);
   on(input, 'mousedown', e => e.preventDefault()); on(input, 'touchstart', e => e.preventDefault(), { passive: false });
 }

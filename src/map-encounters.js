@@ -72,7 +72,7 @@ export function normalizeMapHits(value,ids) {
  */
 export function mountMapEncounters({
   host,controls=host,stages,progress={},onSave=()=>{},blocked=()=>false,reduced=()=>false,
-  clearStage=()=>null,requiredFoes=0,art,tone=()=>{},say=()=>{},finaleHold=()=>false,palette='#a855f7',reach=90,contact=22,
+  clearStage=()=>null,requiredFoes=0,art,tone=()=>{},say=()=>{},finaleHold=()=>false,palette='#a855f7',reach=90,contact=22,onPress=()=>{},
   idleText='장소 탐사를 마치면 그곳에 악당 부표가 나타나요.',
 }) {
   const handles=new AbortController(),{signal}=handles;
@@ -159,7 +159,7 @@ export function mountMapEncounters({
   // 그래서 손가락은 뗄 때 직접 때리고(단추 밖 14px까지), 뒤따르는 click은 0.35초만 버린다(12-26). 마우스·키보드는 click 그대로.
   let pressedAt=-Infinity;
   attack.addEventListener('click',()=>{if(performance.now()-pressedAt>=350)hit();},{signal});
-  attack.addEventListener('pointerdown',event=>event.stopPropagation(),{signal});
+  attack.addEventListener('pointerdown',event=>{event.stopPropagation();onPress();},{signal});
   attack.addEventListener('pointerup',event=>{
     if(event.pointerType==='mouse')return;
     const r=attack.getBoundingClientRect();if(Math.max(r.left-event.clientX,event.clientX-r.right,r.top-event.clientY,event.clientY-r.bottom)>14)return;

@@ -147,3 +147,16 @@ test('a second finger or palm on the tide picture does not move the time the fir
  fire('pointerup',1,373);assert.deepEqual(sent.filter(t=>t==='change'),['change']);
  fire('pointerdown',2,40);assert.equal(input.value,'0','after the drag any finger can grab the sun again');
 });
+
+test('a finger can drag the time while a palm rests on the tide picture first',()=>{
+ const listeners={},sent=[];
+ const input={value:'0',setPointerCapture(){},addEventListener(type,fn){(listeners[type]??=[]).push(fn);},dispatchEvent(e){sent.push(e.type);}};
+ const scene={getBoundingClientRect:()=>({left:0,width:480,height:270})};
+ const app={querySelector:css=>css==='.tide-live [data-field="time"]'?input:css==='.tide-live .tide-scene'?scene:null};
+ mountTide(app,(target,type,fn)=>target.addEventListener(type,fn));
+ const fire=(type,pointerId,clientX,timeStamp)=>{for(const fn of listeners[type]??[])fn({type,pointerId,clientX,timeStamp,button:0,preventDefault(){}});};
+ fire('pointerdown',1,40,0);fire('pointermove',1,44,50);assert.equal(input.value,'0');
+ fire('pointerdown',2,100,400);fire('pointermove',2,240,420);assert.equal(input.value,'3','the dragging finger takes over from the resting palm');
+ fire('pointermove',1,60,450);assert.equal(input.value,'3','the palm that slides afterwards does not take it back at once');
+ fire('pointerup',2,240,500);assert.deepEqual(sent.filter(t=>t==='change'),['change']);
+});

@@ -530,7 +530,7 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
     if (event.pointerType === 'mouse') return;
     const b = event.target.closest('[data-tw-action]'), r = b?.getBoundingClientRect(); if (!b || b.disabled) return;
     if (Math.max(r.left - event.clientX, event.clientX - r.right, r.top - event.clientY, event.clientY - r.bottom) > 14) return;
-    pressedAt = performance.now(); act(event);
+    pressedAt = performance.now(); event.preventDefault(); act(event);
   });
   on(dialog, 'click', event => { if (performance.now() - pressedAt >= 350) act(event); });
   function act(event) {

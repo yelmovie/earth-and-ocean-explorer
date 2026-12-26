@@ -175,9 +175,9 @@ test('base-stage, feature and link mistakes get three different steps of help', 
     assert.equal(new Set(lines).size, 3, `stage ${n} help changes each time`);
     assert.equal(stageMistake(s, n, 9), lines[2], 'later misses keep the last step');
   }
-  assert.match(stageMistake(s, 2, 1), /가열 후 보기/);
+  assert.match(stageMistake(s, 2, 1), /「가열 전 보기」부터 차례로 눌러 두 그릇의 바닥/);
   s.drafts[2].residue = 'sea';
-  assert.match(stageMistake(s, 2, 1), /가열 전 보기/, 'help follows the question that is still wrong');
+  assert.match(stageMistake(s, 2, 1), /「가열 전 보기」로 돌아가/, 'help follows the question that is still wrong');
   assert.match(stageMistake(s, 4, 3), /A 06:00보다 B 12:00에 바위가 더 많이 잠겼어요/);
   s.drafts[4].direction = 'up';
   assert.doesNotMatch(stageMistake(s, 4, 3), /밀물|썰물/, 'the concept name is left for the learner');

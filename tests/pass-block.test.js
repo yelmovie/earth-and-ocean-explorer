@@ -31,13 +31,15 @@ test('chapter 5 observation: a wrong feature locks the choices until the lens is
 test('chapter 2 comparison: a wrong answer locks until both before and after views are pressed', () => {
   const s = freshState();
   Object.assign(s.drafts[2], { fresh: 40, sea: 40, heatFresh: 1, heatSea: 1, prediction: 'same', prepared: true, heated: true, seenBefore: true, seenAfter: true, residue: 'same', reason: 'created' });
-  const open = learning(s, 2, 'b'), locked = learning(s, 2, 'b', { labLock: [] }), half = learning(s, 2, 'b', { labLock: ['after'] });
+  const open = learning(s, 2, 'b'), locked = learning(s, 2, 'b', { labLock: [] });
   assert.equal(off(open, 'data-action="choose"'), 0);
   assert.equal(off(locked, 'data-action="choose"'), 4);
-  // 남은 물질을 틀리면 틀림 글이 먼저 말하는 「가열 후 보기」부터 빛나고, 안내 줄도 그 단추를 말한다.
-  assert.match(locked, /data-hint="「가열 후 보기」를 눌러[^"]*" class="[^"]*look-again" data-action="experiment-view" data-value="after"/);
-  assert.match(half, /data-hint="「가열 전 보기」를 눌러[^"]*" class="[^"]*look-again" data-action="experiment-view" data-value="before"/);
-  assert.doesNotMatch(half, /look-again" data-action="experiment-view" data-value="after"/);
+  // 늘 「가열 전 보기」부터 빛나고, 그다음 「가열 후 보기」(마지막에 본 그림이 바닥에 남은 것). 안내 줄도 그 단추를 말한다.
+  assert.match(locked, /data-hint="「가열 전 보기」를 눌러[^"]*" class="[^"]*look-again" data-action="experiment-view" data-value="before"/);
+  assert.doesNotMatch(locked, /look-again" data-action="experiment-view" data-value="after"/);
+  const after = learning(s, 2, 'b', { labLock: ['before'] });
+  assert.match(after, /data-hint="「가열 후 보기」를 눌러[^"]*" class="[^"]*look-again" data-action="experiment-view" data-value="after"/);
+  assert.doesNotMatch(after, /look-again" data-action="experiment-view" data-value="before"/);
   // 남은 물질은 맞고 까닭만 틀리면 「가열 전 보기」부터.
   s.drafts[2].residue = 'sea';
   assert.match(learning(s, 2, 'b', { labLock: [] }), /class="[^"]*look-again" data-action="experiment-view" data-value="before"/);

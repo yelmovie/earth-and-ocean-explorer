@@ -30,6 +30,8 @@ let replay=null;
 const replayOn=(s,n,step)=>replay?.n===n&&replay.step===step&&s.route==='s'+n+step;
 const rec=(s,n,step)=>replayOn(s,n,step)?replay.r:s.research[n];
 const ready=(s,n,step)=>replayOn(s,n,step)?pageReady({research:{[n]:replay.r}},n,step):pageReady(s,n,step);
+// 기록이 다른 아이 것으로 바뀌면(기록 지우기, 교사 미리보기 켜고 끄기) 이번 방문 동안 들고 있던 잠김·틀린 표시·가린 보기·힌트 단계·고른 것·다시 도전 판을 함께 비운다(12-26).
+export function forgetTries(){for(const kept of [selected,errors,fails,ruledOut,locked,looks,tideLines,heats,layout])kept.clear();shake=null;replay=null;Object.assign(walk,{flat:false,again:false,plan:'',fails:0});}
 const keyOf=(s,n,step,task)=>n+'-'+task.id+(replayOn(s,n,step)?'#'+replay.round:'');
 export const taskIndex=(s,n,step)=>rec(s,n,step)[step]??0;
 // 틀린 기록: 다시 도전 판은 그 판에만 센다.

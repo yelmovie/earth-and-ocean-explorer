@@ -48,7 +48,7 @@ import { createVoice, hasVoice } from './voice.js';
 import { VOICE_TEXT } from './voice-ids.js';
 let copy;
 const loadSettings = async () => copy ??= (await import('./settingsContent.js')).settingsContent;
-import { handleChallenge, mountChallenges, judgeWalk, walkPlanLabel } from './challenges.js';
+import { handleChallenge, mountChallenges, judgeWalk, walkPlanLabel, forgetTries } from './challenges.js';
 import { teacherSummary } from './achievement.js';
 import './achievement.css';
 import { tideShot, tideShotAt, tideMiss, tideLook } from './upgrade-tide.js';
@@ -405,7 +405,7 @@ async function openWelcomeGuide(){
     closeGuideScene?.();closeGuideScene=openNpcScene({...welcomeGuide(),trigger:document.querySelector('[data-action="settings"]')});
   }catch{feedback('대화를 불러오지 못했어요. 다시 눌러 주세요.');}
 }
-function resetProgress(){const sounds={muted:state.settings.muted,volume:state.settings.volume,sfxVolume:state.settings.sfxVolume,bgmEnabled:state.settings.bgmEnabled,sfxEnabled:state.settings.sfxEnabled,voiceEnabled:state.settings.voiceEnabled};state=freshState();Object.assign(state.settings,sounds);warning='';if(studentState)state.settings.unlockAll=true;save({reset:true});audioPlayer.sync();}
+function resetProgress(){const sounds={muted:state.settings.muted,volume:state.settings.volume,sfxVolume:state.settings.sfxVolume,bgmEnabled:state.settings.bgmEnabled,sfxEnabled:state.settings.sfxEnabled,voiceEnabled:state.settings.voiceEnabled};local={};forgetTries();state=freshState();Object.assign(state.settings,sounds);warning='';if(studentState)state.settings.unlockAll=true;save({reset:true});audioPlayer.sync();}
 // 첫 화면 「새로 시작」: 기록이 있을 때만 확인창을 띄우고, 지우면 처음 시작 흐름(인트로 영상 → 지도)을 그대로 탄다.
 function confirmRestart(){
   if(document.querySelector('dialog[open]'))return;
@@ -561,7 +561,7 @@ document.addEventListener('click',async e=>{
   if(action==='sound'){const enable=allSoundOff();if(!enable)voice.stop();state.settings.muted=!enable;state.settings.bgmEnabled=enable;state.settings.sfxEnabled=enable;state.settings.voiceEnabled=enable;save();audioPlayer.sync();render();if(enable)tone();return;}
   if(action==='settings'){await openOptional(loadSettings,settings,()=>button.isConnected);return;}
   if(action==='toggle-setting'){if(!['bgmEnabled','sfxEnabled','voiceEnabled'].includes(value))return;state.settings[value]=state.settings[value]===false;if(value==='voiceEnabled'&&state.settings.voiceEnabled===false)voice.stop();state.settings.muted=false;save();syncSettingControls();return;}
-  if(action==='toggle-unlock'){if(studentState){state=studentState;studentState=null;}else{studentState=state;state=previewState(studentState);}save();button.setAttribute('aria-pressed',String(state.settings.unlockAll));button.innerHTML=`${icon(state.settings.unlockAll?'unlock':'lock')}<span>${esc(state.settings.unlockAll?copy.unlocked:copy.unlock)}</span>`;if(!canAccess(state,state.route)){state.route='hub';state.resume='hub';save();window.history.replaceState({route:'hub'},'','#hub');}window.history.replaceState({route:state.route},'','#'+state.route);audioPlayer.sync();return;}
+  if(action==='toggle-unlock'){local={};forgetTries();if(studentState){state=studentState;studentState=null;}else{studentState=state;state=previewState(studentState);}save();button.setAttribute('aria-pressed',String(state.settings.unlockAll));button.innerHTML=`${icon(state.settings.unlockAll?'unlock':'lock')}<span>${esc(state.settings.unlockAll?copy.unlocked:copy.unlock)}</span>`;if(!canAccess(state,state.route)){state.route='hub';state.resume='hub';save();window.history.replaceState({route:'hub'},'','#hub');}window.history.replaceState({route:state.route},'','#'+state.route);audioPlayer.sync();return;}
   if(action==='view-record'){sound('page');const dialog=document.createElement('dialog');dialog.className='settings-modal record-modal';dialog.setAttribute('aria-label',chapters[+value-1].evidence);dialog.innerHTML=`<div class="modal-head"><h2>${chapters[+value-1].evidence}</h2><button data-action="close-record" class="icon-button" aria-label="기록 닫기">${icon('close')}</button></div><div class="settings-body">${recordDetail(state,+value)}</div>`;document.body.append(dialog);dialog.showModal();dialog.querySelector('button').setAttribute('aria-label','기록 닫기');dialog.addEventListener('close',()=>{dialog.remove();button.focus();});return;}
   if(action==='close-record'){document.querySelector('.record-modal')?.close();return;}
   if(action==='close-settings'){closeSettings();return;}

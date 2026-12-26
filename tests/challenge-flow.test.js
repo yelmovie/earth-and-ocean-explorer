@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { challenges, correctResponse, pageReady, PAGE_SIZE, CHAPTER_TASKS } from '../src/challenge-data.js';
-import { handleChallenge, challengeScreen } from '../src/challenges.js';
+import { handleChallenge, challengeScreen, forgetTries } from '../src/challenges.js';
 import { freshState, normalize } from '../src/state.js';
 
 function session(){
@@ -357,4 +357,14 @@ test('hands-on checks: mostly-on-land frame, fixed solved frame, kept heat, seco
  assert.equal((done.match(/<p class="lab-model-heat">세게<\/p>/g)??[]).length,2,'both strong stays strong');
  assert.equal((done.match(/<b>가열 후<\/b>/g)??[]).length,2);
  assert.equal((done.match(/class="lab-model-salt"/g)??[]).length,1);
+});
+
+test('after a reset the next learner sees no lock, wrong mark or hint left from the last one',()=>{
+ const run=session(),task=challenges[1][0];run.visit(1,0);
+ run.send('challenge-look');// 앞선 시험이 남긴 잠금을 연다
+ for(const id of task.options.map(o=>o.id).filter(id=>!task.answer.includes(id)))run.send('challenge-answer',id);
+ assert.match(challengeScreen(run.state,1,'c'),/is-locked/,'a wrong pick locks the options until the picture is looked at again');
+ forgetTries();
+ const next=session();next.visit(1,0);
+ assert.doesNotMatch(challengeScreen(next.state,1,'c'),/is-locked|is-miss|option-recheck|challenge-look|aria-pressed="true"/);
 });

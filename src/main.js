@@ -535,12 +535,13 @@ document.addEventListener('click',e=>{
 // 손바닥이나 다른 손가락이 화면에 닿아 있으면 브라우저는 그다음 손가락(isPrimary=false)에 click을 만들지 않는다(12-26).
 // 그 손가락으로 단추를 톡 누르면(14px 안) 뗄 때 게임이 그 단추에 click을 보내고, 브라우저가 뒤늦게 보내는 click은 0.35초만 버린다.
 // 누르는 순간 스스로 처리하는 것(끌기·다이얼·해 끌기 등 pointerdown을 막거나 멈추는 것)과 마우스는 그대로 둔다.
+// 0.7초 넘게 닿아 있던 것은 톡 누른 게 아니라 단추 위에 놓인 손바닥이라 보내지 않는다(12·15번과 같은 기준).
 const palmTaps=new Map();let palmPressed=null;
-document.addEventListener('pointerdown',e=>{if(e.isPrimary===false&&e.pointerType!=='mouse'&&!e.defaultPrevented)palmTaps.set(e.pointerId,{x:e.clientX,y:e.clientY,el:e.target.closest?.('button,[data-action],summary,a[href],label,[role="button"]')});});
+document.addEventListener('pointerdown',e=>{if(e.isPrimary===false&&e.pointerType!=='mouse'&&!e.defaultPrevented)palmTaps.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp,el:e.target.closest?.('button,[data-action],summary,a[href],label,[role="button"]')});});
 document.addEventListener('pointercancel',e=>palmTaps.delete(e.pointerId));
 document.addEventListener('pointerup',e=>{
   const tap=palmTaps.get(e.pointerId);palmTaps.delete(e.pointerId);
-  if(!tap?.el||e.defaultPrevented||!tap.el.isConnected||tap.el.disabled||Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>14)return;
+  if(!tap?.el||e.defaultPrevented||!tap.el.isConnected||tap.el.disabled||e.timeStamp-tap.t>700||Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>14)return;
   const click=new MouseEvent('click',{bubbles:true,cancelable:true,view:window,detail:1,clientX:e.clientX,clientY:e.clientY});
   palmPressed={el:tap.el,at:performance.now(),x:e.clientX,y:e.clientY,click};tap.el.dispatchEvent(click);
 });

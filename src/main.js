@@ -593,7 +593,7 @@ document.addEventListener('click',async e=>{
     updateField(field,value);
     // 2장 다르게 끓인 뒤: 맞출 것을 바르게 고르면 기록에 남기고 준비 화면으로 보낸다. 틀리면 견줄 곳만 말한다.
     if(state.route==='s2b'&&field==='fix'){const k=labDiff(d);if(value===k){d.tried=k;save();}feedback(value===k?'좋아요. 준비 화면에서 고른 조건을 같게 맞추고 다시 가열해요.':LAB_LOOK[k],value===k);tone();return;}
-    if(miss){local.lockHelp=stageMistake(state,3,miss);feedback('「다시 확인」 사진을 눌러 다시 봐요.');coastNudge(app,`[data-field="${field}"][data-value="${value}"],.photo-card.is-focus .photo-image`,'is-wrong');}
+    if(miss){local.lockHelp=stageMistake(state,3,miss);feedback('빛나는 사진을 눌러 다시 봐요.');coastNudge(app,`[data-field="${field}"][data-value="${value}"],.photo-card.is-focus .photo-image`,'is-wrong');}
     else if(coast){tone(660);coastNudge(app,`.feature-chip[data-field="${field}"]`,'is-pop');}
     else tone();
     return;
@@ -619,7 +619,7 @@ document.addEventListener('click',async e=>{
     if(!aReady(state,n)){const hints=['세 곳 이상에서 육지와 바다를 모두 관찰하고, 대기도 관찰해요.','가열하면 무엇이 남을지 예상을 골라요.','네 가지 지형을 모두 촬영해요.','A보다 나중 시각을 B에 저장해요. 물 높이가 서로 달라야 비교할 수 있어요.','세 생물마다 그림에서 보이는 특징을 골라 도감에 기록해요.'];feedback(hints[n-1]);return;}save();sound('ding');navigate(`s${n}b`);return;
   }
   if(action==='heat'){startActivityHeating();return;}
-  if(action==='experiment-view'){sound('click');if(value==='before')d.seenBefore=true;else d.seenAfter=true;d.view=value;if(local.labLock&&!local.labLock.includes(value)){local.labLock=[...local.labLock,value];if(local.labLock.length>=2){local.labLock=null;if(d.residue!=='sea')d.residue='';if(d.reason!=='dissolved')d.reason='';const k=labDiff(d);if(k&&d.fix!==k)d.fix='';}}save();render();return;}
+  if(action==='experiment-view'){sound('click');if(value==='before')d.seenBefore=true;else d.seenAfter=true;d.view=value;if(local.labLock&&!local.labLock.includes(value)){local.labLock=[...local.labLock,value];if(local.labLock.length>=2){local.labLock=null;if(d.residue!=='sea'){d.residue='';if(d.heated)d.view='after';}if(d.reason!=='dissolved')d.reason='';const k=labDiff(d);if(k&&d.fix!==k)d.fix='';}}save();render();return;}
   if(action==='target'){const terrain=terrains.find(t=>t.id===value);if(!terrain)return;d.target=value;const fresh=!d.photos.includes(value);if(fresh)d.photos.push(value);save();render();if(fresh){feedback(d.photos.length===4?stageGuide(state)[0]:`${terrain.name} 촬영 완료 · ${d.photos.length} / 4`,true);sound('camera');playShutter(app,value);}else coastNudge(app,`.photo-slots [data-photo="${value}"]`,'is-bumped');return;}
   // 3장 비교 특징 맞춰 찍기(2026-12-25): 틀이 특징에 맞으면 그 자리가 핀으로 저장되고, 어긋나면 막지 않고 다시 볼 곳만 말한다.
   if(action==='coast-look'){if(local.coastLock!==value)return;local.coastLock=null;sound('click');render();if(local.lockHelp)feedback(local.lockHelp);coastNudge(app,`[data-photo-of="${value}"]`,'is-look');app.querySelector('.coast-feature-panel .choice:not([disabled])')?.focus({preventScroll:true});return;}

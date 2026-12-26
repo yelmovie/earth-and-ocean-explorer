@@ -104,7 +104,7 @@ function explorer(c,image,x,y,t,walking,facing,reduced,height,outlined=false,fra
   else c.drawImage(image,-width/2,-height+3,width,height);
   c.restore();
 }
-export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSay,encounterSave,encounterHold,footstep,footstepStop,cue}={}){
+export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSay,encounterTalking,encounterSave,encounterHold,footstep,footstepStop,cue}={}){
   if(!background.src)background.src=`${import.meta.env?.BASE_URL??'/'}assets/expedition-map.webp`;
   const c=canvas.getContext('2d'),wrap=canvas.closest('.map-wrap'),input=createHubInput(),pads=new Set(),padPointers=new Map(),listeners=[];
   let pos=canStandInHub(s.mapPosition)?{...s.mapPosition}:{...hubMap.spawn};
@@ -165,7 +165,7 @@ export function mountHub(canvas,s,onArrive,onPosition,{encounterTone,encounterSa
     // encounterSave(before,patch) lets main.js award the achievement card for a villain's third hit.
     progress:s.mapHits,onSave:patch=>{const before=s.mapHits;s.mapHits={...s.mapHits,...patch};onPosition?.();encounterSave?.(before,patch);},
     art:{left:import.meta.env.BASE_URL+'assets/map-encounter/map-villain-poses-left.webp',frames:6,nativeFacing:1},palette:'#44cfea',reach:82,contact:23,onPress:()=>forgetPalm(),
-    blocked:()=>stopped||entered||overview||hand||target!==null||guideOpen||paused(),reduced:()=>reduced,tone:encounterTone,say:encounterSay,finaleHold:encounterHold});
+    blocked:()=>stopped||entered||overview||hand||target!==null||guideOpen||paused(),reduced:()=>reduced,tone:encounterTone,say:encounterSay,talking:encounterTalking,finaleHold:encounterHold});
   // 길 위의 조개껍데기(보너스): 걸어서 가까이 가면 줍는다. 주운 목록만 저장한다.
   // 장소로 가는 길(「다음 장소」·건물 누르기)에는 줍지 않는다: 도착하면 화면이 바뀌어 조개 카드를 읽을 수 없다.
   const shells=mountMapShells({host:wrap,collected:s.shells,done:n=>s.settings.unlockAll||s.completed.includes(n),onPick:id=>{s.shells=[...(s.shells??[]),id];onPosition?.();},tone:cue,blocked:()=>stopped||entered||target!==null});

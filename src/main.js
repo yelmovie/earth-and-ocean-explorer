@@ -95,7 +95,8 @@ const speakText=text=>{if(!text){voice.stop();return;}const ids=voiceIdsOf(text)
 // 악당 대사 중에 온 안내 대사는 악당 대사 뒤로 미룬다(최대 2초).
 const villainLine=id=>/^villain-/.test(id||'');
 function afterVoice(busy,run){const route=state.route,until=performance.now()+2000;const tick=()=>{if(state.route!==route)return;if(busy()&&performance.now()<until){setTimeout(tick,100);return;}run();};tick();}
-const villainSay=text=>{const ids=voiceIdsOf(text);if(!ids.length)return;const other=()=>!!voice.playing&&!villainLine(voice.playing);afterVoice(other,()=>{if(!other())speak(ids);});};
+const otherTalking=()=>!!voice.playing&&!villainLine(voice.playing);
+const villainSay=text=>{const ids=voiceIdsOf(text);if(!ids.length)return;afterVoice(otherTalking,()=>{if(!otherTalking())speak(ids);});};
 function speak(ids,{replayHost}={}){const list=[].concat(ids).filter(hasVoice);if(!list.length)return false;if(villainLine(voice.playing)&&!list.some(villainLine)){afterVoice(()=>villainLine(voice.playing),()=>speak(list,{replayHost}));return true;}lastVoice=list;document.querySelector('[data-action="voice-replay"]')?.removeAttribute('hidden');if(replayHost&&!replayHost.querySelector('[data-action="voice-replay"]')){const b=document.createElement('button');b.type='button';b.className='secondary voice-replay';b.dataset.action='voice-replay';b.innerHTML=`${icon('sound')}<span>다시 듣기</span>`;replayHost.prepend(b);}return voice.play(list);}
 // 지도에서 열린 장소(장 1~5 입구, 다섯 장을 마치면 최종 보고서). 앱을 연 순간의 진행을 기준으로 두고,
 // 그 뒤 지도에 처음 보이는 새 열림만 한 번 알린다(새로고침·재방문 땐 기준이 다시 잡혀 울리지 않는다). 교사 전체 해금은 알리지 않는다.
@@ -239,7 +240,7 @@ async function render(){
         new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('map timeout')),10000);})
       ]);
       if(ticket!==epoch)return;
-      controller=mountHub(wrap.querySelector('#hub-map'),state,id=>navigate(`s${id}a`),save,{encounterTone:(kind,n)=>sound(mapCues[kind==='victory'&&rewardCardPending()?'exit':kind]?.(n)??'click'),encounterSay:villainSay,encounterHold:rewardCardPending,encounterSave:(before,patch)=>awardRewardCards(before,patch,()=>state.mapHits,()=>state.route==='hub',()=>villainLine(voice.playing)),cue:name=>sound(name),footstep:()=>audioPlayer.step('map'),footstepStop:()=>audioPlayer.stopStep()});
+      controller=mountHub(wrap.querySelector('#hub-map'),state,id=>navigate(`s${id}a`),save,{encounterTone:(kind,n)=>sound(mapCues[kind==='victory'&&rewardCardPending()?'exit':kind]?.(n)??'click'),encounterSay:villainSay,encounterTalking:otherTalking,encounterHold:rewardCardPending,encounterSave:(before,patch)=>awardRewardCards(before,patch,()=>state.mapHits,()=>state.route==='hub',()=>villainLine(voice.playing)),cue:name=>sound(name),footstep:()=>audioPlayer.step('map'),footstepStop:()=>audioPlayer.stopStep()});
       status.remove();
     }catch{
       if(ticket!==epoch)return;

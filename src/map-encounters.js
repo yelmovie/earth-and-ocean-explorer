@@ -72,7 +72,7 @@ export function normalizeMapHits(value,ids) {
  */
 export function mountMapEncounters({
   host,controls=host,stages,progress={},onSave=()=>{},blocked=()=>false,reduced=()=>false,
-  clearStage=()=>null,requiredFoes=0,art,tone=()=>{},say=()=>{},finaleHold=()=>false,palette='#a855f7',reach=90,contact=22,onPress=()=>{},
+  clearStage=()=>null,requiredFoes=0,art,tone=()=>{},say=()=>{},talking=()=>false,finaleHold=()=>false,palette='#a855f7',reach=90,contact=22,onPress=()=>{},
   idleText='장소 탐사를 마치면 그곳에 악당 부표가 나타나요.',
 }) {
   const handles=new AbortController(),{signal}=handles;
@@ -140,7 +140,7 @@ export function mountMapEncounters({
     // 멀리서 누르면 때리지 않고 어디로 가야 하는지, 악당이 없으면 왜 없는지만 알려 준다(2026-12-11: 버튼은 지도에서 늘 보인다).
     if(!current){if(finaleHold())return;callback.textContent=live.textContent=farText();clearUntil=time+2600;callback.hidden=false;lastSpeechLayout=-Infinity;return;}
     if(time-lastHit<REPEAT||current.hits>=HITS||distance(last.hero,current.point)>reach)return;
-    const foe=current,n=++foe.hits;lastHit=time;
+    const foe=current,n=++foe.hits;lastHit=time;lastNear=foe;
     clearUntil=0;callback.hidden=true;
     if(Math.abs(foe.point.x-last.hero.x)>3)foe.facing=last.hero.x<foe.point.x?-1:1;
     const calm=still(),duration=calm?170:n===HITS?660:360;
@@ -271,11 +271,13 @@ export function mountMapEncounters({
     }
     if(finaleAt&&now>=finaleAt&&!stop&&!finaleHold()){finaleAt=0;openMapFinale(host,"/assets/map-encounters/map-finale.mp4");}
     current=nearest;
-    if(current&&current!==lastNear&&current.saidUntil<=now&&now-lastHit>REPEAT&&now>=clearUntil){
+    // 안내 말이 나오는 중에 다가가면 그 말이 끝난 뒤에 말한다(2026-12-27): 바로 말하면 말풍선만 뜨고 목소리는 빠졌다.
+    const hold=current&&current!==lastNear&&talking();
+    if(!hold&&current&&current!==lastNear&&current.saidUntil<=now&&now-lastHit>REPEAT&&now>=clearUntil){
       const message=current.say[current.sayIndex++%current.say.length]??'다가왔구나!';
       speak(current,message,now+2200);
     }
-    lastNear=current;
+    if(!hold)lastNear=current;
     const hasFocus=doc.activeElement===attack;
     // 공격 버튼은 물리칠 악당이 남아 있을 때만 보인다(9번 단원과 같게, 2026-12-16 사용자 결정). 악당이 멀면 흐리게만 한다.
     // 마지막 악당을 물리친 뒤에도 카드가 나올 때까지는 자리를 지킨다: 바로 숨기면 손 버튼이 그 자리로 밀려와 연달아 두드리던 손가락에 눌린다.

@@ -43,6 +43,8 @@ const REPEAT=380;
 // Sound timing: the swing starts on input, the hit lands at the flinch peak (28% of .32s),
 // the exit follows the heavy hit, and the victory jingle ends before the finale dialog (+2920ms).
 const HIT_CUE=90,EXIT_CUE=480,VICTORY_CUE=560;
+// 말풍선은 목소리가 끝나고 0.2초 뒤까지, 길어도 6.5초(가장 긴 녹음 6.1초)까지 남는다(2026-12-27).
+const SPEECH_TAIL=200,SPEECH_LIMIT=6500,LEAVE_TIME=600;
 // Villains announce themselves once per page visit, not on every map re-entry.
 const announced=new Set();
 const CUES={
@@ -72,7 +74,7 @@ export function normalizeMapHits(value,ids) {
  */
 export function mountMapEncounters({
   host,controls=host,stages,progress={},onSave=()=>{},blocked=()=>false,reduced=()=>false,
-  clearStage=()=>null,requiredFoes=0,art,tone=()=>{},say=()=>{},talking=()=>false,finaleHold=()=>false,palette='#a855f7',reach=90,contact=22,onPress=()=>{},
+  clearStage=()=>null,requiredFoes=0,art,tone=()=>{},say=()=>{},talking=()=>false,speaking=()=>false,finaleHold=()=>false,palette='#a855f7',reach=90,contact=22,onPress=()=>{},
   idleText='장소 탐사를 마치면 그곳에 악당 부표가 나타나요.',
 }) {
   const handles=new AbortController(),{signal}=handles;
@@ -110,7 +112,7 @@ export function mountMapEncounters({
     path.setAttribute('d',CUES[s.prop]??CUES.gear);prop.append(path);
     el.append(actor,prop,fx,meter,bubble);layer.append(el);
     const say=s.lines?.filter(Boolean)??[];
-    return {s,i,point:s,lastPatrolAt:null,el,actor,fx,meter,bubble,say,hits:record[s.id]||0,facing:-1,poseUntil:0,saidUntil:0,sayIndex:0};
+    return {s,i,point:s,lastPatrolAt:null,el,actor,fx,meter,bubble,say,hits:record[s.id]||0,facing:-1,poseUntil:0,saidAt:0,saidUntil:0,sayIndex:0};
   });
   const motion=view?.matchMedia?.('(prefers-reduced-motion: reduce)');
   const still=()=>reduced()||Boolean(motion?.matches);
@@ -123,12 +125,12 @@ export function mountMapEncounters({
   function clearCues(){for(const id of timers)clock.clearTimeout(id);timers.clear();}
 
   // voiceDelay: the third hit's exit line starts 300 ms after the hit sound (the bubble shows at once).
-  function speak(foe,text,time,voiceDelay=0){
+  function speak(foe,text,time,show,voiceDelay=0){
     for(const other of foes)if(other!==foe){other.saidUntil=0;other.bubble.hidden=true;}
     foe.bubble.textContent=text;
     foe.bubble.hidden=false;
     lastSpeechLayout=-Infinity;
-    foe.saidUntil=time;
+    foe.saidAt=time;foe.saidUntil=time+show;
     live.textContent=text;
     if(voiceDelay)later(()=>say(text),voiceDelay);else say(text);
   }
@@ -150,7 +152,7 @@ export function mountMapEncounters({
     const allClear=n===HITS&&requiredFoes>0&&stages.length===requiredFoes&&stages.every(s=>(saved[s.id]??record[s.id])===HITS);
     clearCues();tone('swing',n);later(()=>tone(n===HITS?'finish':'hit',n),HIT_CUE);
     if(n===HITS)later(()=>tone(allClear?'victory':'exit',n),allClear?VICTORY_CUE:EXIT_CUE);
-    speak(foe, n===HITS?foe.s.finish??'앗, 물러날게!':foe.s.hit?.[n-1]??(n===1?'앗, 들켰네!':'이번 건 제법인데!'),time+(n===HITS?2750:1800),n===HITS?HIT_CUE+300:0);
+    speak(foe, n===HITS?foe.s.finish??'앗, 물러날게!':foe.s.hit?.[n-1]??(n===1?'앗, 들켰네!':'이번 건 제법인데!'),time,n===HITS?2750:1800,n===HITS?HIT_CUE+300:0);
     live.textContent+=n===HITS?' 세 번 명중! 악당이 물러나요.':` ${n}번 명중. ${HITS-n}번 남았어요.`;
     // 2026-11-22: 악당을 다 물리치면 성취 카드만. 파이널 영상은 스테이지를 모두 마쳤을 때 한 번만 나온다(지도 피날레 끔).
     update({...last,now:time});
@@ -190,7 +192,10 @@ export function mountMapEncounters({
     let nearest=null,best=Infinity,appeared=false;
     const width=host.clientWidth,height=host.clientHeight;
     for(const foe of foes){
-      if(foe.hits>=HITS&&now>=Math.max(foe.poseUntil,foe.saidUntil)){foe.el.hidden=true;continue;}
+      if(foe.saidUntil>0&&!stop&&speaking())foe.saidUntil=Math.max(foe.saidUntil,Math.min(now+SPEECH_TAIL,foe.saidAt+SPEECH_LIMIT));
+      // The beaten villain stays until its goodbye is over (like 16번): without it the line hung over the child's own head.
+      const bye=foe.hits>=HITS?Math.max(foe.poseUntil,foe.saidUntil):Infinity;
+      if(now>=bye+(bye&&!calm?LEAVE_TIME:0)){foe.el.hidden=true;continue;}
       const dHome=distance(hero,foe.s),patrol=villainPatrol(now,foe.i);
       const animate=!stop&&!calm&&foe.hits<HITS&&now>=foe.poseUntil;
       const radius=Math.min(34,reach*.40);
@@ -248,7 +253,7 @@ export function mountMapEncounters({
       actor.style.rotate=`${tilt.toFixed(1)}deg`;
       el.dataset.pose=frame===5?'exit':frame>=3?'hit':frame===2?'contact':frame===1?'mischief':'idle';
       el.dataset.hit=String(foe.hits);
-      if(foe.hits===HITS)el.dataset.exited=String(now>=foe.poseUntil);
+      if(foe.hits===HITS)el.dataset.exited=String(now>=bye);
       const marks='●'.repeat(HITS-foe.hits)+'○'.repeat(foe.hits);
       if(foe.meter.textContent!==marks)foe.meter.textContent=marks;
       foe.bubble.hidden=now>=foe.saidUntil||stop;
@@ -275,7 +280,7 @@ export function mountMapEncounters({
     const hold=current&&current!==lastNear&&talking();
     if(!hold&&current&&current!==lastNear&&current.saidUntil<=now&&now-lastHit>REPEAT&&now>=clearUntil){
       const message=current.say[current.sayIndex++%current.say.length]??'다가왔구나!';
-      speak(current,message,now+2200);
+      speak(current,message,now,2200);
     }
     if(!hold)lastNear=current;
     const hasFocus=doc.activeElement===attack;
@@ -303,7 +308,6 @@ const STYLES=`
 .map-encounter-foe{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
 .map-encounter-body{position:absolute;bottom:0;width:var(--encounter-size);height:var(--encounter-size);left:calc(-.5 * var(--encounter-size));background-repeat:no-repeat;background-position:center;background-size:contain;transform:scaleX(var(--encounter-face,1));transform-origin:50% 90%;filter:drop-shadow(0 2px 2px #17132985)}
 .map-encounter-meter{position:absolute;left:0;bottom:calc(var(--encounter-size) - 1px);transform:translateX(-50%);color:#fff;background:#251833ec;border:1px solid #ffffffa8;border-radius:10px;padding:1px 7px;font:700 18px/1.2 NanumSquareNeo,system-ui;letter-spacing:1px;white-space:nowrap}
-.map-encounter-foe[data-pose="exit"][data-exited="true"] > :not(.map-encounter-say){visibility:hidden}
 .map-encounter-clear{position:absolute;top:12px;left:50%;width:max-content;max-width:min(460px,calc(100% - 24px));transform:translateX(-50%);z-index:3;margin:0;padding:9px 14px;border:2px solid var(--encounter-color);border-radius:12px;background:#282138;color:white;box-shadow:0 2px 8px #16102477;text-align:center;pointer-events:none;font:700 18px/1.4 NanumSquareNeo,system-ui;word-break:keep-all}
 .map-encounter-say{position:absolute;left:0;bottom:calc(var(--encounter-size) + 18px);transform:translateX(-50%);width:max-content;max-width:320px;word-break:keep-all;background:#fff;color:#292137;border:1px solid #514364;border-radius:10px;padding:6px 11px;text-align:center;font:700 18px/1.3 NanumSquareNeo,system-ui;box-shadow:0 2px 5px #15111950}
 .map-encounter-prop{position:absolute;width:calc(.36 * var(--encounter-size));height:calc(.36 * var(--encounter-size));bottom:4px;left:calc(.28 * var(--encounter-size));color:var(--encounter-color);fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px #161024) drop-shadow(0 0 2px #161024)}
@@ -312,7 +316,7 @@ const STYLES=`
 .map-encounter-foe[data-pose="hit"] .map-encounter-body,.map-encounter-foe[data-pose="contact"] .map-encounter-body{animation:map-encounter-flinch .32s ease-out}
 .map-encounter-foe[data-pose="hit"] .map-encounter-fx,.map-encounter-foe[data-pose="contact"] .map-encounter-fx,.map-encounter-foe[data-pose="exit"] .map-encounter-fx{animation:map-encounter-ring .38s ease-out both}
 .map-encounter-foe[data-hit="2"] .map-encounter-fx{box-shadow:0 0 0 5px color-mix(in srgb,var(--encounter-color),transparent 50%)}
-.map-encounter-foe[data-pose="exit"] .map-encounter-body,.map-encounter-foe[data-pose="exit"] .map-encounter-prop{animation:map-encounter-exit .6s ease-in both}
+.map-encounter-foe[data-pose="exit"][data-exited="true"] :is(.map-encounter-body,.map-encounter-prop){animation:map-encounter-exit .6s ease-in both}
 .map-encounter-foe[data-pose="exit"] .map-encounter-meter{display:none}
 .map-encounter-attack{pointer-events:auto;min-width:122px;min-height:48px;padding:7px 14px;border:2px solid #fff;border-radius:14px;background:#352347;color:white;box-shadow:0 3px 0 #241a30;font:800 18px/1.2 NanumSquareNeo,system-ui;cursor:pointer;touch-action:manipulation;white-space:nowrap}
 .map-encounter-layer .map-encounter-attack{position:absolute;right:26px;bottom:104px;left:auto!important;top:auto!important;z-index:2}

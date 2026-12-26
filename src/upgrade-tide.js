@@ -75,13 +75,14 @@ export function setWipe(app, value) {
 }
 // 그림 위에 투명하게 덮인 range가 조작면이다. 누른 자리로 바로 값이 가도록 기본 끌기를 막고 손가락 위치로 값을 정한다
 // (iPad 사파리는 막대의 손잡이가 아닌 곳을 눌러도 값이 바뀌지 않는다). 키보드 조작은 range 그대로다.
+// 처음 잡은 손가락 하나만 따라간다. 끄는 동안 다른 손가락이나 손바닥이 그림에 닿아도 값이 그쪽으로 튀지 않는다(12-26).
 function scrub(on, input, valueAt) {
-  let active = false;
+  let active = null;
   const set = e => { const value = String(valueAt(e)); if (value === input.value) return; input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); };
-  on(input, 'pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); active = true; input.setPointerCapture?.(e.pointerId); set(e); });
-  on(input, 'pointermove', e => { if (active) set(e); });
-  const end = () => { if (!active) return; active = false; input.dispatchEvent(new Event('change', { bubbles: true })); };
-  on(input, 'pointerup', end); on(input, 'pointercancel', end);
+  on(input, 'pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); if (active !== null) return; active = e.pointerId; input.setPointerCapture?.(e.pointerId); set(e); });
+  on(input, 'pointermove', e => { if (active === e.pointerId) set(e); });
+  const end = e => { if (active !== e.pointerId) return; active = null; input.dispatchEvent(new Event('change', { bubbles: true })); };
+  on(input, 'pointerup', end); on(input, 'pointercancel', end); on(input, 'lostpointercapture', end);
   on(input, 'mousedown', e => e.preventDefault()); on(input, 'touchstart', e => e.preventDefault(), { passive: false });
 }
 const clamp = (value, max) => Math.max(0, Math.min(max, Math.round(value)));

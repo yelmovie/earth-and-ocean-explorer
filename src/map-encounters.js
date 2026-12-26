@@ -155,8 +155,15 @@ export function mountMapEncounters({
     // 2026-11-22: 악당을 다 물리치면 성취 카드만. 파이널 영상은 스테이지를 모두 마쳤을 때 한 번만 나온다(지도 피날레 끔).
     update({...last,now:time});
   }
-  attack.addEventListener('click',hit,{signal});
+  // 지도에 손바닥이나 다른 손가락이 닿아 있으면 브라우저가 click을 만들지 않는다. 그 손가락은 뗄 때 직접 때리고, 뒤따르는 click은 0.35초만 버린다(12-26).
+  let pressedAt=-Infinity;
+  attack.addEventListener('click',()=>{if(performance.now()-pressedAt>=350)hit();},{signal});
   attack.addEventListener('pointerdown',event=>event.stopPropagation(),{signal});
+  attack.addEventListener('pointerup',event=>{
+    if(event.isPrimary!==false||event.pointerType==='mouse')return;
+    const r=attack.getBoundingClientRect();if(Math.max(r.left-event.clientX,event.clientX-r.right,r.top-event.clientY,event.clientY-r.bottom)>14)return;
+    pressedAt=performance.now();hit();
+  },{signal});
   view?.addEventListener('keydown',event=>{
     if(!current||attack.hidden||event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey||paused()||
       !(event.code==='KeyJ'||event.code==='Space'))return;

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { tideScene, learning } from '../src/screens.js';
 import { tideHeight } from '../src/data.js';
 import { freshState, tideIntervalDirection } from '../src/state.js';
-import { tideShotTarget, tideObserve } from '../src/upgrade-tide.js';
+import { tideShotTarget, tideObserve, mountTide } from '../src/upgrade-tide.js';
 import { challengeScreen } from '../src/challenges.js';
 import { PAGE_SIZE } from '../src/challenge-data.js';
 
@@ -129,4 +129,21 @@ test('chapter 4 comparison asks about the exposed flat between the water height 
  // 12-22 이전에 완료한 장을 다시 볼 때는 그때 없던 물음을 끼워 넣지 않는다.
  const done=freshState();Object.assign(done.drafts[4],{a:0,b:3,markers:['pole','rock'],direction:'up',concept:'in'});done.completed.push(4);
  assert.equal(opened(learning(done,4,'b')),'1물 높이가 어떻게 됐어?|*2이 변화의 이름은?');
+});
+
+test('a second finger or palm on the tide picture does not move the time the first finger is dragging',()=>{
+ const listeners={},sent=[];
+ const input={value:'0',setPointerCapture(){},addEventListener(type,fn){(listeners[type]??=[]).push(fn);},dispatchEvent(e){sent.push(e.type);}};
+ const scene={getBoundingClientRect:()=>({left:0,width:480,height:270})};
+ const app={querySelector:css=>css==='.tide-live [data-field="time"]'?input:css==='.tide-live .tide-scene'?scene:null};
+ mountTide(app,(target,type,fn)=>target.addEventListener(type,fn));
+ const fire=(type,pointerId,clientX)=>{for(const fn of listeners[type]??[])fn({type,pointerId,clientX,button:0,preventDefault(){}});};
+ fire('pointerdown',1,40);assert.equal(input.value,'0');
+ fire('pointermove',1,240);assert.equal(input.value,'3');
+ fire('pointerdown',2,440);fire('pointermove',2,400);fire('pointerup',2,400);
+ assert.equal(input.value,'3','the palm must not pull the time to where it touched');
+ assert.ok(!sent.includes('change'),'lifting the palm must not end the drag');
+ fire('pointermove',1,373);assert.equal(input.value,'5');
+ fire('pointerup',1,373);assert.deepEqual(sent.filter(t=>t==='change'),['change']);
+ fire('pointerdown',2,40);assert.equal(input.value,'0','after the drag any finger can grab the sun again');
 });

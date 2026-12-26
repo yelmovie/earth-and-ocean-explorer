@@ -523,7 +523,16 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
   // 톡 누르고 떼면 그 자리를 목적지로 남긴다(동그라미도 남는다). 꾹 누르거나 끌다가 떼면 멈춘다.
   on(stageEl, 'pointerup', event => { if (touch?.id === event.pointerId && state.mode === 'walk' && isTap(touch.press, event.clientX, event.clientY, performance.now())) touch.goal = performance.now() + GOAL_MS; else lift(event); });
   on(stageEl, 'pointercancel', lift);
-  on(dialog, 'click', event => {
+  // 방향 단추를 누른 채 다른 손가락으로 누르면 브라우저가 click을 만들지 않는다. 그 손가락은 뗄 때 직접 누르고, 뒤따르는 click은 0.35초만 버린다(12-26).
+  let pressedAt = -Infinity;
+  on(dialog, 'pointerup', event => {
+    if (event.isPrimary !== false || event.pointerType === 'mouse') return;
+    const b = event.target.closest('[data-tw-action]'), r = b?.getBoundingClientRect(); if (!b || b.disabled) return;
+    if (Math.max(r.left - event.clientX, event.clientX - r.right, r.top - event.clientY, event.clientY - r.bottom) > 14) return;
+    pressedAt = performance.now(); act(event);
+  });
+  on(dialog, 'click', event => { if (performance.now() - pressedAt >= 350) act(event); });
+  function act(event) {
     const name = event.target.closest('[data-tw-action]')?.dataset.twAction; if (!name) return;
     // 걷던 손가락으로 연달아 누르다 막 뜬 결과 카드의 단추를 잘못 누르지 않게, 카드가 뜬 직후 잠깐은 카드 단추를 받지 않는다.
     if (event.target.closest('.tw-card') && performance.now() - cardAt < 600) return;
@@ -534,7 +543,7 @@ export function mountTideWalk({ planLabel = '', sound = () => {}, speak = () => 
     else if (name === 'done' || name === 'next') close(name);
     else if (name === 'flat') close('flat');
     else if (name === 'exit') close(state.mode === 'done' ? 'done' : 'exit');
-  });
+  }
   // 생물 카드는 눌러서 바로 닫을 수 있다.
   on(card, 'click', () => { if (card.classList.contains('tw-spot-card')) closeCard(); });
   on(dialog, 'keydown', event => {

@@ -150,7 +150,8 @@
   line-height: 1.35;
   text-align: center;
 }
-#app #main .link-desk .lk-slot > span { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+/* 내가 찍은 사진 묶음(.lk-shots)은 빼야 격자가 살아 사진이 보인다(12-26: 해안 앨범이 하얗게 비던 것). */
+#app #main .link-desk .lk-slot > span:not(.lk-shots) { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 #app #main .link-desk .lk-slot em {
   display: grid;
   place-items: center;

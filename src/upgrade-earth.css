@@ -59,6 +59,10 @@
   #app #main .learning .activity .area-count:not(.revealing) .area-tiles { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; width: min(100%, 360px); margin-inline: auto; }
   #app #main .learning .activity .area-count .area-tiles i { border-radius: 5px; border-width: 2px; }
 }
+/* 높이가 800px보다 낮으면(1024×768) 셋째 물음 보기 셋이 오른쪽 칸 아래로 넘쳐 안내 말풍선에 가렸다. 열 칸 줄을 조금 좁혀 다 들어가게 한다(12-26). */
+@media (min-height: 700px) and (max-height: 799px) and (orientation: landscape) {
+  #app #main .learning .activity .area-count:not(.revealing) .area-tiles { width: min(100%, 220px); gap: 3px; }
+}
 /* 「설명 확인」이 틀렸을 때: 안내가 가리키는 곳(지도나 다시 고를 질문)만 짧게 흔든다(upgrade-earth.js). */
 #app #main .learning .area-nudge { animation: area-nudge .42s ease-in-out 2; }
 @keyframes area-nudge { 25% { translate: -8px 0; } 75% { translate: 8px 0; } }

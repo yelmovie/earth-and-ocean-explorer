@@ -42,10 +42,8 @@ const flying=new Set();
 // True from the third hit until the card sits in its slot. main.js uses it to leave the all-villains jingle to the card.
 export const rewardCardPending=()=>flying.size>0;
 export const rewardSlotsHtml=hits=>rewards().slotsHtml(ownedRewardCards(hits).map((owned,index)=>owned&&!flying.has(index)));
-// Shows the cards won by a villain save (hub.js onSave) once the villain's exit has played: 760ms, 520ms with reduced motion.
-// The card flies in from the villain while it is still on screen. hits() returns the saved hit record at that moment;
-// open() says whether the map is the screen in view. talking() is true while the villain's exit line still plays:
-// the card waits for it (at most 6 s), so the line and the card sounds take turns.
+// 안내 대기 6.5초 + 대사 6.5초 + 퇴장 0.6초에 여유를 둔다. 멈춘 지도도 카드를 돌려준다.
+const MAX_EXIT_WAIT=14000;
 // A card is never dropped while its hits stand (2026-12-17): if the learner left the map during that wait
 // (the attack key pressed once more used to enter the building by the door), the card shows on the next map visit.
 export function awardRewardCards(before,patch,hits,open,talking=()=>false){
@@ -55,13 +53,22 @@ export function awardRewardCards(before,patch,hits,open,talking=()=>false){
   for(const index of won){
     flying.add(index);
     const since=Date.now();
+    let origin;
     const show=()=>{
       if(!ownedRewardCards(hits())[index]){flying.delete(index);return;}
       // Off the map, or under a dialog opened in the meantime (settings sits above the card layer): wait.
-      if(!open()||document.querySelector('dialog[open]')){setTimeout(show,300);return;}
-      if(talking()&&Date.now()-since<6000){setTimeout(show,150);return;}
-      const foe=document.querySelector(`.map-encounter-foe[data-encounter="${REWARD_CARDS[index].id}"]`),box=foe?.getClientRects().length?foe.getBoundingClientRect():null;
-      rewards().reveal(index,box?{x:box.left,y:box.top-28}:undefined,ownedRewardCards(hits())).finally(()=>flying.delete(index));
+      if(!open()||document.querySelector('dialog[open]')){origin=undefined;setTimeout(show,300);return;}
+
+      const foe=document.querySelector(`.map-encounter-foe[data-encounter="${REWARD_CARDS[index].id}"]`);
+      const leaving=foe&&!foe.hidden&&foe.dataset.hit==='3';
+      // 사라진 뒤에는 위치를 읽을 수 없으므로 카드가 날아올 자리를 먼저 기억한다.
+      if(leaving&&foe.getClientRects?.().length){
+        const box=foe.getBoundingClientRect();
+        origin={x:box.left,y:box.top-28};
+      }
+      const elapsed=Date.now()-since;
+      if((leaving&&elapsed<MAX_EXIT_WAIT)||(talking()&&elapsed<6000)){setTimeout(show,100);return;}
+      rewards().reveal(index,origin,ownedRewardCards(hits())).finally(()=>flying.delete(index));
     };
     setTimeout(show,reduced?520:760);
   }

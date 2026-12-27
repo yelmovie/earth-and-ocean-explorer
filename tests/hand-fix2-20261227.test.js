@@ -30,3 +30,54 @@ test('말풍선은 목소리가 끝난 0.2초 뒤까지 남고, 목소리가 없
   walk(300, 8000); voice = true; shown(9000); assert.ok(shown(15400)); assert.ok(!shown(15600), '재생이 멈춰 있어도 6.5초까지만');
   walk(300, 20000); voice = false; shown(21000); assert.ok(shown(23100)); assert.ok(!shown(23300), '소리가 없으면 원래 시간');
 });
+
+test('안내 중 연타해도 마지막 인사를 한 번만 하고 그 뒤에 퇴장한다', t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  let now=1000, playing=false;
+  t.mock.method(performance,'now',()=>now);
+  const guide={now:true};
+  const {walk,attack,said,bubble}=stage(guide,()=>playing);
+  const step=ms=>{now+=ms;t.mock.timers.tick(ms);walk(40,now)};
+  step(0);
+  for(const ms of [0,550,550]){step(ms);attack().dispatchEvent(new Event('click'));}
+  step(400); step(2400); step(1000);
+  assert.deepEqual(said,[]);assert.ok(bubble());
+  guide.now=false;step(20);playing=true;step(20);
+  assert.deepEqual(said,['앗, 물러날게!']);
+  for(let i=0;i<40;i++)step(100);
+  assert.ok(bubble());playing=false;step(30);step(170);assert.ok(bubble());
+  step(50);assert.ok(!bubble());assert.equal(said.length,1);
+});
+
+test('안내 음성이 멈춰도 무한히 기다리거나 뒤늦게 말하지 않는다', t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  let now=1000;t.mock.method(performance,'now',()=>now);
+  const guide={now:true}, {walk,attack,said,bubble}=stage(guide);
+  for(let i=0;i<3;i++){now+=500;walk(40,now);attack().dispatchEvent(new Event('click'));}
+  for(let i=0;i<90;i++){now+=100;t.mock.timers.tick(100);walk(40,now);}
+  guide.now=false;walk(40,now+10);assert.ok(!bubble());assert.deepEqual(said,[]);
+});
+
+test('안내가 끝날 때 화면에 남은 가장 최근 타격 대사만 읽는다', t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  let now=1000;
+  t.mock.method(performance,'now',()=>now);
+  const guide={now:true}, {walk,attack,said,bubble}=stage(guide);
+  const step=ms=>{now+=ms;t.mock.timers.tick(ms);walk(40,now);};
+  step(0);attack().dispatchEvent(new Event('click'));
+  step(500);attack().dispatchEvent(new Event('click'));
+  step(200);assert.deepEqual(said,[]);assert.ok(bubble());
+  guide.now=false;step(10);step(10);
+  assert.deepEqual(said,['이번 건 제법인데!']);
+});
+
+test('안내가 길어져 이미 사라진 타격 대사는 다시 시작하지 않는다', t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  let now=1000;
+  t.mock.method(performance,'now',()=>now);
+  const guide={now:true}, {walk,attack,said,bubble}=stage(guide);
+  walk(40,now);attack().dispatchEvent(new Event('click'));
+  now+=1900;t.mock.timers.tick(1900);walk(40,now);
+  guide.now=false;walk(40,now+50);
+  assert.deepEqual(said,[]);assert.ok(!bubble());
+});

@@ -43,8 +43,8 @@ const REPEAT=380;
 // Sound timing: the swing starts on input, the hit lands at the flinch peak (28% of .32s),
 // the exit follows the heavy hit, and the victory jingle ends before the finale dialog (+2920ms).
 const HIT_CUE=90,EXIT_CUE=480,VICTORY_CUE=560;
-// 말풍선은 목소리가 끝나고 0.2초 뒤까지, 길어도 6.5초(가장 긴 녹음 6.1초)까지 남는다(2026-12-27).
-const SPEECH_TAIL=200,SPEECH_LIMIT=6500,LEAVE_TIME=600;
+// 안내 대기와 음성 재생은 각각 6.5초로 제한한다. 가장 긴 악당 녹음은 6.1초다.
+const SPEECH_TAIL=200,SPEECH_LIMIT=6500,LEAVE_TIME=600,GUIDE_LIMIT=6500;
 // Villains announce themselves once per page visit, not on every map re-entry.
 const announced=new Set();
 const CUES={
@@ -112,7 +112,7 @@ export function mountMapEncounters({
     path.setAttribute('d',CUES[s.prop]??CUES.gear);prop.append(path);
     el.append(actor,prop,fx,meter,bubble);layer.append(el);
     const say=s.lines?.filter(Boolean)??[];
-    return {s,i,point:s,lastPatrolAt:null,el,actor,fx,meter,bubble,say,hits:record[s.id]||0,facing:-1,poseUntil:0,saidAt:0,saidUntil:0,sayIndex:0};
+    return {s,i,point:s,lastPatrolAt:null,el,actor,fx,meter,bubble,say,hits:record[s.id]||0,facing:-1,poseUntil:0,saidAt:0,saidUntil:0,sayIndex:0,voiceAt:null,wasVoiced:false};
   });
   const motion=view?.matchMedia?.('(prefers-reduced-motion: reduce)');
   const still=()=>reduced()||Boolean(motion?.matches);
@@ -126,13 +126,16 @@ export function mountMapEncounters({
 
   // voiceDelay: the third hit's exit line starts 300 ms after the hit sound (the bubble shows at once).
   function speak(foe,text,time,show,voiceDelay=0){
-    for(const other of foes)if(other!==foe){other.saidUntil=0;other.bubble.hidden=true;}
+    for(const other of foes)if(other!==foe){other.saidUntil=0;other.voiceAt=null;other.wasVoiced=false;other.bubble.hidden=true;}
     foe.bubble.textContent=text;
     foe.bubble.hidden=false;
     lastSpeechLayout=-Infinity;
     foe.saidAt=time;foe.saidUntil=time+show;
     live.textContent=text;
-    if(voiceDelay)later(()=>say(text),voiceDelay);else say(text);
+    // 한 악당의 최신 대사만 기다린다. 타격 대사는 말풍선이 사라지면 버린다.
+    foe.wasVoiced=false;
+    foe.voiceAt=(voiceDelay||talking())?time+voiceDelay:null;
+    if(foe.voiceAt===null)say(text);
   }
   // 닿는 악당이 없을 때 버튼을 누르면 보여 줄 말: 멀리 있음 / 모두 물리침 / 아직 악당이 없음(탐사 전·교사 미리보기).
   const farText=()=>foes.some(foe=>foe.hits<HITS)?'악당 부표에게 가까이 가면 공격할 수 있어요.':requiredFoes>0&&stages.length===requiredFoes?'악당을 모두 물리쳤어요!':idleText;
@@ -192,10 +195,26 @@ export function mountMapEncounters({
     let nearest=null,best=Infinity,appeared=false;
     const width=host.clientWidth,height=host.clientHeight;
     for(const foe of foes){
-      if(foe.saidUntil>0&&!stop&&speaking())foe.saidUntil=Math.max(foe.saidUntil,Math.min(now+SPEECH_TAIL,foe.saidAt+SPEECH_LIMIT));
+      const goodbye=foe.hits===HITS;
+      if(foe.voiceAt!==null&&now>=foe.voiceAt){
+        const deadline=goodbye?foe.saidAt+GUIDE_LIMIT:foe.saidUntil;
+        if(now>=deadline)foe.voiceAt=null;
+        else if(!stop&&!talking()){
+          foe.voiceAt=null;
+          foe.saidAt=now;
+          say(foe.bubble.textContent);
+        }else if(goodbye){
+          // 안내가 끝나기 전에 인사 말풍선이 닫혀 성취 카드가 먼저 뜨지 않게 한다.
+          foe.saidUntil=Math.max(foe.saidUntil,Math.min(now+SPEECH_TAIL,deadline));
+        }
+      }
+      // 퇴장 대사는 재생 종료를 처음 확인한 프레임부터 0.2초를 보장한다.
+      const voiced=foe.saidUntil>0&&foe.voiceAt===null&&!stop&&speaking();
+      if(voiced||(goodbye&&foe.wasVoiced))foe.saidUntil=Math.max(foe.saidUntil,Math.min(now+SPEECH_TAIL,foe.saidAt+SPEECH_LIMIT));
+      foe.wasVoiced=voiced;
       // The beaten villain stays until its goodbye is over (like 16번): without it the line hung over the child's own head.
-      const bye=foe.hits>=HITS?Math.max(foe.poseUntil,foe.saidUntil):Infinity;
-      if(now>=bye+(bye&&!calm?LEAVE_TIME:0)){foe.el.hidden=true;continue;}
+      const bye=goodbye?Math.max(foe.poseUntil,foe.saidUntil):Infinity;
+      if(now>=bye+(bye&&!calm?LEAVE_TIME:0)){foe.el.hidden=true;foe.bubble.hidden=true;continue;}
       const dHome=distance(hero,foe.s),patrol=villainPatrol(now,foe.i);
       const animate=!stop&&!calm&&foe.hits<HITS&&now>=foe.poseUntil;
       const radius=Math.min(34,reach*.40);

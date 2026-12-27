@@ -38,3 +38,20 @@ test('a won card waits for the map instead of being dropped when the learner lef
   hits={};t.mock.timers.tick(300); // progress reset: nothing left to show
   assert.equal(rewardCardPending(),false);
 });
+
+test('기다리는 작별 인사와 퇴장을 성취 카드가 가리지 않는다',t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date']});
+  const previous=globalThis.document;
+  try{
+    const foe={hidden:false,dataset:{hit:'3'}};
+    globalThis.document={querySelector:selector=>selector.includes('map-encounter-foe')?foe:null};
+    let hits={1:3};
+    awardRewardCards({1:2},hits,()=>hits,()=>true,()=>false);
+    for(let n=0;n<80;n++)t.mock.timers.tick(100);
+    assert.equal(rewardCardPending(),true);
+    hits={};t.mock.timers.tick(200);
+    assert.equal(rewardCardPending(),false);
+  }finally{
+    if(previous===undefined)delete globalThis.document;else globalThis.document=previous;
+  }
+});

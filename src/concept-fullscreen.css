@@ -46,3 +46,6 @@
 @media(max-width:900px){:is(#app,body) .concept-dialog .modal-head .eyebrow{display:none}:is(#app,body) .concept-dialog .concept-controls button,:is(#app,body) .concept-dialog .modal-footer button{padding:6px 10px;font-size:16px}:is(#app,body) .concept-dialog .modal-head>div{padding-left:12px}}
 @media(max-height:500px){:is(#app,body) .concept-dialog .modal-head .eyebrow{display:none}:is(#app,body) .concept-dialog .concept-controls,:is(#app,body) .concept-dialog .modal-footer{padding-block:5px}:is(#app,body) .concept-dialog .concept-controls button,:is(#app,body) .concept-dialog .modal-footer button{min-height:44px}:is(#app,body) .concept-dialog .concept-chapters button{min-height:40px;padding:4px 8px}}
 @media(prefers-reduced-motion:reduce){:is(#app,body) .concept-dialog :is(.modal-head>div,.modal-head .icon-button,.concept-controls,.modal-footer),:is(#app,body) .concept-dialog::before{transition:none!important}}
+
+body .concept-dialog .concept-skip{min-height:48px;min-width:112px;white-space:nowrap;pointer-events:auto;z-index:4;font-size:18px;padding:8px 16px}
+body .concept-dialog.is-playing .modal-head{pointer-events:auto}
